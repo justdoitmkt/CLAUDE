@@ -1227,23 +1227,24 @@ def stair_u(width=1.2, floor_h=2.9, landing_depth=1.3, gap=0.15, seed=0, broken=
 
 
 def stair_straight(width=1.2, rise_total=1.0, seed=0, *, kind="concrete", stringers=None, going=None, broken=0.1,
-                   top_depth=0.30, solid=None, rail=None, rail_side="both"):
+                   top_depth=0.30, solid=None, rail=None, rail_side="both", footing=True):
     """Tramo recto (PB, accesos, cabañas). Sube hacia +X; ancho en Y in [0, width]; origen (0,0,0) = pie de la primera
     contrahuella en el borde y=0, a nivel de suelo.
     kind='concrete': monolítico. Si rise_total <= 1,25 (o solid=True) es macizo sobre el terreno; si no, losa inclinada
         con cara inferior. Incluye la última contrahuella y una meseta de `top_depth` (llega a x = (N-1)·going + top_depth).
         stringers=True añade zancas laterales de concreto (cantos 0,12 que sobresalen 0,12 sobre la línea de narices).
-    kind='wood': contrahuellas abiertas, huellas de tabla de 0,035, clavos, dado de concreto al pie y poste intermedio si
-        rise_total > 1,6. stringers=None/True: zancas cerradas de tablón 0,05x0,28 a cada lado con huellas embutidas sobre
-        listones; stringers=False: zancas recortadas en diente de sierra bajo las huellas (2 o 3) y huellas que vuelan.
-        La última contrahuella la forma el canto de la terraza en x = (N-1)·going (ahí terminan las zancas).
+    kind='wood': contrahuellas abiertas, cada huella de dos tablones de 2x6 (38 mm) clavados, dado de concreto al pie y poste
+        intermedio si rise_total > 1,6 (ver _stair_wood). stringers=None/True: zancas cerradas de 2x12 a cada lado, tablones
+        en caja sobre listones de 2x3 clavados; stringers=False: zancas recortadas en diente de sierra bajo las huellas (2 o 3)
+        y tablones que vuelan. La última contrahuella la forma el canto de la terraza en x = (N-1)·going (ahí terminan las
+        zancas). footing=False: sin dado de concreto al pie ni dados de los postes (escalera interior sobre la duela).
     broken: peldaños despostillados (concreto) / tablas faltantes, rotas o hundidas (madera).
     rail: None | 'tube_metal' | 'wood' | 'baluster_concrete'; rail_side: 'left' (y=0), 'right' (y=width) o 'both'.
     meta: N, riser, going, top_x, top_z, rail_paths."""
     rs = rng(seed)
     mb = MB()
     if kind == "wood":
-        info = _stair_wood(mb, width, rise_total, rs, going or 0.26, broken, stringers is not False)
+        info = _stair_wood(mb, width, rise_total, rs, going or 0.26, broken, stringers is not False, footing=footing)
     else:
         g = going or 0.28
         N, r = stair_riser_count(rise_total, prefer_even=False)
@@ -1287,17 +1288,53 @@ def stair_straight(width=1.2, rise_total=1.0, seed=0, *, kind="concrete", string
     return mb
 
 
-def _stair_wood(mb, width, rise, rs, g, broken, stringers):
-    """Escalera de madera. stringers=True: zancas cerradas (tablón 5x28 a cada lado, huellas embutidas sobre listones).
-    stringers=False: zancas recortadas en diente de sierra bajo las huellas (retranqueadas 6 cm) y huellas que vuelan."""
+def _bisect_keep(mb, co, no):
+    """Corta la malla de `mb` por el plano (co, no), quita lo que queda del lado -no y cierra el corte con una cara."""
+    bm = mb.bm
+    bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), dist=1e-7, plane_co=_v(co), plane_no=_v(no),
+                           clear_inner=True)
+    edges = [e for e in bm.edges if e.is_boundary]
+    if edges:
+        bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+
+
+def _rot_x(p, yp, zp, ang):
+    """Gira el punto p alrededor del eje paralelo a X que pasa por (·, yp, zp)."""
+    dy, dz = p.y - yp, p.z - zp
+    c, s = math.cos(ang), math.sin(ang)
+    return Vector((p.x, yp + dy * c - dz * s, zp + dy * s + dz * c))
+
+
+def _stair_wood(mb, width, rise, rs, g, broken, stringers, footing=True):
+    """Escalera de madera aserrada (pino), construida como la real:
+    stringers=True: zancas cerradas de 2x12 a cada lado (se modelan 50 x 280 mm, con vetas abiertas y fenda); cada huella son
+      DOS tablones de 2x6 (38 mm de grueso, ancho = (huella + 25 mm de nariz - 6 mm de junta) / 2) que entran 10 mm en la caja
+      de la zanca y asientan 1,5 mm dentro de un listón de 2x3 (38 x 64 mm) clavado a la cara interior de la zanca con 3 clavos;
+      2 clavos por tablón en cada listón y 1 por tablón desde la cara exterior de la zanca. La zanca asienta con corte a nivel
+      sobre el dado de concreto (footing) o sobre el piso, con la punta cortada a plomo y la cabeza a plomo contra la terraza.
+    stringers=False: zancas recortadas en diente de sierra (retranqueadas 6 cm, 3 si el ancho pasa de 1,1 m) con los dos
+      tablones de cada huella apoyados encima (2 clavos por tablón y zanca) y volando 6 cm a los lados.
+    Tablones: cantos boleados de 5 mm, vetas abiertas, fendas, abarquillado, flecha leve y desgaste de paso (hasta 2–4 mm en el
+    centro de la nariz). footing=False: sin dado de concreto al pie ni dados bajo los postes intermedios (escalera interior).
+    broken: tablón faltante (en el apoyo queda un clavo botado), tablón rajado a medio claro (las dos mitades giran sobre el
+      canto de su apoyo y bajan en V hasta 3 cm, con astillas: siguen apoyadas en ambos extremos) y, en la primera huella de
+      zancas cerradas, huella zafada (el listón de un lado se cayó: los dos tablones giran sobre el otro listón y su punta libre
+      descansa en el dado o en el piso).
+    Medidas: contrahuella 160–190 mm y huella >= 240 mm (IRC 2018 R311.7.5: máx. 7 3/4" = 196 mm, mín. 10" = 254 mm en
+    vivienda; las interiores de cabaña rústica usan 240), nariz 19–32 mm (R311.7.5.3), zancas de 2x12 a <= 0,9 m entre ejes en
+    escaleras de deck (guía de zancas de Home Depot / AWC DCA 6), tamaños de 2x6 = 38 x 140 mm, 2x12 = 38 x 286 mm (rugoso
+    51 x 286), 2x3 = 38 x 64 mm (norma PS 20 de madera de coníferas)."""
+    from kit.cladding import lumber, nail as _cl_nail
     N, r = stair_riser_count(rise, 0.16, 0.19, prefer_even=False)
     st_t, st_d = 0.05, 0.28
-    cs = math.cos(math.atan2(r, g))
+    cs, sn = math.cos(math.atan2(r, g)), math.sin(math.atan2(r, g))
     u_top = (N - 1) * g - 0.003
     dvv = st_d / cs
-    tz = 0.035
+    tz, nose, gap = 0.038, 0.025, 0.006
+    wb = (g + nose - gap) / 2.0
     WD = "wood_grey"
     rr = _sub(rs)
+    z_seat = 0.038 if (footing and stringers) else 0.0          # cara superior del dado (0,04) - 2 mm de asiento
 
     def z_top(u):
         return r + 0.05 + u * r / g
@@ -1305,13 +1342,31 @@ def _stair_wood(mb, width, rise, rs, g, broken, stringers):
     def z_bot(u):
         return z_top(u) - dvv
 
+    def grab(fn):
+        n0 = len(mb.bm.verts)
+        fn()
+        mb.bm.verts.ensure_lookup_table()
+        return [mb.bm.verts[i] for i in range(n0, len(mb.bm.verts))]
+
     u0 = -0.05
+    uf = (z_seat + dvv - r - 0.05) * g / r                         # el canto inferior de la zanca corta el asiento
     if stringers:
-        uf = (dvv - r - 0.05) * g / r
-        prof = ([(u0, 0.0), (uf, 0.0)] if uf > u0 + 0.01 else [(u0, z_bot(u0))]) + \
-            [(u_top, z_bot(u_top)), (u_top, z_top(u_top)), (u0, z_top(u0))]
-        cols = None
         sv = [(0.0, st_t), (width - st_t, width)]
+        Uz = Vector((-sn, 0.0, cs))
+        for (va, vb) in sv:
+            yc = 0.5 * (va + vb)
+            c0 = Vector((uf, yc, z_seat)) + Uz * (st_d / 2)
+            c1 = Vector((u_top, yc, z_bot(u_top))) + Uz * (st_d / 2)
+            tmp = MB()
+            lumber(tmp, c0, c1, st_t, st_d, WD, up=Uz, r=_sub(rr), rc=0.006, n=4, step=0.22, grain=1.0, check=0.7,
+                   cut0=((0.0, 0.0, z_seat), (0.0, 0.0, 1.0)), cut1=((u_top, 0.0, 0.0), (1.0, 0.0, 0.0)))
+            _bisect_keep(tmp, (u0, 0.0, 0.0), (1.0, 0.0, 0.0))       # punta cortada a plomo
+            mb.join(tmp)
+            tmp.bm.free()
+        cleat_y = [(st_t - 0.002, st_t + 0.036), (width - st_t - 0.036, width - st_t + 0.002)]
+        ya, yb = st_t - 0.010, width - st_t + 0.010
+        sup_y = [0.5 * (a + b) for a, b in cleat_y]                  # eje de los apoyos (clavos de la huella)
+        piv = [st_t + 0.036, width - st_t - 0.036]                    # canto interior del apoyo (giro de una tabla rota)
     else:  # zanca recortada: diente de sierra (un polígono por peldaño en las tapas)
         dcut = 0.20 / cs
 
@@ -1343,103 +1398,128 @@ def _stair_wood(mb, width, rise, rs, g, broken, stringers):
         sv = [(0.06, 0.105), (width - 0.105, width - 0.06)]
         if width > 1.1:
             sv.insert(1, (width / 2 - 0.0225, width / 2 + 0.0225))
-    # zancas (tablón con leve alabeo)
-    for va, vb in sv:
-        tw = rr.normal(0, 0.004)
-        secs = []
-        for v in _stations(va, vb, 0.05, bev=0.006, tol=0.002):
-            d = _round_inset(v, va, vb, 0.006)
-            q2 = _inset2d(prof, d) if d > 0 else prof
-            secs.append([Vector((q[0], v + tw * (q[0] / max(u_top, 0.1)), q[1])) for q in q2])
-        _loft(mb, secs, WD, cap_faces=cols)
-        if stringers:  # clavos en la cara exterior (2 por peldaño)
-            vo = va if va == 0.0 else vb
-            sgn = -1.0 if va == 0.0 else 1.0
-            for k in range(1, N):
-                for du in (0.06, 0.19):
-                    p = Vector(((k - 1) * g + du, vo, k * r - 0.018))
-                    _nailhead(mb, p, Vector((0, sgn, 0)))
-    # huellas
-    for k in range(1, N):
-        ua, ub = (k - 1) * g - 0.02, min((k - 1) * g + g + 0.01, u_top - 0.004)
-        zt = k * r
-        if stringers:
-            for va in (st_t - 0.004, width - st_t - 0.036):  # listones (debajo de cada extremo de huella)
-                mb.box(((k - 1) * g + 0.01, va, zt - tz - 0.04), ((k - 1) * g + g - 0.03, va + 0.04, zt - tz + 0.002), WD,
-                       bevel=0.004, seg=1)
-        roll = rr.random()
-        if roll < broken * 0.6:
-            continue  # tabla faltante (quedan los listones o el diente desnudo)
-        va, vb = (st_t - 0.012, width - st_t + 0.012) if stringers else (0.0, width)
-        sag = rr.uniform(0.002, 0.008) + (rr.uniform(0.02, 0.05) if roll < broken * 1.1 else 0.0)
-        split = roll < broken * 1.1
-        tw = rr.normal(0, 0.004)
-        c = 0.005
-        sh_ = rr.normal(0, 0.007)
-        ua, ub = ua + sh_, min(ub + sh_, u_top - 0.004)
-        zt = zt + rr.normal(0, 0.0025) + (0.0 if stringers else 0.003)
-        # cara inferior 2-5 mm por debajo del apoyo (listón o diente de la zanca): se empotra, nunca queda coplanar
-        z_sup = k * r - tz + (0.002 if stringers else 0.0)
-        tzk = zt - z_sup + rr.uniform(0.002, 0.005)
-        tprof = [(ua + 0.012, zt), (ua + 0.002, zt - 0.006), (ua, zt - 0.012), (ua, zt - tzk + c), (ua + c, zt - tzk),
-                 (ub - c, zt - tzk), (ub, zt - tzk + c), (ub, zt - c), (ub - c, zt)]
-        # cara pisada: puntos intermedios para el ahuecado de la tabla (las orillas suben ~1 mm) y el desgaste de la línea de
-        # paso (hasta 2–4 mm junto a la nariz, más hondo cuanto más vieja/rota)
-        tprof += [(ub - c - (ub - c - ua - 0.012) * f, zt) for f in (0.2, 0.4, 0.6, 0.8)]
-        wear_d = rr.uniform(0.0015, 0.0025) + 0.004 * broken
-        cup = rr.uniform(0.0006, 0.0014)
-
-        def worn(prof, v, va_=None, vb_=None):
-            vm, sw = 0.5 * width, 0.28 * width
-            wv = wear_d * math.exp(-((v - vm) / sw) ** 2)
-            out = []
-            for i_, (u_, z_) in enumerate(prof):
-                if i_ in (0, 1) or i_ >= 9:
-                    fu = 1.0 - 0.7 * (u_ - ua) / max(ub - ua, 1e-6)
-                    t_ = 2.0 * (u_ - 0.5 * (ua + ub)) / max(ub - ua, 1e-6)
-                    dz_ = -wv * fu * (0.5 if i_ == 1 else 1.0) + (cup * (t_ * t_ - 0.5) if i_ >= 9 else 0.0)
-                    out.append((u_ + (0.3 * wv if i_ == 1 else 0.0), z_ + dz_))
-                else:
-                    out.append((u_, z_))
-            return out
-        if split:  # tabla partida a lo ancho: dos mitades hundidas en V
-            vm = rr.uniform(va + 0.35 * (vb - va), va + 0.65 * (vb - va))
-            for (a_, b_) in ((va, vm - 0.006), (vm + 0.006, vb)):
-                secs = []
-                for v in _stations(a_, b_, 0.15, bev=0.004, tol=0.002):
-                    d = _round_inset(v, a_, b_, 0.004)
-                    t = (v - a_) / (b_ - a_) if a_ == va else (b_ - v) / (b_ - a_)
-                    dzv = -sag * t * 1.4
-                    tp_ = worn(tprof, v)
-                    q2 = _inset2d(tp_, d) if d > 0 else tp_
-                    secs.append([Vector((q[0], v, q[1] + dzv + tw * (q[0] - ua))) for q in q2])
-                _loft(mb, secs, WD)
-        else:
+        for va, vb in sv:                                            # tablón recortado (canto boleado de 6 mm)
             secs = []
-            for v in _stations(va, vb, 0.08, bev=0.004, tol=0.002):
-                d = _round_inset(v, va, vb, 0.004)
-                dzv = -sag * math.sin(math.pi * (v - va) / (vb - va)) * (1.0 if stringers else 0.4)
-                tp_ = worn(tprof, v)
-                q2 = _inset2d(tp_, d) if d > 0 else tp_
-                secs.append([Vector((q[0], v, q[1] + dzv + tw * (q[0] - ua))) for q in q2])
-            _loft(mb, secs, WD)
-            if not stringers:  # clavos en la cara de la huella sobre cada zanca
-                for (sa, sb) in sv:
-                    for du in (0.07, 0.19):
-                        p = Vector(((k - 1) * g + du + sh_, (sa + sb) / 2 + rr.normal(0, 0.004), zt))
-                        _nailhead(mb, p, ZV)
-    # dado de concreto al pie
-    if uf > u0 + 0.01:
+            for v in _stations(va, vb, 0.05, bev=0.006, tol=0.002):
+                d = _round_inset(v, va, vb, 0.006)
+                q2 = _inset2d(prof, d) if d > 0 else prof
+                secs.append([Vector((q[0], v, q[1])) for q in q2])
+            _loft(mb, secs, WD, cap_faces=cols)
+        ya, yb = 0.0, width
+        sup_y = [0.5 * (a + b) for a, b in sv]
+        piv = [sv[0][1], sv[-1][0]]
+    three = len(sv) > 2
+    # dado de concreto al pie (la zanca asienta encima)
+    if footing and uf > u0 + 0.01:
         mb.box((u0 - 0.10, -0.07, -0.12), (uf + 0.12, width + 0.07, 0.04), "concrete", bevel=0.015, seg=2)
-    # poste y travesaño intermedios
+
+    # ---------------- huellas ----------------
+    for k in range(1, N):
+        xr = (k - 1) * g                                     # línea de contrahuella
+        zs_ = k * r - tz                                     # cara superior del apoyo (listón / diente)
+        zbb = zs_ - 0.0015                                   # cara inferior de los tablones (1,5 mm dentro del apoyo)
+        fall_side = None
+        if stringers and k == 1 and rr.random() < broken * 0.3:
+            fall_side = int(rr.integers(0, 2))               # se cayó el listón de ese lado
+        if stringers:                                        # listones de 2x3 con 3 clavos en su cara interior
+            for side, (ca, cb) in enumerate(cleat_y):
+                if side == fall_side:
+                    continue
+                yc, xa, xb = 0.5 * (ca + cb), xr + 0.01, xr + g - 0.05
+                zc = zs_ - 0.032
+                lumber(mb, (xa, yc, zc), (xb, yc, zc), 0.038, 0.064, WD, up=(0, 0, 1), r=_sub(rr), rc=0.003, step=0.3,
+                       grain=0.6, check=0.3 if rr.random() < 0.3 else 0.0)
+                yf, sgn = (cb, 1.0) if side == 0 else (ca, -1.0)
+                for xn in (xa + 0.03, 0.5 * (xa + xb), xb - 0.03):
+                    _nailhead(mb, Vector((xn + rr.normal(0, 0.004), yf, zc + rr.normal(0, 0.007))), Vector((0, sgn, 0)))
+        wear = rr.uniform(0.0012, 0.0025) + 0.004 * broken
+        for b in range(2):
+            xc = xr - nose + wb / 2 + b * (wb + gap) + rr.normal(0, 0.0025)
+            roll = rr.random()
+            if fall_side is None and roll < broken * 0.3:
+                # tablón faltante: en uno de sus apoyos queda un clavo botado y doblado
+                s_ = int(rr.integers(0, len(sup_y)))
+                _cl_nail(mb, (xc + rr.normal(0, 0.02), sup_y[s_] + rr.normal(0, 0.004), zs_), (0, 0, 1),
+                         pop=rr.uniform(0.012, 0.03), bend=rr.uniform(0.2, 1.1))
+                continue
+            split = fall_side is None and not three and roll < broken * 0.65
+            cup = rr.uniform(0.0006, 0.0018)
+            chk = 0.7 if rr.random() < 0.3 else 0.0
+            sagb = 0.0 if three else -rr.uniform(0.001, 0.004)
+            # piezas: (y0, y1, giro (y_pivote, ángulo) o None, astillas en y0 / y1)
+            if fall_side is not None:
+                yfree = (width - st_t - 0.003) if fall_side == 1 else (st_t + 0.003)   # la punta libre salió de la caja
+                y_p = piv[1 - fall_side]
+                zg = 0.04 if footing else 0.0
+                ang = math.asin(min(0.9, (zbb - zg + 0.002) / abs(yfree - y_p)))
+                ang = -ang if fall_side == 1 else ang
+                pieces = [((ya, yfree) if fall_side == 1 else (yfree, yb), (y_p, ang), (0.0, 0.0))]
+            elif split:
+                ym = rr.uniform(ya + 0.38 * (yb - ya), ya + 0.62 * (yb - ya))
+                drop = rr.uniform(0.012, 0.03) + 0.04 * broken
+                a0 = math.atan2(drop, ym - piv[0])
+                a1 = math.atan2(drop, piv[1] - ym)
+                pieces = [((ya, ym - 0.0015), (piv[0], -a0), (0.0, 0.012)), ((ym + 0.0015, yb), (piv[1], a1), (0.012, 0.0))]
+            else:
+                pieces = [((ya, yb), None, (0.0, 0.0))]
+            for (y0_, y1_), rot, (j0, j1) in pieces:
+                def mk(y0_=y0_, y1_=y1_, j0=j0, j1=j1, rot=rot):
+                    lumber(mb, (xc, y0_, zbb), (xc, y1_, zbb), wb, tz, WD, up=(0, 0, 1), r=_sub(rr), rc=0.005, n=4, step=0.09,
+                           center=False, grain=1.0, check=chk, cup=cup, sag=sagb if rot is None else 0.0, jag0=j0, jag1=j1)
+                vs = grab(mk)
+                # desgaste de paso: hundido suave en el centro del ancho, más fuerte en la nariz del tablón delantero
+                ztop = zbb + tz
+
+                def wdz(x, y, b=b, xn_=xr - nose):
+                    fx = (0.55 + 0.45 * math.exp(-((x - xn_) / 0.05) ** 2)) if b == 0 else 0.35
+                    return wear * fx * math.exp(-((y - 0.5 * width) / (0.3 * width)) ** 2)
+                for v in vs:
+                    t_ = (v.co.z - (ztop - 0.006)) / 0.006
+                    if t_ > 0.0:
+                        v.co.z -= min(t_, 1.0) * wdz(v.co.x, v.co.y)
+                if rot is not None:
+                    for v in vs:
+                        v.co = _rot_x(v.co, rot[0], zs_, rot[1])
+                # clavos: en la cara de la huella sobre cada apoyo que la recibe (girados con su pieza)
+                for sy in sup_y:
+                    if not (min(y0_, y1_) + 0.01 < sy < max(y0_, y1_) - 0.01):
+                        continue
+                    for dx in (-0.035, 0.035):
+                        if rr.random() < 0.06:
+                            continue
+                        yn = sy + rr.normal(0, 0.003)
+                        zt_n = ztop + cup * (1.0 - (2.0 * dx / wb) ** 2) - wdz(xc + dx, yn)
+                        p = Vector((xc + dx, yn, zt_n))
+                        ax = Vector((0, 0, 1))
+                        if rot is not None:
+                            p = _rot_x(p, rot[0], zs_, rot[1])
+                            ax = _rot_x(ax, 0.0, 0.0, rot[1])
+                        _nailhead(mb, p, ax)
+                if stringers:                                 # clavo desde la cara exterior de la zanca a la testa
+                    for yend, yface, sgn in ((ya, 0.0, -1.0), (yb, width, 1.0)):
+                        if abs(min(y0_, y1_) - yend) > 0.001 and abs(max(y0_, y1_) - yend) > 0.001:
+                            continue
+                        p = Vector((xc + rr.normal(0, 0.006), yend, zbb + tz * 0.5))
+                        if rot is not None:
+                            p = _rot_x(p, rot[0], zs_, rot[1])
+                        _nailhead(mb, Vector((p.x, yface, p.z)), Vector((0, sgn, 0)))
+
+    # ---------------- poste y travesaño intermedios ----------------
     if rise > 1.6:
+        from kit.cladding import lbox
         um = 0.5 * u_top
         zb = z_bot(um) if stringers else um * r / g - tz - 0.2 / cs
-        mb.box((um - 0.08, -0.06, zb - 0.16), (um + 0.08, width + 0.06, zb + 0.015), WD, bevel=0.006, seg=1)
+        lbox(mb, (um - 0.08, -0.06, zb - 0.16), (um + 0.08, width + 0.06, zb + 0.015), WD, r=_sub(rr), rc=0.005, grain=1.0,
+             check=0.5)
         for sa, sb in sv:
             vc = (sa + sb) / 2
-            mb.box((um - 0.045, vc - 0.045, -0.05), (um + 0.045, vc + 0.045, zb - 0.155), WD, bevel=0.006, seg=1)
-            mb.box((um - 0.13, vc - 0.13, -0.15), (um + 0.13, vc + 0.13, -0.03), "concrete", bevel=0.015, seg=2)
+            zp0 = -0.05 if footing else -0.003
+            lbox(mb, (um - 0.045, vc - 0.045, zp0), (um + 0.045, vc + 0.045, zb - 0.155), WD, r=_sub(rr), rc=0.005, grain=1.0,
+                 check=0.5)
+            for sgn in (-1.0, 1.0):                          # dos clavos lanceros del poste al travesaño
+                _nailhead(mb, Vector((um + sgn * 0.045, vc + rr.normal(0, 0.01), zb - 0.19)), Vector((sgn, 0, -0.5)).normalized())
+            if footing:
+                mb.box((um - 0.13, vc - 0.13, -0.15), (um + 0.13, vc + 0.13, -0.03), "concrete", bevel=0.015, seg=2)
     if stringers:
         yl, yr = 0.025, width - 0.025
         rp = {"left": [(u0 + 0.06, yl, z_top(u0 + 0.06)), (u_top - 0.06, yl, z_top(u_top - 0.06))],

@@ -37,6 +37,7 @@ from mathutils import Matrix, Vector
 
 from kit.common import MB, rng
 from kit.circulation import _axis_m, _hexnut, _lathe, _washer
+from kit.circulation import _frame as _cframe
 
 PI = math.pi
 LAMINA_MATS = ("roof_metal", "roof_metal_light")
@@ -658,6 +659,10 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
         rus, h_e_s = raf_us(s)
         vlist = _batten_vs(R.vlen) if cover == "tile" else (_purlin_vs(R.vlen) if cover == "sheet" else [])
         bw, bt = (BAT_W, BAT_T) if cover == "tile" else (PUR_W, PUR_T)
+        if cover == "sheet":
+            # correa aserrada en bruto 48 mm (tolerancia de madera verde sobre 50 mm): con el asiento irregular de abajo
+            # su cara superior queda <= 50,3 mm, siempre 1,7 mm o más bajo la lámina (SHEET_N = 52 mm)
+            bt = PUR_T - 0.002
         mat = "wood" if cover == "tile" else "wood_grey"
         for vb in vlist:
             u0, u1 = R.u_limits(s, vb + bw / 2)
@@ -693,19 +698,22 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
                     droop = r.uniform(0.02, 0.09) * damage if (brk0 or brk1) and r.uniform() < 0.6 else 0.0
                     pts = []
                     for i, u in enumerate(us):
-                        dn = r.uniform(0.0, 0.0015)
+                        # asiento irregular sobre los cabios: cara inferior 1,5–2,3 mm sobre el plano de cabios (nunca entra
+                        # en un cabio con flecha); la cara superior la limita el grosor bt de arriba
+                        dn = r.uniform(0.0005, 0.0013) if cover == "sheet" else r.uniform(0.0, 0.0015)
                         if droop:
                             t = (u - sa2) / (sb2 - sa2) if brk1 else (sb2 - u) / (sb2 - sa2)
                             dn -= droop * max(0.0, (t - 0.55) / 0.45) ** 2 * 1.0
                         pts.append(O + U * u + V * (vb + r.uniform(-0.003, 0.003)) + N * (0.001 + dn))
                     _beam(mb, pts, N, bw, 0.0, bt, mat, c=0.003, jag0=0.03 if brk0 else 0.0, jag1=0.03 if brk1 else 0.0, r=r)
-                    if droop:
-                        continue
-                    # clavos del rastrel / correa en cada cabio que cruza (1 en el rastrel de 5 cm, 2 en la correa de 7,5)
+                    # clavos del rastrel / correa en cada cabio que cruza (1 en el rastrel de 5 cm, 2 en la correa de 7,5); el tramo
+                    # roto que cuelga conserva los clavos de su mitad sana (la que sigue sobre los cabios)
                     nl = [((p_ - O).dot(U), (p_ - O).dot(N) - 0.001) for p_ in pts]
                     a_v = h_e_s + ov - vb * R.cp
                     for (ur, amin) in rus:
                         if not (sa2 + 0.03 < ur < sb2 - 0.03) or a_v < amin + 0.03:
+                            continue
+                        if droop and ((ur - sa2) / (sb2 - sa2) if brk1 else (sb2 - ur) / (sb2 - sa2)) > 0.45:
                             continue
                         if sp is not None:
                             px_, py_ = R.to_plan(s, ur, vb)
@@ -715,7 +723,9 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
                         t_ = (ur - nl[k_][0]) / max(nl[k_ + 1][0] - nl[k_][0], 1e-6)
                         dn_ = nl[k_][1] + (nl[k_ + 1][1] - nl[k_][1]) * t_
                         for dv_ in ((0.0,) if cover == "tile" else (-0.02, 0.02)):
-                            _nail8(mb, O + U * (ur + rn.uniform(-0.006, 0.006)) + V * (vb + dv_) + N * (0.001 + dn_ + bt), N)
+                            # bajo lámina el clavo queda a ras (cabeza de 0,6 mm): nunca toca la lámina que asienta encima
+                            _nail8(mb, O + U * (ur + rn.uniform(-0.006, 0.006)) + V * (vb + dv_) + N * (0.001 + dn_ + bt), N,
+                                   h=0.0016 if cover == "tile" else 0.0006)
         # tabla de alero / calza de arranque (sobre las colas)
         u0, u1 = R.u_limits(s, 0.07)
         if kind == "hip":
@@ -1529,24 +1539,49 @@ def _lamina(mb, P, mat, keep=None):
             mb.face([gv(*q) for q in uniq], mat)
 
 
-def _screw(mb, p, N, r, tilt=0.0, mat="metal_rust", kind="full"):
+def _screw(mb, p, N, r, tilt=0.0, mat="metal_rust", kind="full", surf=None, align=None):
     """Pija autotaladrante para lámina (#12–#14, cabeza hexagonal de 5/16" = 8 mm entre caras con brida) sobre arandela
     de acero abombada de 16 mm con sello de EPDM vulcanizado que asoma por debajo (ficha: TEK + arandela BAZ/EPDM).
     p en la superficie, N normal. kind = 'full' | 'head' | 'button': 16 / 12 / 10 lados en la arandela (siempre redonda y con
-    sombreado continuo; la cabeza es un hexágono real con chaflán en los tres niveles)."""
+    sombreado continuo; la cabeza es un hexágono real con chaflán en los tres niveles).
+    surf(q) -> q': si se da, ningún vértice del tornillo queda bajo la superficie que lo recibe (el tornillo entero se sube lo
+    que pide su vértice más hundido: el EPDM no atraviesa la cresta ni el faldón de la cumbrera; el flojo e inclinado no entra
+    en la chapa).
+    align: dirección de la cresta. Un vértice del sello y de la arandela cae sobre la línea de cresta (y, con 12/16 lados,
+    otro sobre la fila de la correa): ninguna cuerda del anillo cruza la arista facetada de la cresta."""
     N = _vec(N).normalized()
     if tilt:
         ax = N.orthogonal().normalized()
         N = (Matrix.Rotation(math.radians(tilt), 3, ax) @ N).normalized()
     p = _vec(p)
     seg = {"full": 16, "head": 12}.get(kind, 10)
-    M = _axis_m(p, N, r.uniform(0.0, 1.0))
-    # sello de EPDM (negro) aplastado bajo la arandela: labio abultado que asoma 0,6 mm
-    _lathe(mb, [(0.0, -0.0004), (0.0084, -0.0010), (0.0087, 0.0003), (0.0082, 0.0013), (0.0, 0.0013)], M, seg=seg, mat="cable")
+    spin = r.uniform(0.0, 1.0)
+    if align is not None:
+        Xf, Yf, _ = _cframe(N)
+        a_ = _vec(align)
+        spin = math.atan2(a_.dot(Yf), a_.dot(Xf))
+    M = _axis_m(p, N, spin)
+    n0 = len(mb.bm.verts)
+    # sello de EPDM (negro) aplastado bajo la arandela: labio abultado que asoma 0,6 mm; apoya 0,1 mm sobre la chapa y queda
+    # 0,1 mm bajo la arandela (sin cruces: el verificador de coherencia lo lee como pieza apoyada)
+    _lathe(mb, [(0.0, 0.0001), (0.0084, 0.0001), (0.0088, 0.0005), (0.0083, 0.0010), (0.0, 0.0010)], M, seg=seg, mat="cable")
     # arandela de acero abombada (16 mm) y cabeza hexagonal con brida
     _lathe(mb, [(0.0, 0.0011), (0.0080, 0.0011), (0.0080, 0.0016), (0.0062, 0.0027), (0.0, 0.0029)], M, seg=seg, mat=mat)
     _lathe(mb, [(0.0, 0.0024), (0.0060, 0.0024), (0.0058, 0.0037), (0.0, 0.0037)], M, seg=seg, mat=mat)
-    _hex6(mb, M @ _T(0, 0, 0.0030), 0.008, 0.0049, mat=mat)
+    _hex6(mb, M @ _T(0, 0, 0.0030) @ _R("Z", r.uniform(0.0, 60.0) if align is not None else 0.0), 0.008, 0.0049, mat=mat)
+    if surf is not None:
+        # se sube el tornillo entero (rígido) lo que pida su vértice más hundido: proyectar vértice por vértice deformaba el
+        # sello y fundía vértices a menos de 0,1 mm (aristas no-manifold)
+        mb.bm.verts.ensure_lookup_table()
+        up, best = None, 0.0
+        for i in range(n0, len(mb.bm.verts)):
+            q = mb.bm.verts[i].co
+            d = surf(q) - q
+            if d.length > best:
+                up, best = d, d.length
+        if up is not None:
+            for i in range(n0, len(mb.bm.verts)):
+                mb.bm.verts[i].co += up
 
 
 def _hex6(mb, M, af, h, mat="metal_rust"):
@@ -1582,6 +1617,7 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
     row = max(row, lod["row"])
     R = _Roof("gable", w, d, pitch_deg, overhang, rake)
     r = rng(seed + 31337)
+    r_peel = rng(seed + 31338)
     mat = "roof_metal_light" if light else "roof_metal"
     mb = MB()
     ue = R.hw + R.ovr + 0.04
@@ -1633,6 +1669,26 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
     def eave_curl(u, v):
         return -0.012 * (0.6 + 0.4 * eave_n(u)) * max(0.0, (v0 + 0.14 - v) / 0.14) ** 2
 
+    PB = PUR_W / 2 + 0.007            # media banda de apoyo de cada correa (37,5 mm + 3 mm de vaivén de la correa + 4 mm)
+
+    def hold(u, v):
+        """Factor de todo lo que hunde la chapa (flecha, abolladura, rizo del alero): 0 sobre la banda de cada correa (la chapa
+        asienta en ella a SHEET_N, 1,7–2,5 mm sobre su cara) y en los 6 cm de orilla que pisan la tabla de remate del hastial;
+        sube con smoothstep a 1 en los 5–6 cm siguientes. Así la lámina nunca atraviesa correas ni tablas de remate."""
+        d = min(abs(v - p) for p in purl) - PB
+        fb = _ss(d / 0.05) if d > 0 else 0.0
+        return fb * _ss((ue - 0.06 - abs(u)) / 0.06)
+
+    def lin(xs, ys, x):
+        """Interpolación lineal por tramos (xs crecientes), con extremos constantes."""
+        if x <= xs[0]:
+            return ys[0]
+        for k_ in range(len(xs) - 1):
+            if x <= xs[k_ + 1]:
+                t_ = (x - xs[k_]) / max(xs[k_ + 1] - xs[k_], 1e-9)
+                return ys[k_] + (ys[k_ + 1] - ys[k_]) * t_
+        return ys[-1]
+
     torn_uv = {}
     if tl is not None:
         rmax = tl[2] * 1.45 + 0.2
@@ -1669,6 +1725,8 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
                     if a_ != va and b_ != vb and lod["sag"]:
                         nk = max(nk, 2)                                       # al menos una fila a media luz
                     vset |= {a_ + (b_ - a_) * q / nk for q in range(nk + 1)}
+                if lod["sag"]:                                                   # bordes de la banda de apoyo de cada correa
+                    vset |= {p + s_ * PB for p in purl for s_ in (-1.0, 1.0) if va + 0.01 < p + s_ * PB < vb - 0.01}
                 if row > 0.18:
                     vset |= {v for v in (va + 0.07, va + 0.14) if j == 0}        # rizo del alero
                 if not lod["sag"]:
@@ -1694,7 +1752,8 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
                 for v in vs:
                     rowp, rowi = [], []
                     for u in us:
-                        n = SHEET_N + wave(u) + sag(u, v) + eave_curl(u, v)
+                        hd_ = hold(u, v)
+                        n = SHEET_N + wave(u) + (sag(u, v) + eave_curl(u, v)) * hd_
                         if i > 0:
                             n += 0.003 * _ss(1.0 - (u - ua - CORR_P - 0.01) / 0.06)
                         if j > 0:
@@ -1702,7 +1761,7 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
                         for (du, dv, rr, dp) in dents:
                             q = ((u - du) ** 2 + (v - dv) ** 2) / (rr * rr)
                             if q < 4.0:
-                                n -= dp * math.exp(-q * 1.6)
+                                n -= dp * math.exp(-q * 1.6) * hd_
                         uu, vv = u, v
                         ins = False
                         if tl is not None:
@@ -1782,6 +1841,22 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
                     if uc > ua + 0.01:
                         crests.append((m, uc))
                     m += 1
+                Mi = Ms.inverted()
+
+                def surf_main(q, Mi=Mi, Ms=Ms, P=P, us=us, vs=vs):
+                    """El tornillo no baja de la malla de la lámina (interpolación bilineal de sus nodos + 0,3 mm: la flecha de la
+                    cresta facetada entre dos vértices del sello es de ~0,15 mm)."""
+                    lq = Mi @ q
+                    a_ = max(0, min(len(us) - 2, sum(1 for x_ in us if x_ <= lq.x) - 1))
+                    b_ = max(0, min(len(vs) - 2, sum(1 for y_ in vs if y_ <= lq.y) - 1))
+                    tu = min(max((lq.x - us[a_]) / (us[a_ + 1] - us[a_]), 0.0), 1.0)
+                    tv = min(max((lq.y - vs[b_]) / (vs[b_ + 1] - vs[b_]), 0.0), 1.0)
+                    nn = [(Mi @ P[b_ + jj_][a_ + ii_]).z for jj_ in (0, 1) for ii_ in (0, 1)]
+                    ns = (nn[0] * (1 - tu) + nn[1] * tu) * (1 - tv) + (nn[2] * (1 - tu) + nn[3] * tu) * tv
+                    if lq.z < ns + 0.0003:
+                        lq.z = ns + 0.0003
+                        return Ms @ lq
+                    return q
                 for p in purl:
                     if not (va + 0.03 < p < vb - 0.03):
                         continue
@@ -1791,11 +1866,21 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
                         last = k == len(crests) - 1 and i < ncol - 1
                         if last or not (k == 0 or (m % 3 == 0)):
                             continue
+                        rr_ = r
                         if peel:
-                            continue
-                        if r.uniform() < 0.07:
-                            continue
-                        n = SHEET_N + wave(uc) + sag(uc, p)
+                            # la lámina de la esquina levantada sigue atornillada fuera de la zona doblada (los tornillos de la
+                            # esquina se arrancaron); azar aparte para no alterar el resto de la cubierta
+                            A_ = Vector((ua + la, va))
+                            e_ = (Vector((ua, va + lb_)) - A_).normalized()
+                            pp_ = Vector((-e_.y, e_.x))
+                            if pp_.dot(Vector((ua, va)) - A_) < 0:
+                                pp_ = -pp_
+                            if (Vector((uc, p)) - A_).dot(pp_) > -0.06:
+                                continue
+                            rr_ = r_peel
+                        if rr_.uniform() < 0.07 or abs(uc) > ue - 0.13:
+                            continue                  # (bajo el tapajuntas del hastial lo fija el tornillo del tapajuntas)
+                        n = SHEET_N + wave(uc) + sag(uc, p) * hold(uc, p)
                         if i > 0:
                             n += 0.003 * _ss(1.0 - (uc - ua - CORR_P - 0.01) / 0.06)
                         if j > 0:
@@ -1804,10 +1889,10 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
                             px, py = R.to_plan(s, uc, p)
                             if math.hypot(px - tl[0], py - tl[1]) < tl[2] * 1.35 + 0.2:
                                 continue
-                        loose = r.uniform() < 0.05
+                        loose = rr_.uniform() < 0.05
                         q = Ms @ Vector((uc, p, n + (0.004 if loose else 0.0)))
-                        _screw(mb, q, (Ms.to_3x3() @ Vector((0, 0, 1))), r, tilt=r.uniform(8, 25) if loose else r.uniform(0, 3),
-                               kind=lod["screw"])
+                        _screw(mb, q, (Ms.to_3x3() @ Vector((0, 0, 1))), rr_, tilt=rr_.uniform(8, 25) if loose else rr_.uniform(0, 3),
+                               kind=lod["screw"], surf=surf_main, align=Ms.to_3x3() @ Vector((0, 1, 0)))
 
     # ---- cumbrera de lámina doblada ----
     n0 = SHEET_N + CORR_A + 0.015
@@ -1822,9 +1907,12 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
         lift = 0.004 * (pc % 2)                  # piezas alternas 4 mm más altas (el bamboleo es de ±0,8 mm: nunca se tocan)
         nx = max(2, int(math.ceil((xb - xa) / 0.15)))
         P = []
+        xw, ww = [], []
         for kx in range(nx + 1):
             x = xa + (xb - xa) * kx / nx
             wob = 0.55 * r.uniform(-0.0015, 0.0015)
+            xw.append(x)
+            ww.append(wob)
             prof = []
             for sgn in (-1, 1):
                 sname = "front" if sgn < 0 else "back"
@@ -1839,14 +1927,26 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
             P.append(prof)
         # P[kx][k] -> rejilla (filas = estaciones x)
         _lamina(mb, P, mat)
+        wdv = [w_[0] for w_ in reversed(wing)]
+        wdn = [w_[1] for w_ in reversed(wing)]
+
+        def cap_n(x, dv, xw=xw, ww=ww, lift=lift):
+            return n0 + lin(wdv, wdn, dv) + lift + lin(xw, ww, x)
         for kx in range(1, int((xb - xa) / 0.3)):
             x = xa + kx * 0.3
             if r.uniform() < 0.1:
                 continue
             for sname in ("front", "back"):
                 uu = -x if sname == "back" else x
-                q = R.to_world(sname, uu, R.vlen - 0.11, n0 + 0.0015 + lift)
-                _screw(mb, q, R.frame(sname)[3], r, tilt=r.uniform(0, 4), kind=lod["screw"])
+                q = R.to_world(sname, uu, R.vlen - 0.11, cap_n(x, 0.11))
+                O_, U_, V_, N_ = R.frame(sname)
+
+                def surf_cap(p_, O_=O_, U_=U_, V_=V_, N_=N_, sname=sname):
+                    d_ = p_ - O_
+                    lu, lv, ln = d_.dot(U_), d_.dot(V_), d_.dot(N_)
+                    nc = cap_n(-lu if sname == "back" else lu, R.vlen - lv) + 0.0002
+                    return p_ + N_ * (nc - ln) if ln < nc else p_
+                _screw(mb, q, N_, r, tilt=r.uniform(0, 4), kind=lod["screw"], surf=surf_cap)
 
     # ---- tapajuntas de remate (L) en los hastiales ----
     nf = SHEET_N + CORR_A + 0.012
@@ -1856,15 +1956,25 @@ def corrugated_roof(w, d, pitch_deg, overhang, seed=0, light=False, torn=None, r
             prof = [(ue - 0.12, nf - 0.004), (ue - 0.115, nf), (ue + 0.006, nf), (ue + 0.012, nf - 0.01), (ue + 0.012, nf - 0.14)]
             nvs = max(2, int(math.ceil((R.vlen - v0) / 0.4)))
             P = []
+            vw, ww = [], []
             for kv in range(nvs + 1):
                 v = v0 + (R.vlen - 0.21 - v0) * kv / nvs
                 wob = r.uniform(-0.002, 0.002)
+                vw.append(v)
+                ww.append(wob)
                 P.append([R.to_world(sname, uside * uu, v, nn + wob) for uu, nn in prof])
             _lamina(mb, P, mat)
+            O_, U_, V_, N_ = R.frame(sname)
+
+            def surf_fl(p_, O_=O_, V_=V_, N_=N_, vw=vw, ww=ww):
+                d_ = p_ - O_
+                ln = d_.dot(N_)
+                nc = nf + lin(vw, ww, d_.dot(V_)) + 0.0002
+                return p_ + N_ * (nc - ln) if ln < nc else p_
             for kv in range(1, nvs):
                 v = v0 + (R.vlen - 0.21 - v0) * kv / nvs
-                _screw(mb, R.to_world(sname, uside * (ue - 0.06), v, nf), R.frame(sname)[3], r, tilt=r.uniform(0, 4),
-                       kind=lod["screw"])
+                _screw(mb, R.to_world(sname, uside * (ue - 0.06), v, nf + ww[kv]), N_, r, tilt=r.uniform(0, 4),
+                       kind=lod["screw"], surf=surf_fl)
     return R.finalize(mb)
 
 
@@ -1933,15 +2043,37 @@ def _board(mb, R, s, u0, u1, vb, nb, nt, r, mat="wood_grey", lift_end=0.0, dv=0.
     return D, Nb
 
 
-def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.03, nails=True):
+def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.03, nails=True, holes=None):
     """Cubierta a dos aguas de tablones grises (0,22 x 0,022, exposición 0,16) traslapados en hiladas escalonadas, clavados
     directo a los cabios de roof_frame('gable', w, d, pitch_deg, overhang, cover='boards', tails=False).
     Alero escalonado: hilada de arranque doble que vuela por escalones y fascia doble escalonada; remates de hastial con las
     testas de las hiladas alternando vuelo corto/largo y canecillos bajo las largas. Cumbrera de dos tablas a caballete.
-    Envejecido: tablones sueltos/corridos con una punta levantada, rajados, faltantes; juntas a tope desfasadas; clavos."""
+    Envejecido: tablones sueltos/corridos con una punta levantada, rajados, faltantes; juntas a tope desfasadas; clavos.
+    Asiento real (no por cota nominal): los clavos se colocan con rayos sobre la cara vista del tablón ya construido (el tablón
+    abarquillado, alabeado o levantado los dejaba enterrados o al aire), el tablón suelto se apoya por su canto bajo en la
+    hilada de abajo y la cumbrera asienta en el punto más alto de las hiladas que cubre, con dos clavos por cabio.
+    holes = [(cx, cy, hx, hy)] rectángulos en planta (chimeneas): las hiladas se cortan a escuadra en su borde y no se clavan a
+    menos de 10 cm de él (ahí va el tapajuntas)."""
+    from mathutils.bvhtree import BVHTree
     R = _Roof("gable", w, d, pitch_deg, overhang, rake)
     r = rng(seed + 5150)
+    rn2 = rng(seed + 5151)                      # clavos nuevos (tira rajada, cumbrera): no alteran la secuencia de r
     mb = MB()
+    holes = list(holes or [])
+
+    def in_hole(s_, u_, v_, m_):
+        px_, py_ = R.to_plan(s_, u_, v_)
+        return any(abs(px_ - hx_) < hw_ + m_ and abs(py_ - hy_) < hh_ + m_ for hx_, hy_, hw_, hh_ in holes)
+
+    def hole_spans(s_, vb_):
+        """Intervalos en u que la hilada que arranca en vb_ deja libres alrededor de los huecos."""
+        out = []
+        for hx_, hy_, hw_, hh_ in holes:
+            ys = [R.to_plan(s_, 0.0, vb_ + dv_)[1] for dv_ in (-0.015, BOARD_W + 0.015)]
+            if min(ys) < hy_ + hh_ and max(ys) > hy_ - hh_:
+                c_ = hx_ if s_ == "front" else -hx_
+                out.append((c_ - hw_, c_ + hw_))
+        return out
     ue = R.hw + R.ovr + 0.006
     courses = _board_courses(R.vlen)
     nraf = max(2, int(round((R.w - RAFTER_W) / 0.6)) + 1)
@@ -1952,8 +2084,20 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
         O, U, V, N = R.frame(s)
         # hilada de arranque (bajo la primera): vuela 3 cm menos -> escalón en el alero
         for (a, b) in ((-ue - 0.03, -ue / 3), (-ue / 3, ue / 2), (ue / 2, ue + 0.03)):
-            _board(mb, R, s, a + 0.002, b - 0.002, courses[0] + 0.05, BOARD_N + 0.0, BOARD_N, r, width=BOARD_W - 0.05,
+            sb = MB()
+            _board(sb, R, s, a + 0.002, b - 0.002, courses[0] + 0.05, BOARD_N + 0.0, BOARD_N, r, width=BOARD_W - 0.05,
                    voff=0.0)
+            # clavada a cada cabio (queda tapada por la 1.ª hilada, que va 3 mm encima: las cabezas no la tocan)
+            if nails:
+                tr_ = BVHTree.FromBMesh(sb.bm)
+                for ru in raf_u:
+                    uu = (ru if s == "front" else -ru) + rn2.uniform(-0.01, 0.01)
+                    if not (a + 0.05 < uu < b - 0.05) or in_hole(s, uu, courses[0] + 0.13, 0.10):
+                        continue
+                    hit = tr_.ray_cast(O + U * uu + V * (courses[0] + 0.13) + N * 0.12, -N, 0.2)
+                    if hit[0] is not None:
+                        _nail8(sb, hit[0], N, r=0.0048, h=0.0018, seg=10)
+            _merge(mb, sb)
         prev = None
         params = []
         for k, vb in enumerate(courses):
@@ -1978,46 +2122,132 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
             while cuts[-1] + (first if len(cuts) == 1 else 3.6) < ub - 0.5:
                 cuts.append(cuts[-1] + (first if len(cuts) == 1 else r.uniform(1.6, 3.6)))
             cuts.append(ub)
+            hs = hole_spans(s, vb)
+            end_tree = {}                            # BVH de los tramos de las puntas (testas del remate) para los tacos
             for a, b in zip(cuts[:-1], cuts[1:]):
                 a2, b2 = a + (0.002 if a > ua else 0.0), b - (0.002 if b < ub else 0.0)
                 roll = r.uniform()
+                # hueco de chimenea: el tablón se corta a escuadra en el borde del hueco (testa sana, sin astillas)
+                parts = [(a2, b2, rj0 if a == ua else 0.0, rj1 if b == ub else 0.0)]
+                for (h0, h1) in hs:
+                    nxt = []
+                    for (pa, pb, j0, j1) in parts:
+                        if h1 <= pa or h0 >= pb:
+                            nxt.append((pa, pb, j0, j1))
+                            continue
+                        if h0 - pa > 0.12:
+                            nxt.append((pa, h0, j0, 0.0))
+                        if pb - h1 > 0.12:
+                            nxt.append((h1, pb, 0.0, j1))
+                    parts = nxt
                 if 0 < k < len(courses) - 1 and roll < missing:
                     continue
                 if 0 < k < len(courses) - 2 and roll < missing + 0.035:
-                    # suelto y corrido: baja 4–8 cm, punta levantada, girado
+                    # suelto y corrido: baja 6,5–9 cm, punta levantada, girado; se arma aparte y se le baja el canto bajo
+                    # (giro sobre el canto alto, que sigue en los cabios) hasta apoyar 0,4 mm en la hilada de abajo
                     dv = -r.uniform(0.065, 0.09)
                     pv, pnb, pnt = params[k - 1]
                     f = min(max((vb + dv - pv) / BOARD_W, 0.0), 1.0)
                     nbs = max(pnb + (pnt - pnb) * f + BOARD_T + 0.004, BOARD_N + (BOARD_T + 0.004) / max(f, 0.3))
-                    _board(mb, R, s, a2, b2, vb, nbs, nt, r, lift_end=r.uniform(0.015, 0.04), dv=dv, yaw=r.uniform(-0.006, 0.006))
+                    le_, yw_ = r.uniform(0.015, 0.04), r.uniform(-0.006, 0.006)
+                    tree = BVHTree.FromBMesh(mb.bm)
+                    for (pa, pb, j0, j1) in parts:
+                        tb = MB()
+                        _board(tb, R, s, pa, pb, vb, nbs, nt, r, lift_end=le_, dv=dv, yaw=yw_)
+                        gap = None
+                        for q in tb.bm.verts:                # rayo desde 1 cm sobre cada vértice (aunque ya penetre)
+                            hit = tree.ray_cast(q.co + N * 0.01, -N, 0.06)
+                            if hit[0] is not None and (gap is None or hit[3] - 0.01 < gap):
+                                gap = hit[3] - 0.01
+                        if gap is not None:
+                            vs_ = [(q.co - O).dot(V) for q in tb.bm.verts]
+                            v0_, v1_ = min(vs_), max(vs_)
+                            for q, vq in zip(tb.bm.verts, vs_):
+                                q.co -= N * ((gap + 0.0004) * (1.0 - (vq - v0_) / max(v1_ - v0_, 1e-6)))
+                        _merge(mb, tb)
                     continue
+                Dd = (V * BOARD_W + N * (nt - nb)).normalized()
+                Nb = U.cross(Dd).normalized()
+                sb = MB()                                    # el tramo aparte: los rayos de sus clavos solo lo ven a él
                 if roll < missing + 0.07:
-                    # rajado a lo largo de la veta: dos tiras separadas
+                    # rajado a lo largo de la veta: dos tiras separadas (las dos clavadas en su parte vista)
                     sp_ = r.uniform(0.07, 0.15)
-                    _board(mb, R, s, a2, b2, vb, nb, nt, r, width=sp_ - 0.003, voff=0.0)
-                    _board(mb, R, s, a2 + r.uniform(0, 0.01), b2, vb, nb, nt, r, width=BOARD_W - sp_ - 0.004, voff=sp_ + 0.004)
+                    sh_ = None
+                    for (pa, pb, j0, j1) in parts:
+                        _board(sb, R, s, pa, pb, vb, nb, nt, r, width=sp_ - 0.003, voff=0.0)
+                        if sh_ is None:
+                            sh_ = r.uniform(0, 0.01)
+                        _board(sb, R, s, pa + sh_, pb, vb, nb, nt, r, width=BOARD_W - sp_ - 0.004, voff=sp_ + 0.004)
+                    strips = [(0.045, None), (min(sp_ + 0.004 + 0.03, (sp_ + 0.004 + BOARD_EXP) / 2), rn2)]
+                    if BOARD_EXP - (sp_ + 0.004) < 0.014:
+                        strips = strips[:1]
                 else:
-                    _board(mb, R, s, a2, b2, vb, nb, nt, r, dv=r.uniform(-0.012, 0.008), yaw=r.uniform(-0.002, 0.002),
-                           jag0=rj0 if a == ua else 0.0, jag1=rj1 if b == ub else 0.0)
-                # clavos en la parte vista sobre cada cabio
+                    dvb, ywb = r.uniform(-0.012, 0.008), r.uniform(-0.002, 0.002)
+                    for (pa, pb, j0, j1) in parts:
+                        _board(sb, R, s, pa, pb, vb, nb, nt, r, dv=dvb, yaw=ywb, jag0=j0, jag1=j1)
+                    strips = [(0.045 + dvb, None)]
+                # clavos en la parte vista sobre cada cabio: posición en planta como antes, cota por rayo sobre la cara vista
+                tree = BVHTree.FromBMesh(sb.bm) if (nails or a == ua or b == ub) else None
                 if nails:
-                    Dd = (V * BOARD_W + N * (nt - nb)).normalized()
-                    Nb = U.cross(Dd).normalized()
+                    def put(ux, vn):
+                        if not any(pa + 0.05 < ux < pb - 0.05 for (pa, pb, _, _) in parts) or in_hole(s, ux, vb + vn, 0.10):
+                            return 0
+                        hit = tree.ray_cast(O + U * ux + V * (vb + vn) + N * (nb + 0.12), -N, 0.2)
+                        if hit[0] is None:
+                            return 0
+                        _nail8(sb, hit[0], Nb, r=0.0048, h=0.0022, seg=10)
+                        return 1
+                    cnt = 0
                     for ru in raf_u:
                         uu = ru if s == "front" else -ru
                         if not (a2 + 0.05 < uu < b2 - 0.05) or r.uniform() < 0.15:
                             continue
-                        f = 0.045 / BOARD_W
-                        p = O + U * (uu + r.uniform(-0.01, 0.01)) + V * (vb + 0.045) + N * (nb + (nt - nb) * f) + Nb * BOARD_T
-                        _nail8(mb, p, Nb, r=0.0048, h=0.0022, seg=10)
+                        du_ = r.uniform(-0.01, 0.01)
+                        for (vn, gen) in strips:
+                            cnt += put(uu + (du_ if gen is None else gen.uniform(-0.01, 0.01)), vn)
+                    if cnt == 0:
+                        # ningún tablón queda sin clavar (si el azar saltó todos sus cabios, uno en el cabio más central)
+                        cand = sorted((abs(u_ - (a2 + b2) / 2), u_) for u_ in ((ru if s == "front" else -ru) for ru in raf_u)
+                                      if a2 + 0.05 < u_ < b2 - 0.05)
+                        for _, uu in cand:
+                            if sum(put(uu + rn2.uniform(-0.01, 0.01), vn) for (vn, _) in strips):
+                                break
+                if a == ua:
+                    end_tree[-1] = tree
+                if b == ub:
+                    end_tree[1] = tree
+                _merge(mb, sb)
             # canecillo bajo las testas largas del remate
             if k % 2 == 0 and 0 < k < len(courses) - 1:
                 for sx in (-1, 1):
                     uu = sx * (R.hw + R.ovr + 0.03)
                     u_lo, u_hi = (uu, uu + sx * 0.06) if sx > 0 else (uu + sx * 0.06, uu)
-                    nbot = nb + (nt - nb) * 0.35 - 0.002
-                    m = R.matrix(s)
-                    mb.box((u_lo, vb + 0.03, nbot - 0.10), (u_hi, vb + 0.11, nbot), "wood_grey", bevel=0.005, seg=2, m=m)
+                    # el taco sigue la cara inferior real de la testa (rayos desde abajo) y entra 0,4 mm en ella; si la testa
+                    # de esa punta faltó o se corrió, no hay taco
+                    et = end_tree.get(1 if uu > 0 else -1)
+                    if et is None:
+                        continue
+                    uc = (u_lo + u_hi) / 2
+                    hs_ = [et.ray_cast(O + U * uc + V * (vb + vq) + N * (nb - 0.08), N, 0.15) for vq in (0.035, 0.105)]
+                    if any(h_[0] is None for h_ in hs_):
+                        continue
+                    p1, p2 = [Vector(((h_[0] - O).dot(U), (h_[0] - O).dot(V), (h_[0] - O).dot(N))) for h_ in hs_]
+                    dd = (p2 - p1)
+                    L_ = dd.length
+                    dd.normalize()
+                    nn_ = Vector((0.0, -dd.z, dd.y))
+                    o_ = p1 + nn_ * 0.0004
+                    F = Matrix.Identity(4)
+                    for i_ in range(3):
+                        F[i_][0], F[i_][1], F[i_][2], F[i_][3] = (1.0, 0.0, 0.0)[i_], dd[i_], nn_[i_], o_[i_]
+                    mb.box((u_lo - o_.x, -0.005, -0.10), (u_hi - o_.x, L_ + 0.005, 0.0), "wood_grey", bevel=0.005, seg=2,
+                           m=R.matrix(s) @ F)
+                    # clavo por encima de la testa, al taco
+                    if rn2.uniform() < 0.7:
+                        hit = et.ray_cast(O + U * uc + V * (vb + 0.07) + N * (nb + 0.12), -N, 0.2)
+                        if hit[0] is not None:
+                            Dd = (V * BOARD_W + N * (nt - nb)).normalized()
+                            _nail8(mb, hit[0], U.cross(Dd).normalized(), r=0.0048, h=0.0022, seg=10)
         # fascia escalonada (segunda tabla por delante de la fascia de roof_frame)
         ze = R.zt0 - R.ov * R.tp
         sg = -1 if s == "front" else 1
@@ -2037,17 +2267,44 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
         return h
 
     nb0 = max(surf(vlen - 0.17 + 0.01 * i) for i in range(18)) + 0.003
+    # asiento real de cada tabla de cumbrera: la cara superior más alta de las hiladas bajo su huella (rayos), menos 0,4 mm
+    tree = BVHTree.FromBMesh(mb.bm)
+    va = vlen - 0.17
+
+    def seat(s_):
+        O_, U_, V_, N_ = R.frame(s_)
+        hmax = None
+        for i in range(41):
+            uq = -ue + 2 * ue * i / 40
+            for vq in (va + 0.012, va + 0.05, va + 0.09, va + 0.13, vlen - 0.006):
+                hit = tree.ray_cast(O_ + U_ * uq + V_ * vq + N_ * (nb0 + 0.1), -N_, 0.2)
+                if hit[0] is not None:
+                    hq = (hit[0] - O_).dot(N_)
+                    hmax = hq if hmax is None else max(hmax, hq)
+        return (hmax - 0.0006) if hmax is not None else nb0
+    nbs_ = {"front": seat("front"), "back": seat("back")}
     for s, vend in (("front", vlen + 0.032), ("back", None)):
         O, U, V, N = R.frame(s)
+        nbc = nbs_[s]
         if vend is None:
             Of, Uf, Vf, Nf = R.frame("front")
-            A = Of + Vf * vlen + Nf * (nb0 - 0.0015)
+            A = Of + Vf * vlen + Nf * (nbs_["front"] - 0.0015)
             vend = vlen
-            while (O + V * vend + N * (nb0 + 0.026) - A).dot(Nf) > -0.001 and vend > vlen - 0.08:
+            while (O + V * vend + N * (nbc + 0.026) - A).dot(Nf) > -0.001 and vend > vlen - 0.08:
                 vend -= 0.001
-        va = vlen - 0.17
         nx = max(2, int(math.ceil(2 * ue / 0.6)) + 1)
-        pts = [O + U * (-ue - 0.03 + (2 * ue + 0.06) * i / (nx - 1)) + V * ((va + vend) / 2) + N * (nb0 + r.uniform(0, 0.002))
+        pts = [O + U * (-ue - 0.03 + (2 * ue + 0.06) * i / (nx - 1)) + V * ((va + vend) / 2) + N * (nbc + r.uniform(0, 0.002) * 0.15)
                for i in range(nx)]
         _beam(mb, pts, N, vend - va, 0.0, 0.025, "wood_grey", c=0.004)
+        # dos clavos por cabio (a 3 y 9 cm del canto bajo de la tabla), cabeza sobre la cara superior
+        if nails:
+            for ru in raf_u:
+                uu = ru if s == "front" else -ru
+                if abs(uu) > ue - 0.02 or rn2.uniform() < 0.1:
+                    continue
+                for dv_ in (0.03, 0.09):
+                    vq = va + dv_
+                    if in_hole(s, uu, vq, 0.10):
+                        continue
+                    _nail8(mb, O + U * (uu + rn2.uniform(-0.012, 0.012)) + V * vq + N * (nbc + 0.025), N, r=0.0048, h=0.0022, seg=10)
     return R.finalize(mb)

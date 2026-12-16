@@ -723,13 +723,9 @@ def build_cabin(bid, collection_root=None, dress_all=True):
     if hole:
         # zancas recortadas bajo las huellas: las tres primeras se pisan desde el cuarto (caída lateral < 0,6 m);
         # el barandal del lado del cuarto arranca en la 4.ª huella
-        s = circ.stair_straight(width=sw, rise_total=fh - (zb0 - z0), seed=cfg["seed"] + 1, kind="wood", going=going, broken=0.08,
-                                rail=None, stringers=False)
         # dentro de la casa la escalera apoya en la duela: sin el dado de concreto del pie ni las zapatas de exterior del kit
-        if "concrete" in s.mats:
-            import bmesh as _bm
-            ci = s.mats.index("concrete")
-            _bm.ops.delete(s.bm, geom=[f for f in s.bm.faces if f.material_index == ci], context="FACES")
+        s = circ.stair_straight(width=sw, rise_total=fh - (zb0 - z0), seed=cfg["seed"] + 1, kind="wood", going=going, broken=0.08,
+                                rail=None, stringers=False, footing=False)
         N_, rr, gg = s.meta["N"], s.meta["riser"], s.meta["going"]
         ks = [4] + [k for k in sorted(set(list(range(1, N_, 4)) + [N_ - 1])) if k > 4]
         s.join(circ.stair_railing([((k - 1) * gg + 0.07, 0.045, k * rr) for k in ks], h=0.9, kind="wood", seed=cfg["seed"] + 2))
@@ -778,7 +774,9 @@ def build_cabin(bid, collection_root=None, dress_all=True):
     fr = rf.roof_frame("gable", w, D, P_, O_, seed=seed, cover=cover, tails=cfg["roof"] != "boards", damage=0.4 if spot else 0.0, spot=spot,
                        ties=not cfg.get("loft"), kingposts=False, debris=False)
     if cfg["roof"] == "boards":
-        cv = rf.board_roof_stepped(w, D, P_, O_, seed=seed, missing=0.04)
+        # hueco de la chimenea: tablones cortados a escuadra a 6,5 cm del ladrillo (bajo el tapajuntas) y sin clavos ahí
+        holes = [(CHIMNEY[0], CHIMNEY[1] - yc, CHIMNEY[2] / 2 + 0.065, CHIMNEY[3] / 2 + 0.065)] if cfg.get("chimney") else None
+        cv = rf.board_roof_stepped(w, D, P_, O_, seed=seed, missing=0.04, holes=holes)
     else:
         cv = rf.corrugated_roof(w, D, P_, O_, seed=seed, light=cfg["roof"] == "corrugated_light", torn=spot, detail="mid")
     MR = T(0, yc, z_crown)
