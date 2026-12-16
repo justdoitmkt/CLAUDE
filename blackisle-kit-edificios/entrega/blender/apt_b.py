@@ -122,8 +122,14 @@ def build_portico(cfg, shell, P):
     # losa de la marquesina: núcleo + canto barrido con goterón en las 3 orillas libres (el agua no escurre al muro)
     shell.box((x0 + ab.SLAB_BAND, yo + ab.SLAB_BAND, z0), (x1 - ab.SLAB_BAND, yf, z0 + 0.14), "concrete", bevel=0.0)
     ab.slab_band(shell, [(x0, yf), (x0, yo), (x1, yo), (x1, yf)], False, z0 + 0.14, t=0.14)
+    # pretil de 8 cm (ronda 6: con albardilla real en vez de cajas lisas): cuerpo hasta z0 + 0,272 y encima ab.coping de
+    # 13 × 5 cm que vuela 2,5 cm a cada lado, con pendiente hacia la losa y gotero de 6 × 6 mm bajo cada vuelo (el agua
+    # no chorrea por la cara del pretil; BIA Technical Note 36, "Caps and copings"). Remata a 2 mm del muro.
+    zp = z0 + 0.272
     for (a, b) in (((x0, yo), (x1, yo + 0.08)), ((x0, yo + 0.08), (x0 + 0.08, yf)), ((x1 - 0.08, yo + 0.08), (x1, yf))):
-        shell.box((a[0], a[1], z0 + 0.14), (b[0], b[1], z0 + 0.32), "concrete", bevel=0.008, seg=1)
+        shell.box((a[0], a[1], z0 + 0.14), (b[0], b[1], zp), "concrete", bevel=0.008, seg=1)
+    ab.coping(shell, [(x0 + 0.04, yf - 0.002), (x0 + 0.04, yo + 0.04), (x1 - 0.04, yo + 0.04), (x1 - 0.04, yf - 0.002)], zp,
+              closed=False, w=0.13, pt=0.08)
     for x in (x0 + 0.12, x1 - 0.12):
         shell.box((x - 0.09, yo + 0.04, GROUND), (x + 0.09, yo + 0.22, z0), "concrete", bevel=0.01, seg=1)
     shell.box((x0 - 0.1, yo - 0.25, 0.0), (x1 + 0.1, yf, GROUND), "concrete", bevel=0.01, seg=1)
@@ -239,8 +245,9 @@ def dress_roof(cfg, roof, det):
     gx, gy = ex - 0.15, ey + 0.0865 + ab.TAIL_J          # ganchos en las testas de las colas (sin fascia)
     tops = []
     rx = ab.hip_rafter_x(W, O)
-    for side, path, outs in (("front", [(-0.6, -gy, ze - 0.06), (gx, -gy, ze - 0.06)], [4.2, 7.8]),
-                             ("back", [(gx, gy, ze - 0.06), (-gx, gy, ze - 0.06)], [gx - 3.6, gx + 3.6])):
+    zg = ze - ab.GUTTER_DROP
+    for side, path, outs in (("front", [(-0.6, -gy, zg), (gx, -gy, zg)], [4.2, 7.8]),
+                             ("back", [(gx, gy, zg), (-gx, gy, zg)], [gx - 3.6, gx + 3.6])):
         hat = sorted((x + 0.6) if side == "front" else (gx - x) for x in rx
                      if (-0.6 + 0.03 < x < gx - 0.03 if side == "front" else abs(x) < gx - 0.03))
         g = circ.gutter([Vector(p) for p in path], seed=seed + (1 if side == "front" else 2), outlets=outs, dirt=False,
@@ -290,7 +297,7 @@ def dress_services(cfg, P, det, inter, far="low", near="mid"):
         o = at_op(p)
         kind = "split_outdoor"                    # (el 'box_old' entra 0,20 en el muro: sin vano propio atravesaba el relleno)
         u = sv.ac_unit(kind, seed=int(r.integers(1e6)), detail=d)
-        Ma = ab.ac_place(o, p["L"], p["ops"], kind)
+        Ma = ab.ac_place(o, p["L"], p["ops"], kind, obst=p.get("dressed"))
         if Ma is not None:
             add("ac_" + kind, u, p["m"] @ Ma)
     # galería: condensadoras junto a las puertas, tendederos entre columnas, arbotantes en columnas
@@ -298,7 +305,7 @@ def dress_services(cfg, P, det, inter, far="low", near="mid"):
         p = _p(P, "front", lv, bay, line=1)
         o = at_op(p, 0 if bay == 3 else 1)
         u = sv.ac_unit("split_outdoor", seed=int(r.integers(1e6)), detail=near)
-        Ma = ab.ac_place(o, p["L"], p["ops"], default=0.30)
+        Ma = ab.ac_place(o, p["L"], p["ops"], default=0.30, obst=p.get("dressed"))
         if Ma is not None:
             add("ac_split_outdoor", u, p["m"] @ Ma)
     yl = ys[0] + 0.10                                     # dentro del canto de la columna: las armellas entran en ella

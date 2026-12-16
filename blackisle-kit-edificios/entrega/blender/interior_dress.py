@@ -548,24 +548,115 @@ def mattress(mb, r, pillows=True):
 
 # ================================================================================================================ silla
 def _splinter_cap(mb, ring, T, rr, mat, long_n=2, depth=0.012, long_len=(0.03, 0.06)):
-    """Fractura astillada al final de un madero: anillo medio con entrantes y salientes a lo largo de la veta (T) y
-    2–3 astillas largas y delgadas; cierra en un vértice central. `ring` = vértices del extremo (sentido del loft)."""
+    """Fractura astillada al final de un madero, como la deja una pata de silla quebrada a flexión: la madera no se corta
+    plana, se desgarra a lo largo de la veta (T). Construcción (ronda 6):
+    - muñón: anillo con el canto mordido (3–5 mm) que cierra en un vértice central; relieve de pocos mm;
+    - haz de fibras: rejilla de 4–6 mm sobre la sección; cada fibra es un prisma de 4 caras de sección irregular
+      (relación 1:1–1:2,5, girada siguiendo los radios), con largo de cola pesada (la mayoría 3–20 mm) que crece hacia el
+      lado de tensión de la fractura; puntas en cincel, algunas dobladas hacia fuera;
+    - long_n astillas de piel en el borde del lado de tensión, de long_len (30–60 mm), delgadas (2–3 mm), en cuña y
+      levantadas hacia fuera, como la capa exterior que se pela.
+    Referencia: fractura astillada ("splintery") de madera a flexión, que se desgarra en haces de fibras del lado de
+    tensión (Wood Handbook, USDA FPL-GTR-282, cap. 5, propiedades mecánicas). `ring` = vértices del extremo (sentido del loft)."""
     n = len(ring)
     ctr = sum((v.co for v in ring), Vector()) / n
-    longs = set(int(i) for i in rr.choice(n, size=min(long_n, n), replace=False))
+    T = T.normalized()
+    U = ring[0].co - ctr
+    U = (U - T * U.dot(T)).normalized()
+    V = T.cross(U).normalized()
+    poly = [((v.co - ctr).dot(U), (v.co - ctr).dot(V)) for v in ring]
+    R = max(math.hypot(a, b) for a, b in poly)
+    # muñón: canto mordido y relieve bajo (las fibras salen de aquí)
+    dep = min(depth, 0.004)
     mid = []
-    for i, v in enumerate(ring):
-        a = v.co.lerp(ctr, float(rr.uniform(0.35, 0.6)))
-        f = float(rr.uniform(0.0, depth))
-        if i in longs:
-            f = float(rr.uniform(*long_len))
-            a = v.co.lerp(ctr, 0.2)
-        mid.append(mb.bm.verts.new(a + T * f + (v.co - ctr) * float(rr.uniform(-0.08, 0.05))))
-    c = mb.bm.verts.new(ctr + T * float(rr.uniform(0.002, depth * 1.4)))
+    for v in ring:
+        a = v.co.lerp(ctr, float(rr.uniform(0.10, 0.22)))
+        mid.append(mb.bm.verts.new(a + T * float(rr.uniform(-0.001, dep))))
+    c = mb.bm.verts.new(ctr + T * float(rr.uniform(0.0, dep)))
     for i in range(n):
         j = (i + 1) % n
         mb.face([ring[i], ring[j], mid[j], mid[i]], mat)
         mb.face([mid[i], mid[j], c], mat)
+
+    def inside(px, py, pad):
+        k, inn = len(poly), False
+        for i in range(k):
+            (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % k]
+            if (y0 > py) != (y1 > py) and px < x0 + (py - y0) * (x1 - x0) / (y1 - y0):
+                inn = not inn
+            ex, ey = x1 - x0, y1 - y0
+            t = max(0.0, min(1.0, ((px - x0) * ex + (py - y0) * ey) / max(ex * ex + ey * ey, 1e-12)))
+            if math.hypot(px - x0 - t * ex, py - y0 - t * ey) < pad:
+                return False
+        return inn
+
+    def P(u, v, s):
+        return ctr + U * u + V * v + T * s
+
+    def sliver(cu, cv, hw, hh, th, L, bend, tip_w, s0=-0.003):
+        """Prisma de 4 caras: base (s0) → media (0,55 L, 80 %) → punta en cincel (L), doblado `bend` hacia fuera."""
+        ca, sa = math.cos(th), math.sin(th)
+        rad = Vector((cu, cv, 0.0))
+        out = rad.normalized() if rad.length > 1e-6 else Vector((1.0, 0.0, 0.0))
+
+        def ring4(k, s, off):
+            pts = []
+            for (a, b) in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)):
+                a *= k * float(rr.uniform(0.85, 1.15))
+                b *= k * float(rr.uniform(0.85, 1.15))
+                pts.append(mb.bm.verts.new(P(cu + a * ca - b * sa + out.x * off, cv + a * sa + b * ca + out.y * off, s)))
+            return pts
+        r0 = ring4(1.0, s0, 0.0)
+        r1 = ring4(0.8, 0.55 * L, bend * 0.3)
+        e = float(rr.uniform(-0.3, 0.3)) * hh      # punta en cincel: arista a lo ancho de la fibra
+        tip = [mb.bm.verts.new(P(cu + (sg * hw * tip_w) * ca - e * sa + out.x * bend, cv + (sg * hw * tip_w) * sa + e * ca + out.y * bend,
+                                 L * float(rr.uniform(0.9, 1.0)) if sg < 0 else L)) for sg in (-1, 1)]
+        mb.face(list(reversed(r0)), mat)
+        for i in range(4):
+            j = (i + 1) % 4
+            mb.face([r0[i], r0[j], r1[j], r1[i]], mat)
+        mb.face([r1[0], r1[1], tip[1], tip[0]], mat)
+        mb.face([r1[1], r1[2], tip[1]], mat)
+        mb.face([r1[2], r1[3], tip[0], tip[1]], mat)
+        mb.face([r1[3], r1[0], tip[0]], mat)
+
+    # haz de fibras
+    us = [a for a, b in poly]
+    vs = [b for a, b in poly]
+    cell = max(0.004, min(0.006, min(max(us) - min(us), max(vs) - min(vs)) / 7.0))
+    d = float(rr.uniform(0, 2 * math.pi))                 # dirección del lado de tensión
+    dx, dy = math.cos(d), math.sin(d)
+    th0 = float(rr.uniform(0, math.pi))                   # orientación media de los radios
+    nu = int((max(us) - min(us)) / cell) + 1
+    nv = int((max(vs) - min(vs)) / cell) + 1
+    for i in range(nu):
+        for j in range(nv):
+            cu = min(us) + (i + 0.5) * cell + float(rr.uniform(-0.15, 0.15)) * cell
+            cv = min(vs) + (j + 0.5) * cell + float(rr.uniform(-0.15, 0.15)) * cell
+            if not inside(cu, cv, 0.3 * cell):
+                continue
+            t = (cu * dx + cv * dy) / max(R, 1e-6)        # -1 compresión … +1 tensión
+            L = cell * (0.6 + 2.4 * max(0.0, t + 0.4)) * float(rr.lognormal(0.0, 0.5))
+            if rr.random() < 0.06:
+                L *= 2.5                                  # alguna fibra suelta más larga
+            L = min(max(L, 0.0025), 0.05)
+            ar = float(rr.uniform(1.0, 2.5))
+            hw = 0.5 * cell * float(rr.uniform(0.75, 0.95))
+            hh = hw / ar
+            th = th0 + float(rr.normal(0.0, 0.35))
+            edge = math.hypot(cu, cv) / max(R, 1e-6)
+            bend = L * float(rr.uniform(0.0, 0.18)) * (0.5 + edge)
+            sliver(cu, cv, hw, hh, th, L, bend, float(rr.uniform(0.1, 0.5)))
+    # astillas largas de piel en el borde del lado de tensión
+    cand = sorted(range(n), key=lambda k: -(poly[k][0] * dx + poly[k][1] * dy))[:max(3, n // 3)]
+    for k in rr.choice(cand, size=min(long_n, len(cand)), replace=False):
+        a, b = poly[int(k)]
+        rl = math.hypot(a, b)
+        ua, va = a / max(rl, 1e-6), b / max(rl, 1e-6)
+        cu, cv = a - ua * 0.0022, b - va * 0.0022             # 2 mm hacia dentro de la piel
+        L = float(rr.uniform(*long_len))
+        sliver(cu, cv, float(rr.uniform(0.003, 0.005)), float(rr.uniform(0.0009, 0.0014)), math.atan2(va, ua) + math.pi / 2, L,
+               L * float(rr.uniform(0.08, 0.18)), float(rr.uniform(0.05, 0.3)))
 
 
 def _lumber(mb, path, w, h, rad, mat, taper=None, up=(0, 0, 1), split0=None, split1=None, n_corner=3):
@@ -960,11 +1051,17 @@ def trash(mb, r, n_papers=10, n_bottles=3, fits=None):
                 used.append((x, y, rad))
                 return x, y
         return None
+    foot = getattr(fits, "foot", None)
     for _ in range(int(n_papers)):
         if r.random() < 0.55:
             q = spot(0.19)
             if q:
-                _sheet(mb, _T(q[0], q[1], 0.0) @ _Rz(r.uniform(0, 6.3)), r)
+                Ms = _T(q[0], q[1], 0.0) @ _Rz(r.uniform(0, 6.3))
+                # ronda 6: la hoja entera (esquinas y medios de canto, a ras de piso) tiene que caber en el mismo cuarto y
+                # sobre piso plano; una hoja de APT_D atravesaba un muro
+                if foot is None or foot([tuple((Ms @ Vector((x, y, 0.0)))[:2]) for x in (-0.115, 0.0, 0.115)
+                                         for y in (-0.146, 0.0, 0.146)]):
+                    _sheet(mb, Ms, r)
         else:
             s = float(r.uniform(0.03, 0.045))
             q = spot(s + 0.01)
@@ -1181,29 +1278,54 @@ def plaster_debris(mb, r, n_chunks=7, spread=0.55, fits=None):
         else:
             mb.join(dm.chunk(size=float(r.uniform(0.05, 0.14)), seed=int(r.integers(1e6)), detail="high"),
                     _T(cx, cy, 0.0) @ _Rz(r.uniform(0, 6.3)))
-    # polvo y arenilla: loma baja (máx. 12 mm) que muere en el piso
+    # polvo y arenilla (ronda 6: ya no es un disco): 3–5 lóbulos traslapados a lo largo del muro, cada uno con su cresta
+    # (6–18 mm), contorno de ruido en dos octavas que muere en el piso, montoncitos sueltos alrededor y 25–45 granos de
+    # arenilla y mortero (3–12 mm). El aplanado cae en abanico al pie del muro: más largo que hondo (eje x = muro).
     s = spread * 0.9
     off = _off(r)
-    na, nr = 24, 5
-    lim = []                                      # la loma se encoge donde hay un muro o un paso cerca
-    for ia in range(na):
+    lobes = [(0.0, 0.0, s * float(r.uniform(0.45, 0.6)), float(r.uniform(0.010, 0.016)))]
+    for _ in range(int(r.integers(2, 5))):
+        a = float(r.uniform(-0.6, 0.6)) + (0.0 if r.random() < 0.5 else PI)
+        d = s * float(r.uniform(0.25, 0.6))
+        lobes.append((d * math.cos(a), 0.6 * d * math.sin(a), s * float(r.uniform(0.18, 0.4)), float(r.uniform(0.005, 0.013))))
+
+    def hgt(x, y):
+        h = 0.0
+        for (lx, ly, lr, lh) in lobes:
+            q = ((x - lx) ** 2 + ((y - ly) / 0.75) ** 2) / (lr * lr)
+            if q < 1.0:
+                h = max(h, lh * (1.0 - q) ** 1.3)
+        g = Vector((x * 9 + off[0], y * 9 + off[1], off[2]))
+        h *= 0.8 + 0.35 * _mnoise.noise(g) + 0.15 * _mnoise.noise(g * 3.1)
+        return h + (0.0012 * _mnoise.noise(Vector((x * 60 + off[1], y * 60 + off[2], 0.0))) if h > 0.002 else 0.0)
+
+    na, nr = 40, 7
+    Rth = []
+    for ia in range(na):                          # contorno: donde la loma cae a 1 mm, con dientes de dos octavas
         th = 2 * PI * ia / na
-        k = 1.0
-        if fits is not None:
+        c_, s_ = math.cos(th), math.sin(th)
+        rad = 0.02
+        while rad < 1.6 * s and hgt(rad * c_, rad * s_) > 0.001:
+            rad += 0.01
+        nn = _mnoise.noise(Vector((c_ * 1.8, s_ * 1.8, 0.0)) + Vector(off))
+        nn2 = _mnoise.noise(Vector((c_ * 6.0, s_ * 6.0, 0.5)) + Vector(off))
+        rad *= 0.92 + 0.18 * nn + 0.08 * nn2
+        if fits is not None:                      # la loma se encoge donde hay un muro o un paso cerca
             for k in (1.0, 0.75, 0.5, 0.3):
-                if fits(s * k * math.cos(th), 0.6 * s * k * math.sin(th), 0.02):
+                if fits(rad * k * c_, rad * k * s_, 0.02):
                     break
-        lim.append(k)
-    c = mb.bm.verts.new((0.0, 0.0, 0.012))
+            rad *= k
+        Rth.append(max(rad, 0.03))
+    c = mb.bm.verts.new((0.0, 0.0, max(hgt(0.0, 0.0), 0.002)))
     R = []
     for ir in range(1, nr + 1):
         ring = []
+        k = (ir / nr) ** 0.8
         for ia in range(na):
             th = 2 * PI * ia / na
-            k = ir / nr
-            rr_ = s * k * (0.75 + 0.25 * _mnoise.noise(Vector((math.cos(th) * 1.4, math.sin(th) * 1.4, 0.0)) + Vector(off))) * lim[ia]
-            z = 0.012 * (1 - k ** 1.5) + 0.003 * _mnoise.noise(Vector((math.cos(th) * 4, math.sin(th) * 4, k * 3)) + Vector(off))
-            ring.append(mb.bm.verts.new((rr_ * math.cos(th), 0.6 * rr_ * math.sin(th), max(z, 0.0) if ir < nr else -0.002)))
+            x, y = Rth[ia] * k * math.cos(th), Rth[ia] * k * math.sin(th)
+            z = max(hgt(x, y) * min(1.0, (1.0 - k) / 0.3), 0.0006 * (1 - k)) if ir < nr else -0.002   # borde que muere
+            ring.append(mb.bm.verts.new((x, y, z)))
         R.append(ring)
     with mb.soft():
         for ia in range(na):
@@ -1213,6 +1335,55 @@ def plaster_debris(mb, r, n_chunks=7, spread=0.55, fits=None):
                 ib = (ia + 1) % na
                 mb.face([R[ir][ia], R[ir + 1][ia], R[ir + 1][ib], R[ir][ib]], "rubble")
         mb.face(list(reversed(R[-1])), "rubble")
+
+    def r_at(x, y):                               # radio del contorno en la dirección de (x, y)
+        a = (math.atan2(y, x) % (2 * PI)) / (2 * PI) * na
+        i = int(a) % na
+        t = a - int(a)
+        return Rth[i] * (1 - t) + Rth[(i + 1) % na] * t
+
+    # montoncitos sueltos (polvo que rebotó): domos bajos de contorno irregular
+    for _ in range(int(r.integers(2, 5))):
+        a = float(r.uniform(0, 2 * PI))
+        d = float(r.uniform(1.05, 1.5))
+        mx, my = d * r_at(math.cos(a), math.sin(a)) * math.cos(a), d * r_at(math.cos(a), math.sin(a)) * math.sin(a)
+        mr, mh = float(r.uniform(0.02, 0.06)), float(r.uniform(0.003, 0.006))
+        if fits is not None and not fits(mx, my, mr):
+            continue
+        n2 = 16
+        top = mb.bm.verts.new((mx, my, mh))
+        rim1, rim2 = [], []
+        for ia in range(n2):
+            th = 2 * PI * ia / n2
+            rr_ = mr * (0.9 + 0.22 * _mnoise.noise(Vector((math.cos(th) * 1.6 + mx * 40, math.sin(th) * 1.6, off[2]))))
+            rim1.append(mb.bm.verts.new((mx + 0.55 * rr_ * math.cos(th), my + 0.55 * rr_ * math.sin(th), mh * float(r.uniform(0.6, 0.85)))))
+            rim2.append(mb.bm.verts.new((mx + rr_ * math.cos(th), my + rr_ * math.sin(th), -0.0015)))
+        with mb.soft():
+            for ia in range(n2):
+                ib = (ia + 1) % n2
+                mb.face([top, rim1[ia], rim1[ib]], "rubble")
+                mb.face([rim1[ia], rim2[ia], rim2[ib], rim1[ib]], "rubble")
+            mb.face(list(reversed(rim2)), "rubble")
+    # granos de arenilla y mortero: poliedros de 8 vértices jalados, sobre la loma o en el piso alrededor
+    for _ in range(int(r.integers(25, 46))):
+        a = float(r.uniform(0, 2 * PI))
+        d = float(r.uniform(0.1, 1.35)) ** 0.8
+        gx, gy = d * r_at(math.cos(a), math.sin(a)) * math.cos(a), d * r_at(math.cos(a), math.sin(a)) * math.sin(a)
+        if fits is not None and d > 1.0 and not fits(gx, gy, 0.01):
+            continue
+        gs = 0.0015 + 0.0045 * float(r.random()) ** 2.2
+        gz = (hgt(gx, gy) if d < 0.98 else 0.0) + gs * 0.45
+        tmp = MB()
+        pts = [(gs * float(r.uniform(0.6, 1.2)) * ux, gs * float(r.uniform(0.6, 1.2)) * uy, gs * float(r.uniform(0.4, 0.8)) * uz)
+               for (ux, uy, uz) in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1),
+                                    (0.6, 0.6, 0.5), (-0.6, -0.6, -0.5))]
+        vv = [tmp.bm.verts.new(q) for q in pts]
+        hull = bmesh.ops.convex_hull(tmp.bm, input=vv)
+        if hull["geom_interior"]:
+            bmesh.ops.delete(tmp.bm, geom=hull["geom_interior"], context="VERTS")
+        for f in tmp.bm.faces:
+            f.material_index = tmp.mi("mortar" if r.random() < 0.5 else "rubble")
+        mb.join(tmp, _T(gx, gy, gz) @ _Rz(float(r.uniform(0, 6.3))))
 
 
 def _plaster_flake(mb, r, M):
@@ -1276,6 +1447,24 @@ def _fits_fn(sc, M, zs=(0.05, 0.25), zones=()):
                     return False
         c = M @ Vector((x, y, 0.0))
         return not _in_zones(zones, c.x, c.y, c.z, rad)
+
+    def foot(pts, zs_low=(0.006, 0.03), pad=0.01):
+        """Huella exacta de una pieza plana (hoja): nada entre el centro del montón y cada punto (x, y) a ras de piso, y el
+        piso bajo cada punto a la misma cota, de -1 a +0,3 mm (sin escalón, hueco, losa combada ni de otro nivel)."""
+        for (x, y) in pts:
+            for z in zs_low:
+                a = M @ Vector((0.0, 0.0, z))
+                b = M @ Vector((x, y, z))
+                dv = b - a
+                if dv.length > 1e-4 and sc.hit(a, dv.normalized(), dv.length + pad) is not None:
+                    return False
+            top = M @ Vector((x, y, 0.08))
+            hh = sc.hit(top, Vector((0.0, 0.0, -1.0)), 0.2)
+            dz = None if hh is None else hh[0].z - (M @ Vector((0.0, 0.0, 0.0))).z
+            if dz is None or not (-0.001 <= dz <= 0.0003):   # piso más alto: la hoja (0,4 mm sobre el piso del montón) lo
+                return False                                    # atraviesa; más bajo: flota
+        return True
+    fits.foot = foot
     return fits
 
 
@@ -1322,10 +1511,22 @@ def dress(objs, cfg, levels, stairs, bounds, seed, density=1.0, step=0.5, log=pr
 
         # focos: centro de cuarto (lejos de los muros), uno cada ~3 m
         bulbs = []
+
+        def clear_high(p, dmin=1.0):
+            # (ronda 6) las distancias del punto se miden a 0,5 m del piso: junto a un vano de puerta pasan por el hueco y el
+            # foco quedaba pegado al tabique de arriba del dintel (o a una trabe). Se vuelve a medir bajo el techo y a la
+            # altura del foco colgado.
+            for z in (p["zc"] - 0.08, p["zc"] - 0.62):
+                for d in DIRS8:
+                    hh = sc.hit(Vector((p["x"], p["y"], z)), d, dmin)
+                    if hh is not None:
+                        return False
+            return True
         for p in sorted(pts, key=lambda q: -min(q["ds"])):
             if min(p["ds"]) < 1.1:
                 break
-            if all((p["x"] - b[0]) ** 2 + (p["y"] - b[1]) ** 2 > 3.0 ** 2 for b in bulbs) and r.random() < 0.85 * density:
+            if all((p["x"] - b[0]) ** 2 + (p["y"] - b[1]) ** 2 > 3.0 ** 2 for b in bulbs) and clear_high(p) \
+                    and r.random() < 0.85 * density:
                 bulbs.append((p["x"], p["y"]))
                 drop = r.uniform(0.25, 0.55)
                 tmp = MB()

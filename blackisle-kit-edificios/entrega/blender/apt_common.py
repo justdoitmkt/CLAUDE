@@ -10,7 +10,7 @@
 import math
 
 import bpy  # noqa: F401
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import apt_builder as ab
 from apt_builder import BEAM_D, COL, INFILL, RECESS, _T, bay_span, col_size, level_z, m_wall_x, m_wall_y
@@ -99,6 +99,66 @@ def grille_y0(win):
     return min(0.006, (min(ys) if ys else 0.0) - 0.046)
 
 
+DOOR_KINDS = ("lobby", "portico", "lobby_door", "door_rear", "door_service", "door_service_n", "hall_door", "door_apt",
+              "door_balcony")
+
+
+def _keepouts(p, rect):
+    """Cajas (u0, u1, v0, v1, y0, y1) del panel (u, v = plano del muro; y < 0 = hacia fuera) que lo que una ventana saca
+    del muro no debe invadir: las de p['keep_out'] (barandales, postes… que pone el constructor) y la chambrana de cada
+    puerta del mismo panel (8 cm alrededor del vano, hasta 9 cm fuera del paño). Ronda 6: tablas de ventanas tapiadas y
+    postigos abiertos atravesaban chambranas y barandales laterales de balcón."""
+    K = list(p.get("keep_out", []))
+    for kind, q in p["ops"]:
+        if tuple(q) != tuple(rect) and kind in DOOR_KINDS:
+            K.append((q[0] - 0.08, q[1] + 0.08, q[2] - 0.01, q[3] + 0.08, -0.09, 0.02))
+    return K
+
+
+def _invades(win, u0, v0, K, pad=0.004):
+    """True si la parte de `win` que sale del muro (y < -1 mm) cruza o queda dentro de alguna caja de K."""
+    from mathutils.bvhtree import BVHTree
+    bm = win.bm
+    bm.verts.index_update()
+    P = [Vector((u0 + v.co.x, v.co.y, v0 + v.co.z)) for v in bm.verts]
+    tris = []
+    for f in bm.faces:
+        ix = [v.index for v in f.verts]
+        if min(P[i].y for i in ix) > -0.001:
+            continue
+        tris += [(ix[0], ix[k], ix[k + 1]) for k in range(1, len(ix) - 1)]
+    if not tris:
+        return False
+    tw = BVHTree.FromPolygons(P, tris, all_triangles=True)
+    for (a0, a1, b0, b1, y0, y1) in K:
+        a0, a1, b0, b1, y0, y1 = a0 - pad, a1 + pad, b0 - pad, b1 + pad, y0 - pad, y1 + pad
+        if any(a0 < q.x < a1 and y0 < q.y < y1 and b0 < q.z < b1 for q in P if q.y < -0.001):
+            return True
+        C = [Vector((x, y, z)) for x in (a0, a1) for y in (y0, y1) for z in (b0, b1)]
+        F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        if tw.overlap(BVHTree.FromPolygons(C, F)):
+            return True
+    return False
+
+
+def _fit_window(p, rect, kinds, w, h, depth, seed, **kw):
+    """op.window del primer tipo de `kinds` (con su semilla) que libre las cajas de _keepouts; si no, prueba otras 5
+    semillas por tipo y luego el tipo siguiente. Sin cajas que invadir arma exactamente lo de siempre (misma semilla)."""
+    from kit import openings as op
+    K = _keepouts(p, rect)
+    first = None
+    for k in kinds:
+        for i in range(6):
+            win = op.window(k, w, h, depth, seed=seed + 7919 * i, **kw)
+            if first is None:
+                first = (k, win)
+            if not K or not _invades(win, rect[0], rect[2], K):
+                return k, win
+            if not K:
+                break
+    return first
+
+
 def dress_panel(p, details, interior, r, primary=False, depth=INFILL):
     """Coloca ventanas, puertas, cortinas metálicas, rejas y celosías en los vanos del panel. Devuelve el número de piezas."""
     from kit import openings as op
@@ -110,22 +170,35 @@ def dress_panel(p, details, interior, r, primary=False, depth=INFILL):
         if kind in ("window", "window_small", "window_wide"):
             roll = r.random()
             k = "boarded" if roll < 0.18 else ("casement" if kind == "window_small" and roll < 0.45 else "sliding")
-            win = op.window(k, w, h, depth, seed=seed, broken=float(r.uniform(0.55, 1.0)), curtain=primary or r.random() < 0.4)
+            k, win = _fit_window(p, (u0, u1, v0, v1), (k,), w, h, depth, seed, broken=float(r.uniform(0.55, 1.0)),
+                                 curtain=primary or r.random() < 0.4)
             y0 = grille_y0(win)
             details.join(win, M)
+            ab.dressed_rect(p, win, u0, v0)
             if k != "boarded" and r.random() < 0.15:
-                details.join(op.security_grille(w, h, seed=seed + 1, y0=y0), M)
+                g = op.security_grille(w, h, seed=seed + 1, y0=y0)
+                details.join(g, M)
+                ab.dressed_rect(p, g, u0, v0)
         elif kind == "window_narrow":
             k = "boarded" if r.random() < 0.6 else "shutter"
-            details.join(op.window(k, w, h, depth, seed=seed, broken=float(r.uniform(0.6, 1.0)), curtain=False), M)
+            # postigos que no caben abiertos (barandal lateral del balcón a 8 cm del vano): se tapia la ventana
+            k, win = _fit_window(p, (u0, u1, v0, v1), (k, "boarded") if k == "shutter" else (k,), w, h, depth, seed,
+                                 broken=float(r.uniform(0.6, 1.0)), curtain=False)
+            details.join(win, M)
+            ab.dressed_rect(p, win, u0, v0)
         elif kind in ("vent", "window_stair"):
-            details.join(op.window("casement", w, h, depth, seed=seed, broken=1.0, curtain=False), M)
+            win = op.window("casement", w, h, depth, seed=seed, broken=1.0, curtain=False)
+            details.join(win, M)
+            ab.dressed_rect(p, win, u0, v0)
         elif kind == "window_high":
             win = op.window("sliding", w, h, depth, seed=seed, broken=float(r.uniform(0.6, 1.0)), curtain=False)
             y0 = grille_y0(win)
             details.join(win, M)
+            ab.dressed_rect(p, win, u0, v0)
             if r.random() < 0.6:
-                details.join(op.security_grille(w, h, seed=seed + 1, y0=y0), M)
+                g = op.security_grille(w, h, seed=seed + 1, y0=y0)
+                details.join(g, M)
+                ab.dressed_rect(p, g, u0, v0)
         elif kind == "loggia":
             details.join(op.window("sliding", w, h, depth, seed=seed, broken=float(r.uniform(0.5, 1.0)), curtain=True, sill=False), M)
         elif kind in ("lobby", "portico", "lobby_door"):
@@ -216,3 +289,89 @@ def downpipe_on(det, top, side, wall, seed, offset=0.06):
     wp = Vector((top[0], wall, 0.0)) if side in ("front", "back") else Vector((wall, top[1], 0.0))
     wl = Ri @ wp
     det.join(circ.downpipe(tl, Vector((tl.x, wl.y - offset, 0.05)), wall_offset=offset, seed=seed), R)
+
+
+def carve_box(mb, box, margin=1e-4):
+    """Corta las piezas de `mb` que entran en la caja (x0, x1, y0, y1, z0, z1) por los planos de la caja, quita lo que queda
+    dentro y tapa cada corte con su cara (la pieza queda rematada contra la caja, como un cabio o un rastrel cortado contra el
+    brochal de una buhardilla). Solo toca las piezas sueltas (componentes) cuya caja envolvente cruza la caja. Devuelve el
+    número de caras quitadas. Ronda 6: el recorte por centro de cara dejaba rastreles y cabios largos atravesando la buhardilla."""
+    import bmesh
+    bm = mb.bm
+    x0, x1, y0, y1, z0, z1 = box
+    lay = bm.faces.layers.int.get("_carve") or bm.faces.layers.int.new("_carve")
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    n_tag = 0
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack, comp = [f], []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop()
+            comp.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index)
+                        stack.append(h)
+        vs = {v for g in comp for v in g.verts}
+        if (max(v.co.x for v in vs) <= x0 or min(v.co.x for v in vs) >= x1 or max(v.co.y for v in vs) <= y0 or
+                min(v.co.y for v in vs) >= y1 or max(v.co.z for v in vs) <= z0 or min(v.co.z for v in vs) >= z1):
+            continue
+        for g in comp:
+            g[lay] = 1
+        n_tag += len(comp)
+    if not n_tag:
+        return 0
+    planes = (((x0, 0, 0), (1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0)),
+              ((0, 0, z0), (0, 0, 1)), ((0, 0, z1), (0, 0, 1)))
+    for co, no in planes:
+        F = [f for f in bm.faces if f[lay]]
+        E = list({e for f in F for e in f.edges})
+        V = list({v for f in F for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=F + E + V, dist=1e-6, plane_co=Vector(co), plane_no=Vector(no))
+
+    def inside(c):
+        return x0 + margin < c.x < x1 - margin and y0 + margin < c.y < y1 - margin and z0 + margin < c.z < z1 - margin
+    kill = [f for f in bm.faces if f[lay] and inside(f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+
+    def on_plane(v):
+        p = v.co
+        return min(abs(p.x - x0), abs(p.x - x1), abs(p.y - y0), abs(p.y - y1), abs(p.z - z0), abs(p.z - z1)) < 1e-4
+    rim = [e for e in bm.edges if len(e.link_faces) == 1 and e.link_faces[0][lay] and on_plane(e.verts[0]) and on_plane(e.verts[1])]
+    if rim:
+        res = bmesh.ops.holes_fill(bm, edges=rim, sides=0)
+        for f in res.get("faces", []):
+            nb = [g for e in f.edges for g in e.link_faces if g is not f]
+            if nb:
+                f.material_index = nb[0].material_index
+                f.smooth = False
+    for f in bm.faces:
+        f[lay] = 0
+    return len(kill)
+
+
+def carve_plane(mb, co, no, margin=1e-4):
+    """Corta todo `mb` por el plano (co, no) y quita lo que queda del lado -no; tapa cada corte con su cara (la pieza queda
+    rematada contra el plano). Para que la cubierta de una buhardilla muera contra la teja del faldón (limahoya) sin
+    atravesarla: el recorte por componentes dejaba aleros, cabios y tejas a medias dentro de la teja principal (ronda 6).
+    Devuelve el número de caras quitadas."""
+    import bmesh
+    bm = mb.bm
+    co, no = Vector(co), Vector(no).normalized()
+    geom = list(bm.faces) + list(bm.edges) + list(bm.verts)
+    bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=co, plane_no=no)
+    kill = [f for f in bm.faces if (f.calc_center_median() - co).dot(no) < -margin]
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    rim = [e for e in bm.edges if len(e.link_faces) == 1 and all(abs((v.co - co).dot(no)) < 1e-4 for v in e.verts)]
+    if rim:
+        res = bmesh.ops.holes_fill(bm, edges=rim, sides=0)
+        for f in res.get("faces", []):
+            nb = [g for e in f.edges for g in e.link_faces if g is not f]
+            if nb:
+                f.material_index = nb[0].material_index
+                f.smooth = False
+    return len(kill)

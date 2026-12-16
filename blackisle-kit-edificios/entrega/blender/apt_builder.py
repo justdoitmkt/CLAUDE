@@ -759,7 +759,9 @@ def dress_openings(cfg, placed, details, interior):
                 else:
                     k = "sliding"
                 curtain = primary or r.random() < 0.4
-                details.join(op.window(k, w, h, INFILL, seed=seed, broken=float(r.uniform(0.55, 1.0)), curtain=curtain), M)
+                win = op.window(k, w, h, INFILL, seed=seed, broken=float(r.uniform(0.55, 1.0)), curtain=curtain)
+                details.join(win, M)
+                dressed_rect(p, win, u0, v0)
             elif kind == "vent":
                 details.join(op.window("casement", w, h, INFILL, seed=seed, broken=1.0, curtain=False), M)
             elif kind == "window_high":
@@ -767,8 +769,11 @@ def dress_openings(cfg, placed, details, interior):
                 win = op.window("sliding", w, h, INFILL, seed=seed, broken=float(r.uniform(0.6, 1.0)), curtain=False)
                 y0 = ac.grille_y0(win)
                 details.join(win, M)
+                dressed_rect(p, win, u0, v0)
                 if r.random() < 0.6:
-                    details.join(op.security_grille(w, h, seed=seed + 1, y0=y0), M)   # delante del marco real
+                    g = op.security_grille(w, h, seed=seed + 1, y0=y0)                # delante del marco real
+                    details.join(g, M)
+                    dressed_rect(p, g, u0, v0)
             elif kind == "loggia":
                 details.join(op.door("double_glazed", w, h, INFILL, seed=seed, open_angle=max(58.0, float(r.uniform(15, 70)))), M)
             elif kind == "lobby":
@@ -1074,6 +1079,8 @@ def cull_components(mb, boxes, mode="center"):
 
 
 TAIL_J = 0.014        # las colas de cabio de roofing salen hasta +12 mm del alero: el canalón cuelga 14 mm más afuera
+GUTTER_DROP = 0.095   # eje del canalón bajo el alero: la pestaña del gancho (hasta +0,10 sobre el eje) queda en la testa de la
+                      # cola, bajo la tortada de mortero de la teja (con 0,06 entraba 2 cm en el mortero; ronda 6)
 
 
 def hip_rafter_x(W, ov, spacing=0.6):
@@ -1108,8 +1115,9 @@ def dress_roof(cfg, pent, roof, details, detail="low"):
     xo = 6.6
     tops = []
     rx = hip_rafter_x(W, ROOF_OVH)
-    for side, path, outs in (("front", [(-gx, -gy, ze - 0.06), (gx, -gy, ze - 0.06)], [gx - xo, gx + xo]),
-                             ("back", [(gx, gy, ze - 0.06), (-gx, gy, ze - 0.06)], [gx - xo, gx + xo])):
+    zg = ze - GUTTER_DROP
+    for side, path, outs in (("front", [(-gx, -gy, zg), (gx, -gy, zg)], [gx - xo, gx + xo]),
+                             ("back", [(gx, gy, zg), (-gx, gy, zg)], [gx - xo, gx + xo])):
         hat = sorted((x + gx) if side == "front" else (gx - x) for x in rx if abs(x) < gx - 0.03)
         g = circ.gutter([Vector(p) for p in path], seed=seed + (1 if side == "front" else 2), outlets=outs, dirt=False,
                         hanger_step=1.0, fault="fallen" if side == "back" else "none", hangers_at=hat)
@@ -1140,32 +1148,57 @@ def ac_base(mb, o, kind, default=0.32):
     return max(0.05, min(default, o[2] - 0.10 - 0.55))
 
 
-def ac_place(o, L, ops, kind="split_outdoor", default=0.32):
+def dressed_rect(p, mb, u0, v0, y_out=-0.001):
+    """Anota en el panel `p` (p['dressed']) el rectángulo (u0, u1, v0, v1, kind) de lo que la pieza `mb` (ventana, reja,
+    puerta…; local u = x, v = z, cara del muro en y = 0) saca por delante de la cara del muro: tablas de una ventana tapiada
+    que pasan 7–20 cm de las jambas, alféizar, marco, reja. ac_place lo usa para que el equipo y sus líneas no lo crucen."""
+    vs = [v.co for v in mb.bm.verts if v.co.y < y_out]
+    if not vs:
+        return
+    p.setdefault("dressed", []).append((u0 + min(v.x for v in vs), u0 + max(v.x for v in vs),
+                                        v0 + min(v.z for v in vs), v0 + max(v.z for v in vs)))
+
+
+def ac_place(o, L, ops, kind="split_outdoor", default=0.32, obst=None):
     """Matriz local (del panel) de una condensadora junto a la ventana `o` = (u0, u1, v0, v1) de un panel de largo L con
     vanos `ops`: el cuerpo va bajo el alféizar y las líneas de cobre y el desagüe (que en services.ac_unit salen por el lado
     derecho, x 0,49–0,61, y suben ~1,1 m hasta el pasamuro) suben por MURO CIEGO junto a la jamba, no por la ventana.
-    Prueba a la derecha de la ventana y, en espejo (líneas a la izquierda), a la izquierda; None si no hay muro ciego."""
+    Prueba a la derecha de la ventana y, en espejo (líneas a la izquierda), a la izquierda; None si no hay muro ciego.
+    obst (opcional, p['dressed']): salientes reales de lo ya colocado en el panel (dressed_rect). Con obst el equipo además
+    se aleja de la jamba hasta 0,35 m si hace falta: las tablas de una ventana tapiada sobresalen hasta 20 cm de la jamba y
+    las líneas de cobre las atravesaban (ronda 6: 2 equipos de APT_A sobre ventanas tapiadas)."""
     zb = ac_base(None, o, kind, default)
-    for side in (1, -1):
-        uc = (o[1] - 0.38) if side > 0 else (o[0] + 0.38)
-        la, lb = (uc + 0.47, uc + 0.63) if side > 0 else (uc - 0.63, uc - 0.47)      # franja de las líneas
-        body = (uc - 0.45, uc + 0.45, zb - 0.05, zb + 0.58)
-        lines = (la, lb, zb, zb + 1.2)
-        if min(body[0], la) < 0.04 or max(body[1], lb) > L - 0.04:
-            continue
-        bad = False
-        for q in ops:
-            q = q[1] if isinstance(q[0], str) else q
-            if tuple(q) == tuple(o):
-                if not (lines[0] > q[1] + 0.075 or lines[1] < q[0] - 0.075):          # alféizar: orejas de 6 cm
-                    bad = True
+    shifts = (0.0,) if obst is None else (0.0, 0.1, 0.2, 0.28, 0.35)
+    for shift in shifts:
+        for side in (1, -1):
+            uc = (o[1] - 0.38 + shift) if side > 0 else (o[0] + 0.38 - shift)
+            la, lb = (uc + 0.47, uc + 0.63) if side > 0 else (uc - 0.63, uc - 0.47)      # franja de las líneas
+            body = (uc - 0.45, uc + 0.45, zb - 0.05, zb + 0.58)
+            lines = (la, lb, zb, zb + 1.2)
+            if min(body[0], la) < 0.04 or max(body[1], lb) > L - 0.04:
                 continue
-            for (a0, a1, b0, b1) in (body, lines):
-                if not (a1 < q[0] - 0.08 or a0 > q[1] + 0.08 or b1 < q[2] - 0.08 or b0 > q[3] + 0.08):
+            bad = False
+            for q in ops:
+                q = q[1] if isinstance(q[0], str) else q
+                if tuple(q) == tuple(o):
+                    if not (lines[0] > q[1] + 0.075 or lines[1] < q[0] - 0.075):          # alféizar: orejas de 6 cm
+                        bad = True
+                    continue
+                for (a0, a1, b0, b1) in (body, lines):
+                    if not (a1 < q[0] - 0.08 or a0 > q[1] + 0.08 or b1 < q[2] - 0.08 or b0 > q[3] + 0.08):
+                        bad = True
+            for q in (obst or ()):
+                own = not (q[1] < o[0] - 0.3 or q[0] > o[1] + 0.3 or q[3] < o[2] or q[2] > o[3])
+                # el cuerpo va bajo el vano de su propia ventana por diseño: contra ella cuenta lo que baja del alféizar
+                rects = (lines,) if own else (body, lines)
+                if own and body[3] > q[2] - 0.02 and not (body[1] < q[0] - 0.02 or body[0] > q[1] + 0.02):
                     bad = True
-        if not bad:
-            M = _T(uc, 0, zb)
-            return M if side > 0 else M @ Matrix.Diagonal((-1.0, 1.0, 1.0, 1.0))
+                for (a0, a1, b0, b1) in rects:
+                    if not (a1 < q[0] - 0.03 or a0 > q[1] + 0.03 or b1 < q[2] - 0.03 or b0 > q[3] + 0.03):
+                        bad = True
+            if not bad:
+                M = _T(uc, 0, zb)
+                return M if side > 0 else M @ Matrix.Diagonal((-1.0, 1.0, 1.0, 1.0))
     return None
 
 
@@ -1187,7 +1220,7 @@ def dress_services(cfg, placed, pent, details, interior, detail_far="low", detai
         o = p["opening"]
         kind = "split_outdoor"                    # (el 'box_old' entra 0,20 en el muro: sin vano propio atravesaba el relleno)
         u = sv.ac_unit(kind, seed=int(r.integers(1e6)), detail=det)
-        Ma = ac_place(o, p["L"], [p["opening"]], kind)
+        Ma = ac_place(o, p["L"], [p["opening"]], kind, obst=p.get("dressed"))
         if Ma is not None:
             add("ac_" + kind, u, p["m"] @ Ma)
     # acometida aérea por la banda de viga de PB (frente) + medidores y conduit junto al vestíbulo

@@ -312,6 +312,37 @@ def build_interior(cfg, mb, out):
 # balcones, techo, buhardillas
 # ----------------------------------------------------------------------------------------------
 BALC = [("front", 2, (1, 2, 3)), ("front", 3, (1, 2, 3)), ("back", 1, (1, 2, 3))]
+BALC_W, BALC_D = 2.3, 1.15
+RAIL_GAP = 0.09    # (ronda 6) el barandal lateral del lado de la ventana angosta para a 9 cm del paño (< 10 cm libres): su
+                   # eje cae 7,6 cm dentro del vano de la ventana y llegaba al muro atravesando el alféizar, las tablas y los
+                   # postigos (2 306 pares); el poste de arranque queda anclado a la losa
+
+
+def _narrow_side(side, b):
+    """Lado local del balcón (-1 izquierdo / +1 derecho) donde queda la ventana angosta del módulo b, o 0."""
+    tab = FRONT if side == "front" else BACK
+    fs = [f for k, f in tab["up"].get(b, []) if k == "window_narrow"]
+    return 0 if not fs else (1 if fs[0] > 0.5 else -1)
+
+
+def balcony_keepouts(cfg, q):
+    """Cajas del panel q (coordenadas del panel, como ac._keepouts) que ocupan los barandales laterales de los balcones
+    de su fachada y nivel: lo que una ventana saca del muro no debe invadirlas."""
+    out = []
+    xs, ys = cfg["xs"], cfg["ys"]
+    zl = level_z(cfg)
+    Mi = q["m"].inverted()
+    for side, b, levels in BALC:
+        if q["side"] != side or q["level"] not in levels:
+            continue
+        xc = 0.5 * (xs[b] + xs[b + 1])
+        yface, sg = (ys[0] - FO, -1) if side == "front" else (ys[-1] + FO, 1)
+        for x in (xc - BALC_W / 2 + 0.07, xc + BALC_W / 2 - 0.07):
+            C = [Mi @ Vector((xx, yy, zz)) for xx in (x - 0.05, x + 0.05) for yy in (yface + sg * (RAIL_GAP - 0.005), yface + sg * (BALC_D + 0.05))
+                 for zz in (zl[q["level"]] - 0.05, zl[q["level"]] + 1.25)]
+            out.append((min(c.x for c in C), max(c.x for c in C), min(c.z for c in C), max(c.z for c in C), min(c.y for c in C),
+                        max(c.y for c in C)))
+    return out
 
 
 def build_balconies(cfg, shell, det):
@@ -319,9 +350,10 @@ def build_balconies(cfg, shell, det):
     r = rng(cfg["seed"] + 77)
     zl = level_z(cfg)
     xs, ys = cfg["xs"], cfg["ys"]
-    w, d = 2.3, 1.15
+    w, d = BALC_W, BALC_D
     n = 0
     for side, b, levels in BALC:
+        ns = _narrow_side(side, b)
         xc = 0.5 * (xs[b] + xs[b + 1])
         for lv in levels:
             z = zl[lv] - 0.15
@@ -338,8 +370,10 @@ def build_balconies(cfg, shell, det):
                 par = MB()                                         # antepecho arrancado: queda el barandal doblado
             det.join(par, M @ _T(0, 0, 0.15))
             sides = MB()
-            ac.rail_along(sides, "tube_metal", (0.07, -d), (0.07, 0.0), 0.0, "-x", seed=int(r.integers(1e6)), missing=0.08)
-            ac.rail_along(sides, "tube_metal", (w - 0.07, -d), (w - 0.07, 0.0), 0.0, "+x", seed=int(r.integers(1e6)), missing=0.08)
+            ac.rail_along(sides, "tube_metal", (0.07, -d), (0.07, -RAIL_GAP if ns < 0 else 0.0), 0.0, "-x", seed=int(r.integers(1e6)),
+                          missing=0.08)
+            ac.rail_along(sides, "tube_metal", (w - 0.07, -d), (w - 0.07, -RAIL_GAP if ns > 0 else 0.0), 0.0, "+x",
+                          seed=int(r.integers(1e6)), missing=0.08)
             if broken:                                             # el frente solo lleva barandal donde se perdió el antepecho
                 ac.rail_along(sides, "tube_metal", (0.0, -d + 0.07), (w, -d + 0.07), 0.0, "-y", seed=int(r.integers(1e6)),
                               bend=0.3, missing=0.3)
@@ -414,13 +448,24 @@ def build_roof(cfg, roof, shell, det):
     for xc in DORMERS:
         box = lambda c, xc=xc: abs(c.x - xc) < bw / 2 + 0.06 and yf - 0.05 < c.y < yb + 0.05  # noqa: E731
         ac.cull_pred(tl, box)
-        # armadura recortada en todo el hueco de la buhardilla (cabios, rastreles y frisos que cruzaban sus mejillas y su
-        # frente; auditoría 2026-11-19): queda el brocal de lo que no se ve desde fuera
-        ac.cull_pred(fr, lambda c, xc=xc: abs(c.x - xc) < bw / 2 + 0.06 and yf - 0.06 < c.y < yb + 0.06 and c.z > zb - 0.45)
+        # y las tejas de la hilada de abajo que aún entraban 5–15 cm bajo el frente de la buhardilla se cortan a su paño
+        ac.carve_box(tl, (xc - bw / 2, xc + bw / 2, yf - 0.002, yb + 0.06, zb - 0.45, zb + 6.0))
+        # armadura cortada en el hueco de la buhardilla (ronda 6): los cabios, rastreles y frisos que entran en el hueco se
+        # cortan por los planos de sus mejillas y de su frente y se tapan (antes se quitaban caras por su centro y los
+        # rastreles largos seguían atravesando las mejillas); queda el brocal de lo que no se ve desde fuera
+        ac.carve_box(fr, (xc - bw / 2 - 0.02, xc + bw / 2 + 0.02, yf - 0.03, yb + 0.06, zb - 0.45, zb + 6.0))
     roof.join(fr, _T(0, 0, z0))
     roof.join(tl, _T(0, 0, z0))
+    # la cubierta de la buhardilla muere contra el faldón (limahoyas): se quita lo que queda bajo la teja del techo principal
+    # (ronda 6) la teja curva del faldón llega hasta 0,21 m (vertical) sobre la cara de los cabios (medido en este armado);
+    # con 0,11 aleros, cabios y tejas de la buhardilla quedaban hasta 10 cm dentro de la teja principal en la limahoya
+    crest = 0.21
+    under = lambda c: c.z < z0 + top(c.x, c.y) + crest  # noqa: E731
+    p1 = Vector((0.0, yf, z0 + top(0.0, yf) + crest))
+    p2 = Vector((0.0, yb, z0 + top(0.0, yb) + crest))
+    nrm = Vector((1.0, 0.0, 0.0)).cross(p2 - p1).normalized()      # normal hacia arriba del faldón delantero
     for i, xc in enumerate(DORMERS):
-        build_dormer(roof, det, xc, yf, yb, z0 + zb, z0 + zt, bw, seed + 30 + i)
+        build_dormer(roof, det, xc, yf, yb, z0 + zb, z0 + zt, bw, seed + 30 + i, under=under, plane=(p1, nrm))
     # hastiales
     xs, ys = cfg["xs"], cfg["ys"]
     for sgn in (-1, 1):
@@ -447,8 +492,11 @@ def build_roof(cfg, roof, shell, det):
     return dict(downpipes=n, dormers=len(DORMERS))
 
 
-def build_dormer(roof, det, xc, yf, yb, zb, zt, bw, seed):
-    """Buhardilla: frente de tablero con ventana, mejillas triangulares y cubierta de teja a dos aguas (cumbrera en Y)."""
+def build_dormer(roof, det, xc, yf, yb, zb, zt, bw, seed, under=None, plane=None):
+    """Buhardilla: frente de tablero con ventana, mejillas triangulares y cubierta de teja a dos aguas (cumbrera en Y).
+    under(c) (opcional, mundo): True si el punto queda bajo la teja del techo principal; esas caras de la cubierta de la
+    buhardilla se quitan (la cubierta muere contra el faldón en lugar de atravesarlo). plane = (punto, normal) del plano de
+    la teja del faldón (mundo): lo que queda de la cubierta por debajo se corta y se tapa."""
     from kit import openings as op
     from kit import roofing as rf
     mb = MB()
@@ -472,8 +520,13 @@ def build_dormer(roof, det, xc, yf, yb, zb, zt, bw, seed):
     tiles = rf.barrel_tiles(L, dd, "gable", 35.0, 0.12, seed=seed, missing=0.02, detail="low", rake=0.12)
     frame = rf.roof_frame("gable", L, dd, 35.0, 0.12, seed=seed, cover="tile", tails=False, ties=False, blocking=False, rake=0.12)
     Mr = _T(xc, yf + (yb - yf) / 2 - 0.1, zt) @ ac._rot_z(90)
-    mb.join(frame, Mr)
-    mb.join(tiles, Mr)
+    for part in (frame, tiles):
+        part.transform(Mr)
+        if under is not None:
+            ac.cull_pred(part, under)
+            if plane is not None:                   # (ronda 6) y lo que quedó a medias se corta contra la teja del faldón
+                ac.carve_plane(part, *plane)
+        mb.join(part)
     roof.join(mb)
 
 
@@ -506,7 +559,7 @@ def dress_services(cfg, P, det, inter, far="low", near="mid"):
         if kind == "box_old":
             add("ac_" + kind, unit, p["m"] @ _T(u, 0, o[2]))
         else:                                     # líneas de cobre por el muro ciego junto a la ventana (ab.ac_place)
-            Ma = ab.ac_place(o, p["L"], p["ops"], kind)
+            Ma = ab.ac_place(o, p["L"], p["ops"], kind, obst=p.get("dressed"))
             if Ma is not None:
                 add("ac_" + kind, unit, p["m"] @ Ma)
     # parabólicas en los balcones y tendederos
@@ -524,7 +577,9 @@ def dress_services(cfg, P, det, inter, far="low", near="mid"):
         add("laundry_line", sv.laundry_line(length=2.12, seed=int(r.integers(1e6)), detail=near if lv == 1 else far),
             _T(xc - 1.06, ys[0] - FO - 0.6, zl[lv] + 1.9))
     for lv in (2, 3):
-        add("satellite_dish", sv.satellite_dish(seed=int(r.integers(1e6)), detail=far), _T(0.5 * (xs[3] + xs[4]) - 0.23, ys[0] - FO, zl[lv] + 1.7))   # sobre el machón entre ventana y puerta
+        # (ronda 6) en el machón a la derecha de la puerta del balcón (x 2,55): entre la ventana angosta y la puerta (x 1,12)
+        # solo quedan 23 cm y la placa y el plato chocaban con la chambrana (548 pares) y tapaban el paso al balcón
+        add("satellite_dish", sv.satellite_dish(seed=int(r.integers(1e6)), detail=far), _T(xs[4] - 0.15, ys[0] - FO, zl[lv] + 1.7))
     # accesos: arbotantes, medidores, buzones
     for sg in (-1, 1):
         x = sg * 4.05                                   # centro del módulo 1 / 4 = eje de las puertas de PB
@@ -601,6 +656,8 @@ def build_apt_d(collection_root=None, dress_all=True):
     out["placed"] = P
     if dress_all:
         r = rng(cfg["seed"] + 101)
+        for q in P:
+            q["keep_out"] = q.get("keep_out", []) + balcony_keepouts(cfg, q)
         stats["openings"] = sum(ac.dress_panel(p, det, inter, r, primary=p["side"] == "front", depth=TW) for p in P)
         stats["interior_doors"] = ab.dress_interior_doors(cfg, doors, inter)
         for k, st in enumerate(cfg["stairs"]):

@@ -283,13 +283,15 @@ def build_roof(cfg, roof, det):
     rb = rng(seed + 9)
     BL, BH, J = 0.28, 0.07, 0.01
     nk = int((zc - 0.24 - zb0) / (BH + J))
-    for k in range(nk):
+
+    def course(k, e=0.0):
+        """Hilada k de tabique a soga en las 4 caras, volada e (m) sobre el paño del fuste."""
         za, zb_ = zb0 + k * (BH + J) + J / 2, zb0 + k * (BH + J) + J / 2 + BH
         for face in range(4):
             if face in (0, 2):                             # caras ±y: ladrillos a lo largo de x
-                L0, L1, fixed, sg = chx - cw / 2, chx + cw / 2, chy + (-1 if face == 0 else 1) * cd / 2, (-1 if face == 0 else 1)
+                L0, L1, fixed, sg = chx - cw / 2 - e, chx + cw / 2 + e, chy + (-1 if face == 0 else 1) * (cd / 2 + e), (-1 if face == 0 else 1)
             else:
-                L0, L1, fixed, sg = chy - cd / 2, chy + cd / 2, chx + (-1 if face == 3 else 1) * cw / 2, (-1 if face == 3 else 1)
+                L0, L1, fixed, sg = chy - cd / 2 - e, chy + cd / 2 + e, chx + (-1 if face == 3 else 1) * (cw / 2 + e), (-1 if face == 3 else 1)
             sh = (BL / 2 if (k + face) % 2 else 0.0) - 0.02
             u = L0 + sh - BL
             while u < L1:
@@ -297,21 +299,43 @@ def build_roof(cfg, roof, det):
                 if b - a > 0.03:
                     o = float(rb.uniform(-0.002, 0.002))
                     if face in (0, 2):
-                        y0_, y1_ = sorted((fixed - sg * 0.06, fixed + sg * o))
+                        y0_, y1_ = sorted((fixed - sg * (0.06 + e), fixed + sg * o))
                         ch.box((a, y0_, za), (b, y1_, zb_), "brick", bevel=0.004, seg=1)
                     else:
-                        x0_, x1_ = sorted((fixed - sg * 0.06, fixed + sg * o))
+                        x0_, x1_ = sorted((fixed - sg * (0.06 + e), fixed + sg * o))
                         ch.box((x0_, a, za), (x1_, b, zb_), "brick", bevel=0.004, seg=1)
                 u += BL + J
-    for i in range(3):                                     # hiladas salientes de remate
-        e = 0.03 * (i + 1) if i < 2 else 0.02
-        ch.box((chx - cw / 2 - e, chy - cd / 2 - e, zc - 0.24 + 0.08 * i), (chx + cw / 2 + e, chy + cd / 2 + e, zc - 0.16 + 0.08 * i), "brick",
-               bevel=0.006, seg=1)
-    ch.box((chx - cw / 2 - 0.08, chy - cd / 2 - 0.08, zc), (chx + cw / 2 + 0.08, chy + cd / 2 + 0.08, zc + 0.06), "concrete", bevel=0.01, seg=1)
+        if e > 0:                                          # junta de la hilada volada, rehundida 8 mm como el resto
+            ch.box((chx - cw / 2 - e + 0.008, chy - cd / 2 - e + 0.008, za - J / 2), (chx + cw / 2 + e - 0.008, chy + cd / 2 + e - 0.008, zb_ + J / 2),
+                   "mortar")
+    for k in range(nk):
+        course(k)
+    # (ronda 6) remate con construcción real en vez de 3 cajas lisas y una losa: dos hiladas de tabique voladas 2 y 4 cm
+    # (cada hilada vuela ≤ 1/2 de su altura y ≤ 1/3 de su asiento; BIA Technical Note 36, "Brick Masonry Details: Caps
+    # and Copings, Corbels and Racking") y una tercera a paño de la segunda; encima, sombrero de concreto colado que vuela
+    # 4 cm con gotero de 10 × 8 mm a 2 cm del canto y cara de arriba en pendiente hacia fuera (misma nota: remate que
+    # vuela sobre el paño con gotero para que el agua no escurra por la cara); las ollas de barro se asientan en un
+    # chaflán de mortero (flaunching).
+    for i, e in enumerate((0.02, 0.04, 0.04)):
+        course(nk + i, e)
+    ztop = zb0 + (nk + 3) * (BH + J)
+    hw, hd = cw / 2 + 0.08, cd / 2 + 0.08
+    prof = [(0.04, 0.0), (0.028, 0.0), (0.028, 0.008), (0.018, 0.008), (0.018, 0.0), (0.003, 0.0), (0.0, 0.003),
+            (0.0, 0.042), (0.004, 0.046), (0.13, 0.07)]
+    rings = [[ch.bm.verts.new((chx + sx * (hw - dd), chy + sy * (hd - dd), ztop + zz)) for (sx, sy) in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+             for (dd, zz) in prof]
+    ch.face(list(reversed(rings[0])), "concrete")
+    for A_, B_ in zip(rings[:-1], rings[1:]):
+        for k in range(4):
+            ch.face([A_[k], A_[(k + 1) % 4], B_[(k + 1) % 4], B_[k]], "concrete")
+    ch.face(rings[-1], "concrete")
+    zp = ztop + 0.07
     from kit.clinic_equipo import revolve
     for dx in (-0.14, 0.14):                               # sombreretes de barro (hueco, con ceja), 32 lados
         revolve(ch, [(0.0, 0.0), (0.082, 0.0), (0.082, 0.018), (0.074, 0.05), (0.064, 0.255), (0.072, 0.266), (0.073, 0.295),
-                     (0.066, 0.30), (0.055, 0.30), (0.055, 0.04), (0.0, 0.04)], "tile", seg=32, M=_T(chx + dx, chy, zc + 0.058))
+                     (0.066, 0.30), (0.055, 0.30), (0.055, 0.04), (0.0, 0.04)], "tile", seg=32, M=_T(chx + dx, chy, zp + 0.0005))
+        revolve(ch, [(0.0825, 0.0), (0.135, 0.0), (0.122, 0.008), (0.0757, 0.045), (0.0825, 0.018)], "mortar", seg=32,
+                M=_T(chx + dx, chy, zp + 0.0003), closed=True)
     det.join(ch)
     # canalones (solo en aleros) y bajantes
     zeA = rf.roof_top("gable", A["w"], A["d"], PITCH, OVH, x=0.0, y=-(A["d"] / 2 + OVH) + 0.01) - 0.06
@@ -324,8 +348,10 @@ def build_roof(cfg, roof, det):
     # ventana y la puerta del balcón atravesaría las losas de los balcones (auditoría 2026-11-19)
     gut = [("A_sur", [(A["cx"] - A["w"] / 2 - 0.4, yAs, zeA), (xB0 - 0.15, yAs, zeA)], [-6.0 - (A["cx"] - A["w"] / 2 - 0.4)], "front",
             cfg["ys"][2] - COL_CORNER / 2),
-           ("A_norte", [(A["cx"] + A["w"] / 2 + 0.4, yAn, zeA), (A["cx"] - A["w"] / 2 - 0.4, yAn, zeA)], [0.925, A["w"] - 0.4], "back",
-            ys_face(cfg, "back")),
+           # ala A norte: las dos bajantes por la cara de las columnas de esquina (x ±6,0), como la del sur; en x 5,65 bajaba
+           # rozando las 3 ventanas de la crujía este (ronda 6: 836 pares bajante ~ ventana)
+           ("A_norte", [(A["cx"] + A["w"] / 2 + 0.4, yAn, zeA), (A["cx"] - A["w"] / 2 - 0.4, yAn, zeA)],
+            [(A["cx"] + A["w"] / 2 + 0.4) - 6.0, (A["cx"] + A["w"] / 2 + 0.4) + 6.0], "back", cfg["ys"][-1] + COL_CORNER / 2),
            ("B_oeste", [(xBw, yA_eave - 0.15, zeB), (xBw, yBs, zeB)], [(yA_eave - 0.15) - (-5.65)], "west", ys_face(cfg, "west_B")),
            ("B_este", [(xBe, yBs, zeB), (xBe, yA_eave - 0.15, zeB)], [-5.65 - yBs], "east", ys_face(cfg, "east_B"))]
     n = 0
@@ -374,7 +400,7 @@ def dress_services(cfg, P, bal, det, inter, far="low", near="mid"):
         p = _p(P, side, lv, bay, line)
         kind = "split_outdoor"                    # (el 'box_old' entra 0,20 en el muro: sin vano propio atravesaba el relleno)
         u = sv.ac_unit(kind, seed=int(r.integers(1e6)), detail=d)
-        Ma = ab.ac_place(p["ops"][0][1], p["L"], p["ops"], kind)
+        Ma = ab.ac_place(p["ops"][0][1], p["L"], p["ops"], kind, obst=p.get("dressed"))
         if Ma is not None:
             add("ac_" + kind, u, p["m"] @ Ma)
     # tendederos en los balcones, arbotante y medidores junto al acceso, letrero sobre la cortina del local sur

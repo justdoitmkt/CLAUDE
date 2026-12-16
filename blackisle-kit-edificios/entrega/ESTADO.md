@@ -902,3 +902,41 @@ Los 11 modelos restantes se rehornearon y exportaron (todos `OK`, sin observacio
   mayores son relieves recuperados). La vista exterior del hospital que estaba en el repo era la primera texturizada (antes de
   "pintura mantenida" y "herrería pintada"); el ZIP entregado ya tenía el acabado limpio, solo la imagen estaba vieja.
 - ZIP de los 13 modelos y de `comun` regenerados y verificados (`unzip -t`).
+
+## Pasada AAA: seis rondas de corrección (2026-12-16)
+Retomada en Claude Duet a partir de la rama `claude/gracious-dirac-5f11li` (commit 4f9b618). Un solo agente a la vez, una
+ronda por commit. Cruces medidos con `blender/tools/coherencia.py` (pares de triángulos que se intersecan, por grupo/material).
+- **Ronda 1 · escaleras y techos** (fae2cdf): peldaños de madera de dos tablones 2x6 boleados sobre listón 2x3 (zanca cerrada) o
+  sobre dientes (zanca cortada), con clavos; los peldaños rotos quedan apoyados. Lámina a 52 mm sobre correas a 48 mm: cruces
+  lámina~correa y cable~lámina en 0. CAB_1 Roof~Roof 67 485 → 16 734 pares y CAB_2 41 786 → 7 960 (lo que queda: tornillos y
+  clavos de diseño). Por debajo: perfil de zanca cortada sin veta, dados de concreto como cajas boleadas, lámina 1,7–2,5 mm
+  sobre la correa.
+- **Ronda 2 · vanos de cabañas** (52ce4e0): el cruce mortero~madera no se reproduce en CAB_1/CAB_2; en CAB_3 los 720 pares son
+  la banda de relleno de diseño. Vidrios rotos sobre el alféizar: `window(glass_rest="frame")`, 133 de 134 asentados. Por
+  debajo: el relleno de mortero de CAB_3 no sigue el desplome del marco (≤ 1 mm).
+- **Ronda 3 · cabañas** (b8a9c2f): sillares rústicos y losa con cimbra (CAB_3); estufa de placa con hogar refractario, parrilla,
+  ceniza y leños; fendas en pilotes 8x8; cisterna con abolladuras y escurrimientos; leña con anillos y cortes; dedal de barro con
+  anillo de mortero; brochal de chimenea; tapajuntas escalonado con contratapajuntas; montantes del hastial de CAB_3 asentados.
+  Por debajo: la pila de leña queda medio enterrada en el terreno (ya existía), sillares facetados a < 1 m sin marcas de cincel,
+  refractario sin grietas, cisterna sin cordones de soldadura.
+- **Ronda 4 · instalaciones** (2a74cc8, `kit/services.py`): reconstruidos el aire de ventana (persianas estampadas, fuelles de
+  10 pliegues con canal U), el aire de caja vieja, el haz de cables (garganta de aisladores, bucle de goteo, mufa; cable~cable
+  0), la antena de TV (dipolo plegado continuo, balún, abrazadera en U), el plato satelital (montaje AZ/EL, nervaduras que ya
+  no asoman), el letrero roto (marco a inglete con remaches, borde rasgado ondulado) y las lámparas de muro y de brazo. Vidrio
+  estrellado del medidor abandonado: 0 cruces en 120 semillas. Por debajo: en abandono el medidor pierde siempre la tapa del
+  frente; los reflectores de la antena caen hasta 28°.
+- **Ronda 5 · telecom** (9029dc5): placas y cartelas de la torre con esquinas de 3 mm y canto de 1,6 mm; puerto interior con
+  21 botas en las mismas posiciones que el exterior; cables~charola 1 694 → 0; conduit y aire de la caseta en coordenadas del
+  muro y en servicio (conduit~cordón 336 → 0, aire~muro 336 → 0); tornillos M5 en tapas del panel, línea de partición y
+  válvula de igualación en AAU y RRU. No se modelaron las traseras de los racks: ninguna vista las muestra. Por debajo: el
+  frente del AAU es un radomo liso; quiebre en S de la manguera de condensado.
+- **Ronda 6 · departamentos**: aires~ventanas tapiadas en APT_A 568 → 0 (`ac_place(obst=)`); canalón~teja en A 839 → 0 y en B
+  2 981 → 0 (`GUTTER_DROP` 9,5 cm); bajante de C~ventana 836 → 0 (salidas a las columnas de esquina); balcón de D: postigos~
+  barandal 2 306 → 0, parabólica movida al machón; buhardilla~techo de D 2 631 → 0 (`carve_box`, `carve_plane`); focos a
+  < 0,8 m de un muro 10 → 0; prueba exacta de la huella de la hoja de papel; astillas de silla como fibras; base de escombro
+  lobulada; chimenea de C con dos hiladas voladas, sombrero con gotero y chaflán de mortero; pretiles del pórtico de B con
+  albardilla y gotero. El pasto y la arena de Skirt no se exportan al kit UE5 (`SKIRT_TERRAIN = False` con `--ue`). Por
+  debajo: un viento de la antena de TV de D se mete en la teja (314 pares, ya existía); rendija de hasta ~10 cm en los valles
+  de la limahoya de la buhardilla, sin tapajuntas; las ventanas angostas junto a los balcones de D quedan casi siempre
+  tapiadas; el grupo Interior de APT_B/C/D cambia entre corridas (armado no determinista, ya existía).
+- Todos los modelos afectados arman y ningún grupo pasa de 3,3 M, salvo MIL_1 Malla (3 350 472), que ya era así.
