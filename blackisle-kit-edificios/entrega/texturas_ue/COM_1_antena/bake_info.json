@@ -1,8 +1,9 @@
 {
- "tris": 1871675,
+ "tris": 6099751,
  "mem_mb": 388.4,
  "materials": [
   "BLK_aluminium",
+  "BLK_brass",
   "BLK_cable",
   "BLK_concrete",
   "BLK_copper",
@@ -12,6 +13,7 @@
   "BLK_gravel",
   "BLK_paint_white",
   "BLK_paint_yellow",
+  "BLK_paper",
   "BLK_plastic",
   "BLK_plastic_blue",
   "BLK_radome",

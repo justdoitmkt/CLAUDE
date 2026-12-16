@@ -940,3 +940,28 @@ ronda por commit. Cruces medidos con `blender/tools/coherencia.py` (pares de tri
   de la limahoya de la buhardilla, sin tapajuntas; las ventanas angostas junto a los balcones de D quedan casi siempre
   tapiadas; el grupo Interior de APT_B/C/D cambia entre corridas (armado no determinista, ya existía).
 - Todos los modelos afectados arman y ningún grupo pasa de 3,3 M, salvo MIL_1 Malla (3 350 472), que ya era así.
+
+## Rehorneado UE5 tras la pasada AAA (2026-12-16)
+Los 13 modelos se volvieron a hornear y exportar al kit de UE5 con `scripts/cadena_ue5.sh` (bake_apt.py --ue y export_ue5.py), con el código de las seis rondas. Resultado: 13 de 13 KIT_OK. Triángulos por grupo en `kit_ue5/manifiesto.json`; los totales subieron por las rondas (por ejemplo APT_A Estructura 2,031,432 y Detalle 2,571,584; MIL_1 Perimetro 3,241,247 y Malla 3,349,518).
+
+| Modelo | Horneado (s) | Coplanares borradas | m² | Hundidas |
+|---|---|---|---|---|
+| CAB_1_tablones | 754 | 679 | 0.062 | 188 |
+| CAB_2_pilotes | 378 | 20 | 0.029 | 82 |
+| CAB_3_ladrillo | 508 | 115 | 0.017 | 93 |
+| APT_A_5p | 1695 | 1287 | 16.703 | 1301 |
+| APT_B_4p | 1546 | 1548 | 15.659 | 1219 |
+| APT_C_3p | 1090 | 1135 | 9.245 | 1019 |
+| APT_D_4p | 1362 | 1511 | 19.315 | 1419 |
+| COM_1_antena | 1281 | 1977 | 1.613 | 243 |
+| GRA_1_tienda | 1132 | 509 | 10.824 | 778 |
+| HOS_1_pueblo | 1083 | 7746 | 37.990 | 1386 |
+| MUE_1_carga | 1171 | 1277 | 37.492 | 770 |
+| MIL_1_almacen | 2693 | 7178 | 2.180 | 1622 |
+| MIL_2_avanzada | 480 | 951 | 0.493 | 1447 |
+
+Notas honestas:
+- MUE_1_carga se quedó sin memoria en el primer intento (15 GB de RAM); con 16 GB de swap horneó bien en el segundo. Para repetirlo en una máquina igual hace falta swap.
+- La limpieza de coplanares borra bastante más área que en la tabla del 2026-11-19 (aquella era del horneado sin --ue). Pendiente que la revisión independiente confirme en las vistas que no faltan caras visibles en APT_A a D, HOS_1 y MUE_1.
+- APT_A_5p_ue.blend (113 MB) y COM_1_antena_ue.blend (106 MB) pasan del límite de 100 MB de GitHub: dejan de versionarse, igual que los MIL_*_ue.blend, y se regeneran con `scripts/cadena_ue5.sh`.
+- Los .blend y .glb de lookdev (sin --ue) y `render_final` no se rehornearon en esta pasada.

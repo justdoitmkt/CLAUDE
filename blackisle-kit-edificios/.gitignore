@@ -6,3 +6,6 @@ entrega/texturas/*_quick/
 entrega/texturas_ue/*_quick/
 # .blend horneados del almacén militar: pasan de 100 MB (límite de GitHub); se regeneran con scripts/cadena_ue5.sh
 entrega/blender/MIL_*_ue.blend
+# Desde el rehorneado del 2026-12-16 también pasan de 100 MB; se regeneran con scripts/cadena_ue5.sh
+entrega/blender/APT_A_5p_ue.blend
+entrega/blender/COM_1_antena_ue.blend
