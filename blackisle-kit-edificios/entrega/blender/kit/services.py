@@ -34,19 +34,19 @@ biseles en todos los niveles); mid / low solo ralean elementos repetidos (aletas
 polilíneas con tolerancia fina. La semilla se consume igual en los 3 niveles (mismo estado de puertas, roturas, flechas).
 Kit/damage.py importa _detail(aaa=), _LOD.aaa, _tube, _box, _lattice: no cambiar su firma.
 Triángulos medidos (high / mid / low):
-    ac_unit window ......... 38,0 / 20,9 / 16,5 k
+    ac_unit window ......... 55,4 / 28,5 / 22,6 k   (ronda 4: persianas estampadas reales, fuelles, canal U)
     ac_unit split_outdoor .. 75,6 / 45,8 / 38,7 k
-    ac_unit box_old ........ 36,5 / 24,0 / 19,2 k
-    cable_bundle ........... 85,4 / 75,7 / 70,3 k   (4 cables, 2 vanos de 3,2 m)
+    ac_unit box_old ........ 42,7 / 26,6 / 21,4 k
+    cable_bundle ........... 90,7 / 79,1 / 73,6 k   (4 cables, 2 vanos de 3,2 m)
     conduit (1,2–2,3 m) .... 14,7–21,2 / 12,7–19,4 / 10,3–17,3 k
-    meter_box .............. 30,2–36,0 / 23,3–28,3 / 19,0–24,2 k
-    light_fixture .......... wall 12,5 / 11,9 / 9,8 k · bracket 14,6 / 13,9 / 12,5 k
-    tv_antenna ............. 52,0 / 43,1 / 39,6 k
-    satellite_dish ......... 34,1 / 27,9 / 24,8 k
+    meter_box .............. 30,2–39,1 / 23,3–29,2 / 19,0–24,2 k
+    light_fixture .......... wall 16,8 / 13,7 / 10,5 k · bracket 16,5 / 14,2 / 12,6 k
+    tv_antenna ............. 60,5 / 46,4 / 42,3 k
+    satellite_dish ......... 38,2 / 32,8 / 29,4 k
     water_tank ............. 52,0 / 30,8 / 29,1 k (con muretes) · 33,6 k high sobre base de ángulo
     mailboxes (n = 12) ..... 53,6 / 45,5 / 37,2 k
     extinguisher_cabinet ... 13,9–22,7 / 11,2–18,7 / 9,0 k (con extintor ~ +8 k)
-    sign_torn (2,6 × 0,42) . 20,3 / 17,7 / 15,4 k
+    sign_torn (2,6 × 0,42) . 30,6 / 28,0 / 25,7 k
     laundry_line (2,4 m) ... 31,0 / 19,4 / 10,8 k
     curtain_torn ........... 32,0 / 27,6 / 15,7 k
 """
@@ -781,6 +781,42 @@ def _hood_louvers(mb, origin, U, V, W, cols, rows, su, sv, pu, pv, out=0.006, t=
     _merge(mb, tmp)
 
 
+def _lanced_louvers(mb, origin, U, V, W, cols, rows, su, sv, pu, pv, out=0.006, t=0.0008, mat="metal_paint", deform=None):
+    """Persianas estampadas REALES (lanceadas) de gabinete de A/C de ventana: cada lama es la propia lámina cortada por su
+    borde inferior y embutida hacia fuera; arriba nace del panel (altura 0) y abajo abre una boca en media luna de altura
+    `out` (por donde respira el compresor), con las cabezas cerradas por la curva del embutido. Misma firma que
+    _hood_louvers: origin = esquina superior izquierda de la primera lama, U/V en el plano del panel (V hacia arriba),
+    W normal hacia fuera; la lámina (espesor t) entra 0,4 mm en el panel por el borde de arranque.
+    Ref.: gabinete de A/C de ventana con persianas laterales estampadas (GE AHEC/AHW, Frigidaire FFRE: lamas de ~4" × 5/8"
+    en 2 columnas), https://products.geappliances.com/appliance/gea-support-search-content?contentId=39294"""
+    U, V, W = _v(U).normalized(), _v(V).normalized(), _v(W).normalized()
+    nu, nv = _lv((14, 5), (9, 3), (7, 3))
+    ce = min(0.3 * su, 0.014)  # cabezas: el embutido baja a 0 en ~14 mm (curva del troquel)
+    for c in range(cols):
+        for rr_ in range(rows):
+            o = _v(origin) + U * (c * pu) - V * (rr_ * pv)
+            grid = []
+            for i in range(nu + 1):
+                s = i / nu
+                u = su * (0.5 - 0.5 * math.cos(PI * s))   # más filas cerca de las cabezas (donde curva)
+                eu = _smooth(min(u, su - u) / ce)
+                col = []
+                for j in range(nv + 1):
+                    v = sv * j / nv
+                    gv = math.sin(0.5 * PI * j / nv) ** 0.85
+                    p = o + U * u - V * v + W * (out * gv * eu - 0.0004)
+                    col.append(deform(p, W) if deform is not None else p)
+                grid.append(col)
+            tmp = MB()
+            _sheet(tmp, grid, mat)
+            tmp.bm.normal_update()
+            n_avg = sum((f.normal for f in tmp.bm.faces), Vector((0, 0, 0)))
+            if n_avg.dot(W) < 0:   # normal hacia fuera: el espesor queda hacia dentro de la lama
+                bmesh.ops.reverse_faces(tmp.bm, faces=list(tmp.bm.faces))
+            _solidify(tmp, t)
+            _merge(mb, tmp)
+
+
 def _bolt(mb, p, n, r=0.006, h=0.005, mat="metal_rust", washer=True, seg=6):
     """Cabeza hexagonal + arandela, apoyadas en una superficie de normal n (se empotran 0,6 mm).
     mid: arandela de 8 lados · low: sin arandela y sin pernos chicos (r < 12 mm)."""
@@ -1070,10 +1106,15 @@ def _ac_front(mb, x0, x1, z0, z1, y, rr, old=False, nz=None):
 
 
 def _accordion(mb, xa, xb, y0, y1, z0, z1, n=8, t=0.0006, mat="plastic"):
-    """Fuelle lateral (cortina de acordeón) de plástico entre xa y xb: lámina plegada en zigzag (n pliegues) de y0 a y1."""
-    prof = []
+    """Fuelle lateral (cortina de acordeón) de plástico entre xa y xb: lámina plegada en zigzag (n pliegues) de y0 a y1,
+    con los dobleces redondeados (radio ~1 mm, como el polipropileno plegado: no hay aristas vivas).
+    Ref.: cortina lateral de A/C de ventana (panel plisado de PP con marco en U), p. ej. kit Frigidaire 912001111,
+    https://www.abt.com/Frigidaire-Air-Conditioner-Side-Panel-Kit-912001111/p/216787.html"""
+    zig = []
     for i in range(n + 1):
-        prof.append((xa + (xb - xa) * i / n, y0 if i % 2 == 0 else y1))
+        zig.append(Vector((xa + (xb - xa) * i / n, y0 if i % 2 == 0 else y1, 0.0)))
+    rad = min(0.0012, 0.25 * (xb - xa) / n)
+    prof = [(p_.x, p_.y) for p_ in _fillet(zig, rad, 3)]
     out = [(x, y) for (x, y) in prof]
     back = [(x, y + t) for (x, y) in reversed(prof)]
     poly = out + back
@@ -1102,11 +1143,11 @@ def _ac_window(r):
         x = x1 if side > 0 else x0
         U = Vector((0, 1, 0)) * side
         ys = yo + 0.035 if side > 0 else -0.045
-        _hood_louvers(mb, (x, ys, H - 0.075), U, (0, 0, 1), (side, 0, 0), 2, 9, 0.105, 0.016, 0.125, 0.027,
-                      out=0.005, deform=deform)
+        _lanced_louvers(mb, (x, ys, H - 0.075), U, (0, 0, 1), (side, 0, 0), 2, 9, 0.105, 0.016, 0.125, 0.027,
+                        out=0.0055, deform=deform)
     # lamas en la tapa (parte trasera exterior)
-    _hood_louvers(mb, (x0 + 0.06, yo + 0.105, H), (1, 0, 0), (0, 1, 0), (0, 0, 1), 4, 3, 0.10, 0.014, 0.125, 0.026,
-                  out=0.004, deform=deform)
+    _lanced_louvers(mb, (x0 + 0.06, yo + 0.105, H), (1, 0, 0), (0, 1, 0), (0, 0, 1), 4, 3, 0.10, 0.014, 0.125, 0.026,
+                    out=0.0045, deform=deform)
     # serpentín + rejilla trasera (con zona aplastada)
     cx, cz, cr = r.uniform(-0.15, 0.15), r.uniform(0.12, 0.3), r.uniform(0.05, 0.11)
 
@@ -1131,13 +1172,17 @@ def _ac_window(r):
             _screw(mb, p, (side, 0, 0))
     # marco de manguito contra el muro (cubre el hueco del muro): rieles de aluminio arriba y abajo y fuelles laterales
     # de acordeón de plástico (8 pliegues) entre el gabinete y el vano
-    g, fo, fy0, fy1 = 0.003, 0.032, -0.008, -0.0025
+    g, fo, fy0, fy1 = 0.003, 0.032, -0.0115, -0.0025
     _box(mb, (x0 - fo, fy0, H + g), (x1 + fo, fy1, H + fo), "aluminium", bevel=0.002, seg=1)
     _box(mb, (x0 - fo, fy0, -fo), (x1 + fo, fy1, -g), "aluminium", bevel=0.002, seg=1)
-    _accordion(mb, x0 - fo + 0.001, x0 - g, fy0, fy1 - 0.0006, -g + 0.001, H + g - 0.001)
-    _accordion(mb, x1 + g, x1 + fo - 0.001, fy0, fy1 - 0.0006, -g + 0.001, H + g - 0.001)
-    for xx in (x0 - fo + 0.001, x1 + fo - 0.002):  # perfil en U que remata cada fuelle
-        _box(mb, (xx, fy0 - 0.001, -g), (xx + 0.0012, fy1 + 0.0004, H + g), "aluminium")
+    _accordion(mb, x0 - fo + 0.001, x0 - g, fy0, fy1 - 0.0006, -g + 0.001, H + g - 0.001, n=10)
+    _accordion(mb, x1 + g, x1 + fo - 0.001, fy0, fy1 - 0.0006, -g + 0.001, H + g - 0.001, n=10)
+    for (xw, sg) in ((x0 - fo - 0.0004, 1.0), (x1 + fo + 0.0004, -1.0)):  # canal en U de aluminio que remata cada fuelle
+        xi = xw + sg * 0.0012
+        _box(mb, (min(xw, xi), fy0 - 0.0012, -g), (max(xw, xi), fy1 + 0.0012, H + g), "aluminium")          # alma
+        for (ya, yb_) in ((fy0 - 0.0012, fy0 - 0.0003), (fy1 + 0.0003, fy1 + 0.0012)):                       # alas
+            xe = xw + sg * 0.0065
+            _box(mb, (min(xw, xe), ya, -g), (max(xw, xe), yb_, H + g), "aluminium", bevel=0.0003)
 
     # ménsulas
     for x in (-0.19, 0.19):
@@ -1532,8 +1577,8 @@ def _ac_box_old(r):
     # persianas estampadas del costado que conserva su lámina (exterior) y frente interior viejo con perillas
     sd = -side
     xs_ = x1 if sd > 0 else x0
-    _hood_louvers(mb, (xs_, (yo + 0.04) if sd > 0 else -0.05, H - 0.07), Vector((0, 1, 0)) * sd, (0, 0, 1), (sd, 0, 0), 2, 9,
-                  0.12, 0.016, 0.14, 0.03, out=0.006, deform=deform)
+    _lanced_louvers(mb, (xs_, (yo + 0.04) if sd > 0 else -0.05, H - 0.07), Vector((0, 1, 0)) * sd, (0, 0, 1), (sd, 0, 0), 2, 9,
+                    0.12, 0.016, 0.14, 0.03, out=0.006, deform=deform)
     _ac_front(mb, x0 + 0.004, x1 - 0.004, 0.004, H - 0.004, yi - 0.011, r, old=True)
     return mb
 
@@ -1628,8 +1673,14 @@ def cable_bundle(points, n=4, sag=0.25, seed=0, r=0.0045, mount=(0.0, -1.0, 0.0)
     """Acometida aérea trenzada (mensajero neutro desnudo de aluminio al centro y fases aisladas cableadas a su alrededor,
     paso 0,25–0,5 m, catenaria real a·cosh) con retenidas preformadas helicoidales en cada extremo de vano: haz de n cables
     (Ø 9 mm) entre puntos de anclaje, con bastidor de aisladores de
-    carrete en cada anclaje, abrazaderas y cinchos cerca de los bastidores, puentes colgantes en anclajes intermedios,
-    bucles de goteo hacia una mufa de PVC en los extremos y (loose=True) cables sueltos colgando con puntas deshiladas.
+    carrete en cada anclaje (cada conductor amarrado en la garganta con 2 vueltas de alambre; en los intermedios pasa de
+    largo), abrazaderas y cinchos cerca de los bastidores, bucles de goteo anidados (sin cruces) hacia una mufa de PVC con
+    capuchón de aluminio en los extremos y (loose=True) cables sueltos colgando con puntas deshiladas. El cableado da un
+    número entero de vueltas por vano: cada fase llega a su carrete en el orden de altura que ocupa en el haz.
+    Refs.: bastidor secundario de 4 carretes ANSI 53-2 (Hubbell/Chance T2070114),
+    https://www.hubbell.com/hubbellpowersystems/en/Products/Power-Utilities/Line-Construction-Hardware/Secondary-Racks/4-WIRE-SECONDARY-RACK-MEDIUM-DUTY-12-GAUGE-109-NON-EXTENDED-BACK-with-4-ANSI-53-2-GRAY-SPOOL-INSULATORS/p/1645919 ;
+    acometida tríplex autosoportada por el neutro (https://na.prysmian.com/node/613), bucle de goteo bajo la mufa
+    (https://www.homeinspector.org/reporter-articles/service-drop).
     points: anclajes en coordenadas del constructor, SOBRE la cara del muro/poste (centro del bastidor).
     mount: dirección hacia fuera del muro en los anclajes (por defecto -Y). sag: flecha del haz a media luz (m); cada
     cable cuelga entre 0 y 50 % más que el haz (distinta flecha).
@@ -1675,7 +1726,16 @@ def cable_bundle(points, n=4, sag=0.25, seed=0, r=0.0045, mount=(0.0, -1.0, 0.0)
             hx, hz = sgn * 0.16, -h / 2 - 0.10
             pts = _fillet([(hx, 0.03, hz + 0.09), (hx, -0.06, hz + 0.09), (hx, -0.06, hz)], 0.04, 6)
             _tube(mb, [Ma @ p for p in pts], 0.021, seg=14, mat="plastic")
-            heads[i] = (Ma @ Vector((hx, -0.06, hz + 0.03)), Ma @ Vector((hx, -0.06, hz - 0.04)))
+            # mufa (capuchón de acometida, "weatherhead") de aluminio fundido: collarín que abraza el tubo Ø 42 con su
+            # tornillo opresor y faldón acampanado abierto hacia abajo por donde salen los conductores (sin agua: la boca
+            # mira al suelo). Ref.: capuchón de acometida 1 1/4" (Ø ext. ~ 70 mm), p. ej. Hubbell/Raco weatherhead
+            bell = [(0.0225, 0.0), (0.028, -0.014), (0.0315, -0.032), (0.032, -0.04), (0.0345, -0.04), (0.0345, -0.032),
+                    (0.031, -0.012), (0.026, 0.004), (0.026, 0.016), (0.0255, 0.02), (0.0215, 0.02)]
+            Mh = Ma @ _T(hx, -0.06, hz)
+            _lathe(mb, list(reversed(bell)), seg=48, mat="aluminium", m=Mh, loop=True)
+            _cyl(mb, Mh @ Vector((0.0, -0.0255, 0.011)), Mh @ Vector((0.0, -0.033, 0.011)), 0.0032, mat="metal_rust")
+            _hexp(mb, Mh @ Vector((0.0, -0.0262, 0.011)), Ma.to_3x3() @ Vector((0, -1, 0)), 0.009, 0.004, "metal_rust")
+            heads[i] = (Ma @ Vector((hx, -0.06, hz - 0.012)), Ma @ Vector((hx, -0.06, hz - 0.03)))
 
         def hdir(a, b):
             d = b - a
@@ -1684,18 +1744,24 @@ def cable_bundle(points, n=4, sag=0.25, seed=0, r=0.0045, mount=(0.0, -1.0, 0.0)
                 d = Xl.copy()
             return d.normalized()
 
-        def wrap(S, d, zo):
-            e2 = up.cross(d).normalized()
-            rho = 0.0215
+        def groove(S, d, zo, a0=-0.32, a1=0.0):
+            """Conductor apoyado en la garganta del carrete por el lado de fuera (el tiro del vano lo aprieta contra la
+            porcelana) y amarrado: puntos del lado de la cola (-d) al lado del vano (+d)."""
+            o = out - d * out.dot(d)
+            o = o.normalized() if o.length > 1e-6 else out.copy()
+            rho = 0.0165 + r   # radio de la garganta (Ø 32) + radio del conductor
             c = S + up * zo
-            pts = [c - e2 * rho + d * 0.05]
-            pts += [c + (d * math.cos(ph) + e2 * math.sin(ph)) * rho for ph in [1.5 * PI - PI * i / 8 for i in range(9)]]
-            pts.append(c + e2 * rho + d * 0.05)
-            return pts  # lado de la cola -> lado del vano
+            na = 6
+            arc = [c + o * rho * math.cos(a0 + (a1 - a0) * j / na) + d * rho * math.sin(a0 + (a1 - a0) * j / na) for j in range(na + 1)]
+            tg0 = (d * math.cos(a0) - o * math.sin(a0)).normalized()
+            tg1 = (d * math.cos(a1) - o * math.sin(a1)).normalized()
+            return [arc[0] - tg0 * 0.03] + arc + [arc[-1] + tg1 * 0.035]
+
+        ties = []   # (punto de arranque, dirección) del amarre helicoidal de alambre en cada carrete
 
         # acometida trenzada (dúplex / tríplex / cuádruplex): mensajero neutro desnudo de aluminio al centro y las fases
         # aisladas cableadas a su alrededor, tocándose, con paso de cableado de 0,25–0,5 m
-        rb = 0.0 if n == 1 else 2.04 * r
+        rb = 0.0 if n == 1 else 2.12 * r     # 0,1 r de holgura sobre el contacto (sin cruces por el facetado de la hélice)
         nsp = nA - 1
         brk = None
         if loose and n >= 2:
@@ -1711,8 +1777,14 @@ def cable_bundle(points, n=4, sag=0.25, seed=0, r=0.0045, mount=(0.0, -1.0, 0.0)
             Bb = chord.cross(Nn)
             f = min(0.55 / max(L, 0.1), 0.25)
             extras = [rr.uniform(0.0, 0.5) * sg * 0.0 for _ in range(n)]   # el haz va amarrado: sin flechas individuales
-            span_data.append(dict(A=A, B=B, L=L, sag=sg, Nn=Nn, Bb=Bb, f=f, extras=extras, phase=rr.uniform(0, 2 * PI),
-                                  twist=rr.choice([-1, 1]) * 2 * PI / (rr.uniform(0.7, 1.4) * 0.36), cat=_catenary(L, sg)))
+            rr.uniform(0, 2 * PI)   # (fase antigua: se consume igual la semilla)
+            # cableado con un número ENTERO de vueltas en el vano: en ambos extremos las fases llegan en el mismo orden de
+            # altura (de arriba abajo) que los carretes a los que van -> los abanicos hacia el bastidor no se cruzan
+            sgn_tw = rr.choice([-1, 1])
+            pitch = rr.uniform(0.7, 1.4) * 0.36
+            m_tw = max(1, int(round(L * (1 - 2 * f) / pitch)))
+            span_data.append(dict(A=A, B=B, L=L, sag=sg, Nn=Nn, Bb=Bb, f=f, extras=extras, phase=-PI / 6 if n >= 4 else 0.0,
+                                  twist=sgn_tw * 2 * PI * m_tw / L, cat=_catenary(L, sg)))
 
         def Cpt(sd, t):
             return sd["A"].lerp(sd["B"], t) - up * sd["cat"](t)
@@ -1736,14 +1808,44 @@ def cable_bundle(points, n=4, sag=0.25, seed=0, r=0.0045, mount=(0.0, -1.0, 0.0)
             return (Cpt(sd, min(t + 0.01, 1)) - Cpt(sd, max(t - 0.01, 0))).normalized()
 
         pieces = []  # (puntos, extremo_inicial_libre, extremo_final_libre)
+        # carrete de cada conductor: por la altura que ocupa en el haz en los extremos del vano (mensajero = centro)
+        def _hgt(k):
+            if k == 0 or n == 1:
+                return (0.0, 0)
+            ph0 = 2 * PI * (k - 1) / (n - 1) + (span_data[0]["phase"] if span_data else 0.0)
+            return (round(math.cos(ph0), 6), -k)
+        order = sorted(range(n), key=lambda k: _hgt(k), reverse=True)
+        slot = {k: order.index(k) for k in range(n)}
+
+        def tail(k, iA, iB):
+            """Cola de un extremo: de la mufa (boca hacia abajo) baja, hace el bucle de goteo bajo la boca y sube hasta el
+            carrete. Cada conductor vive en su propio plano paralelo al muro (el de arriba, el más separado), así sus
+            bajadas pasan por fuera de las colas de los de abajo y los bucles van lado a lado: ninguno cruza a otro.
+            Devuelve los puntos de la mufa al carrete (incluido el tramo en la garganta)."""
+            d = hdir(P[iA], P[iB])
+            o = out - d * out.dot(d)
+            o = o.normalized() if o.length > 1e-6 else out.copy()
+            g = groove(spools[iA][k], d, 0.0)
+            hin, hmouth = heads[iA]
+            S = spools[iA][k]
+            fk = k / max(n - 1, 1)
+            o_k = 0.02 + 0.012 * (n - 1 - k)
+            a_R = 0.078
+            Rt = S - d * a_R + o * o_k
+            Rt.z = g[0].z
+            dl = 0.016 - 0.032 * fk          # agujero del capuchón (10,7 mm entre ejes; mismo orden que los planos)
+            Q0 = hmouth + o * dl
+            zb = hmouth.z - 0.09 - 0.014 * k
+            D_ = Vector((Q0.x, Q0.y, zb)) + o * (o_k - dl - (S - hmouth).dot(o)) * 0.5
+            Bt = Vector((Rt.x, Rt.y, zb))
+            pts = _fillet([Q0, D_, Bt, Rt, g[0]], 0.04, 8)
+            return [hin + o * dl] + pts + g[1:]
+
         for k in range(n):
-            zo_in, zo_out = 0.005, -0.005
+            ks = slot[k]
             # cola inicial: mufa -> bucle de goteo -> carrete
-            d0 = hdir(P[0], P[1])
-            w0 = wrap(spools[0][k], d0, zo_out)
-            hin, hmouth = heads[0]
-            lb = hmouth.lerp(w0[0], 0.5) - up * (0.22 + 0.025 * k) + out * 0.02 * k
-            path = _spline([hin, hmouth, lb, w0[0] + d0 * 0.06 - up * 0.08], 0.03)[:-1] + w0
+            path = tail(ks, 0, 1)
+            ties.append((path[-2], path[-1]))
             free0 = False
             for s in range(nsp):
                 sd = span_data[s]
@@ -1751,45 +1853,62 @@ def cable_bundle(points, n=4, sag=0.25, seed=0, r=0.0045, mount=(0.0, -1.0, 0.0)
                 dA = hdir(P[s], P[s + 1])
                 path += link(path[-1], dA, sp[0], tan_at(sd, sd["f"]))
                 dB = hdir(P[s + 1], P[s])
-                wB = list(reversed(wrap(spools[s + 1][k], dB, zo_in)))
+                if s + 1 < nsp:   # anclaje intermedio: el conductor pasa amarrado por la garganta del carrete
+                    dN = hdir(P[s + 1], P[s + 2])
+                    wB = groove(spools[s + 1][ks], dN, 0.0, a0=-0.38, a1=0.38)
+                    ties.append((wB[-2], wB[-1]))
+                    ties.append((wB[1], wB[0]))
+                else:
+                    wB = list(reversed(groove(spools[s + 1][ks], dB, 0.0)))
+                    ties.append((wB[1], wB[0]))
                 if brk is not None and brk[0] == s and brk[1] == k:
                     ib = int(len(sp) * brk[2])
                     pb = sp[ib]
                     hang = rr.uniform(0.7, 1.5)
                     drift = sd["Nn"].cross(up).normalized() * rr.uniform(-0.15, 0.15)
-                    tail = _spline([pb, pb + (sp[ib] - sp[ib - 1]).normalized() * 0.08 - up * 0.1, pb - up * hang * 0.6 + drift * 0.6,
-                                    pb - up * hang + drift], 0.04)
-                    path += sp[:ib] + tail[1:]
+                    # el cabo sale del haz por SU lado (radial desde el mensajero), no atravesando a los otros conductores
+                    nseg_ = len(sp) - 1
+                    tb_ = sd["f"] + (1 - 2 * sd["f"]) * ib / nseg_
+                    rad_ = pb - Cpt(sd, tb_)
+                    rad_ = rad_.normalized() if rad_.length > 1e-6 else -up
+                    td_ = (sp[ib] - sp[ib - 1]).normalized()
+                    tail_ = _spline([pb, pb + rad_ * 0.012 + td_ * 0.03, pb + rad_ * 0.05 + td_ * 0.09 - up * 0.08,
+                                     pb - up * hang * 0.6 + drift * 0.6 + rad_ * 0.06, pb - up * hang + drift], 0.04)
+                    path += sp[:ib] + tail_[1:]
                     pieces.append((path, free0, True, k))
-                    # el otro trozo cuelga desde la abrazadera del lado B
-                    cb = sp[-1]
+                    # el otro trozo cuelga del amarre del lado B: se separa del haz por su lado unos 12 cm antes del extremo
+                    i2 = max(1, nseg_ - 5)
+                    c2 = sp[i2]
+                    rad2 = c2 - Cpt(sd, sd["f"] + (1 - 2 * sd["f"]) * i2 / nseg_)
+                    rad2 = rad2.normalized() if rad2.length > 1e-6 else -up
                     hang2 = rr.uniform(0.5, 1.1)
-                    h2 = _spline([cb - up * hang2 + drift * 0.4, cb - up * hang2 * 0.5 + drift * 0.2, cb - up * 0.04, cb], 0.04)
-                    path = h2[:-1] + sp[-3:] + link(sp[-1], tan_at(sd, 1 - sd["f"]), wB[0], -dB) + wB
+                    h2 = _spline([c2 - up * hang2 + drift * 0.4 + rad2 * 0.06, c2 - up * hang2 * 0.5 + drift * 0.2 + rad2 * 0.06,
+                                  c2 + rad2 * 0.045 - td_ * 0.035 - up * 0.07, c2 + rad2 * 0.014 - td_ * 0.01, c2], 0.04)
+                    path = h2[:-1] + sp[i2:] + link(sp[-1], tan_at(sd, 1 - sd["f"]), wB[0], (wB[1] - wB[0]).normalized()) + wB
                     free0 = True
                 else:
-                    path += sp + link(sp[-1], tan_at(sd, 1 - sd["f"]), wB[0], -dB) + wB
-                if s + 1 < nsp:  # puente colgante en el anclaje intermedio
-                    dN = hdir(P[s + 1], P[s + 2])
-                    wN = wrap(spools[s + 1][k], dN, zo_out)
-                    S = spools[s + 1][k]
-                    drop = 0.12 + 0.035 * k + rr.uniform(0, 0.03)
-                    Tb, Ta = path[-1], wN[0]
-                    nj = 14
-                    for j in range(1, nj):
-                        t = j / nj
-                        sn = math.sin(PI * t)
-                        path.append(Tb.lerp(Ta, t) - up * drop * sn ** 0.8 + out * (0.03 + 0.01 * k) * sn
-                                    + (dB * (1 - t) + dN * t) * 0.06 * sn)
-                    path += wN
-            # cola final
-            hin, hmouth = heads[nA - 1]
-            lb = hmouth.lerp(path[-1], 0.5) - up * (0.22 + 0.025 * k) + out * 0.02 * k
-            dL = hdir(P[-1], P[-2])
-            path += _spline([path[-1], path[-1] + dL * 0.06 - up * 0.08, lb, hmouth, hin], 0.03)[1:]
+                    path += sp + link(sp[-1], tan_at(sd, 1 - sd["f"]), wB[0], (wB[1] - wB[0]).normalized()) + wB
+            # cola final: carrete -> bucle de goteo -> mufa
+            path += list(reversed(tail(ks, nA - 1, nA - 2)))[len(groove(spools[-1][ks], hdir(P[-1], P[-2]), 0.0)):]
             pieces.append((path, free0, False, k))
         for (pts, f0, f1, kq) in pieces:
             _tube(mb, pts, r * (0.92 if kq == 0 else 1.0), seg=6, mat="aluminium" if kq == 0 else "cable")
+        # amarre de cada conductor al carrete: alambre de aluminio Ø 3,2 mm enrollado 2 vueltas sobre el conductor a la
+        # salida de la garganta (empieza a 55 % de la guía: libra las cejas del carrete)
+        for (p0, p1) in ties:
+            ax = p1 - p0
+            if ax.length < 1e-4:
+                continue
+            a0_ = p0 + ax * 0.55
+            L_ = ax.length * 0.45
+            t_ = ax.normalized()
+            e1 = t_.orthogonal().normalized()
+            e2 = t_.cross(e1)
+            hr = r + 0.0017
+            npt = 17
+            hel = [a0_ + t_ * (L_ * q / (npt - 1)) + (e1 * math.cos(4 * PI * q / (npt - 1)) + e2 * math.sin(4 * PI * q / (npt - 1))) * hr
+                   for q in range(npt)]
+            _tube(mb, hel, 0.0016, mat="aluminium")
             if f0:
                 _frayed(mb, pts[0], pts[0] - pts[1], rr)
             if f1:
@@ -2066,27 +2185,64 @@ def _cracked_glass(mb, M, R, rr, n=8, t=0.003, mat="glass"):
         arc = [a0 + (a1 - a0) * j / steps for j in range(steps + 1)]
         rmid0, rmid1 = ri[i], ri[(i + 1) % n]
         for (lo, hi, kind) in ((hole, None, "in"), (None, R, "out")):
-            pts = []
+            # separación de la grieta: cada trozo se recorta `gap` perpendicular a cada grieta (a la línea radial en los
+            # cantos y a la polilínea de la grieta anular, no en radio: donde la grieta anular corre casi radial un recorte
+            # en radio no separa nada). Antes se encogía hacia el centroide, y en un sector ancho el centroide cae fuera del
+            # trozo: el canto se metía en el trozo vecino (cruces vidrio~vidrio).
+            gap = rr.uniform(0.0004, 0.0008)
+            imp = Vector((ix, iy))
+            last = len(arc) - 1
+            rmin = 2.5 * gap / max(a1 - a0, 1e-3)          # sector angosto: el recorte de los cantos no invierte el trozo
+            C = []
             for j, a in enumerate(arc):
-                rm_ = rmid0 + (rmid1 - rmid0) * j / steps + 0.004 * math.sin(7 * a)
-                r0 = lo if kind == "in" else rm_
-                r1 = rm_ if kind == "in" else rim(a)
-                pts.append((r0, a))
-                pts.append((r1, a))
-            inner = [(ix + r0 * math.cos(a), iy + r0 * math.sin(a)) for (r0, a) in pts[0::2]]
-            outer = [(ix + r1 * math.cos(a), iy + r1 * math.sin(a)) for (r1, a) in pts[1::2]]
+                rm_ = (rmid0 + (rmid1 - rmid0) * j / steps
+                       + 0.006 * _mnoise.noise(Vector((2.2 * math.cos(a) + 40.0 * ix, 2.2 * math.sin(a) + 40.0 * iy, 0.37))))
+                rm_ = max(min(rm_, rim(a) - 0.006), rmin)   # la grieta anular no cruza el borde ni el hueco
+                C.append(imp + Vector((math.cos(a), math.sin(a))) * rm_)
+            Nc = []
+            for j in range(last + 1):
+                tg_ = C[min(j + 1, last)] - C[max(j - 1, 0)]
+                nn_ = Vector((tg_.y, -tg_.x)).normalized()
+                Nc.append(nn_ if nn_.dot(C[j] - imp) > 0 else -nn_)
+            T0, T1 = Vector((-math.sin(a0), math.cos(a0))), Vector((-math.sin(a1), math.cos(a1)))
+
+            def ins(q, j_):
+                return q + T0 * gap if j_ == 0 else (q - T1 * gap if j_ == last else q)
+
+            if kind == "in":
+                rh_ = max(lo, rmin)
+                inner = [ins(imp + Vector((math.cos(a), math.sin(a))) * rh_, j) for j, a in enumerate(arc)]
+                outer = [ins(C[j] - Nc[j] * gap, j) for j in range(last + 1)]
+            else:
+                inner = [ins(C[j] + Nc[j] * gap, j) for j in range(last + 1)]
+                outer = [ins(imp + Vector((math.cos(a), math.sin(a))) * rim(a), j) for j, a in enumerate(arc)]
+            bad = any((o_ - i_).length < 0.0015 or (o_ - imp).length <= (i_ - imp).length for o_, i_ in zip(outer, inner))
+            inner = [(q.x, q.y) for q in inner]
+            outer = [(q.x, q.y) for q in outer]
             poly = outer + list(reversed(inner))
             cx_ = sum(p_[0] for p_ in poly) / len(poly)
             cy_ = sum(p_[1] for p_ in poly) / len(poly)
-            gap = rr.uniform(0.0004, 0.0008)
-            poly = [(x + (cx_ - x) * gap / max(math.hypot(cx_ - x, cy_ - y), 1e-6), y + (cy_ - y) * gap / max(math.hypot(cx_ - x, cy_ - y), 1e-6))
-                    for (x, y) in poly]
             if kind == "in" and rr.random() < 0.45:  # trozo caído junto al impacto
                 continue
             ang = math.radians(rr.uniform(0.4, 2.0)) * (1 if k_ % 2 else -1)
+            if bad:
+                continue
             ax = Vector((math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2), 0)).orthogonal().normalized()
             tilt = _about((cx_, cy_, 0.0), Matrix.Rotation(ang, 4, Vector((-math.sin((a0 + a1) / 2), math.cos((a0 + a1) / 2), 0))))
-            mb.plate(poly, t, mat, m=M @ _T(0, 0, -t / 2 + 0.0003 * (k_ % 3 - 1)) @ tilt)
+            # trozo como tira de cuadriláteros entre el arco interior y el exterior (sin n-gonos cóncavos: su
+            # triangulación podía salirse del contorno y tapar la grieta del trozo vecino)
+            Mk = M @ _T(0, 0, -t / 2 + 0.0003 * (k_ % 3 - 1)) @ tilt
+            ob = mb._verts([(x, y, 0.0) for (x, y) in outer], Mk)
+            ot = mb._verts([(x, y, t) for (x, y) in outer], Mk)
+            ib = mb._verts([(x, y, 0.0) for (x, y) in inner], Mk)
+            it = mb._verts([(x, y, t) for (x, y) in inner], Mk)
+            for j in range(last):
+                mb.face([ot[j], ot[j + 1], it[j + 1], it[j]], mat)
+                mb.face([ib[j], ib[j + 1], ob[j + 1], ob[j]], mat)
+                mb.face([ob[j], ob[j + 1], ot[j + 1], ot[j]], mat)
+                mb.face([ib[j + 1], ib[j], it[j], it[j + 1]], mat)
+            mb.face([ob[last], ib[last], it[last], ot[last]], mat)
+            mb.face([ib[0], ob[0], ot[0], it[0]], mat)
             k_ += 1
 
 
@@ -2141,24 +2297,52 @@ def _meter(mb, Mm, rr, broken, svc):
              "cable", m=Mm)
     _lathe(mb, [(0.0, 0.0), (0.0075, 0.0), (0.0075, 0.004), (0.0, 0.0045)], seg=24, mat="cable", m=Mm @ _T(0.045, -0.02, zf + 0.003))
     # cubierta de vidrio (pared de 2,5 mm) con hombro y domo
-    dome = MB()
     prof = [(0.0715, 0.0), (0.0722, 0.008), (0.0712, 0.011), (0.0705, 0.07), (0.068, 0.088), (0.06, 0.1), (0.045, 0.108),
             (0.025, 0.1115), (0.0, 0.112)]
-    _lathe(dome, prof, seg=72, mat="glass", caps=False, m=Mm @ _T(0, 0, 0.033))
     if broken:
+        # cubierta rota: le falta todo el frente; la pared queda con una línea de fractura de tramos rectos y algunas
+        # esquirlas en punta, recortada columna por columna (borde limpio, sin escalones). El canto más alto queda a
+        # 84 mm de la base del domo (fondo de la cubierta), siempre por detrás del vidrio estrellado de la ventanilla de
+        # la puerta: el domo ya no lo atraviesa con la puerta cerrada ni entreabierta.
         cut = rr.uniform(0.0, 2 * PI)
-        c0 = Mm @ Vector((0, 0, 0.033))
-        ax = Mm.to_3x3() @ Vector((0, 0, 1))
-        rm = []
-        for f in dome.bm.faces:
-            q = f.calc_center_median() - c0
-            hgt = q.dot(ax)
-            rad = q - ax * hgt
-            ang = math.atan2((Mm.to_3x3().inverted() @ rad).y, (Mm.to_3x3().inverted() @ rad).x)
-            if hgt > 0.03 + 0.03 * math.sin(3 * ang + cut) and math.cos(ang - cut) > -0.2:
-                rm.append(f)
-        bmesh.ops.delete(dome.bm, geom=rm, context="FACES")
-    _solidify(dome, 0.0025)
+        wv_ = rr.uniform(0.058, 0.074)
+        kn = []
+        for u_ in sorted(rr.uniform(0.0, 1.0) for _ in range(int(rr.integers(8, 13)))):
+            wv_ = min(max(wv_ + rr.uniform(-0.008, 0.008), 0.05), 0.078)
+            kn.append((u_, wv_ - 0.006 * math.cos(2 * PI * u_ - cut)))
+        for _ in range(int(rr.integers(1, 4))):
+            u_, d_ = rr.uniform(0.0, 1.0), rr.uniform(0.015, 0.03)
+            kn = [q for q in kn if min(abs(q[0] - u_), 1 - abs(q[0] - u_)) > d_ * 1.5] or kn[:1]
+            v_ = min(kn, key=lambda q: min(abs(q[0] - u_), 1 - abs(q[0] - u_)))[1]
+            kn += [((u_ - d_) % 1.0, v_), (u_ % 1.0, min(0.084, v_ + rr.uniform(0.008, 0.02))), ((u_ + d_) % 1.0, v_)]
+        kn.sort()
+
+        def zcut(u):
+            ext = [(kn[-1][0] - 1.0, kn[-1][1])] + kn + [(kn[0][0] + 1.0, kn[0][1])]
+            for (ua, va), (ub, vb) in zip(ext[:-1], ext[1:]):
+                if ua <= u <= ub:
+                    return min(0.084, va + (vb - va) * (u - ua) / max(ub - ua, 1e-6))
+            return kn[0][1]
+
+        def r_of(z):
+            for (ra, za), (rb, zb) in zip(prof[:-1], prof[1:]):
+                if za <= z <= zb:
+                    return ra + (rb - ra) * (z - za) / max(zb - za, 1e-9)
+            return prof[-1][0]
+
+        nth, nrow = _lv((96, 10), (64, 6), (40, 4))
+        Md_ = Mm @ _T(0, 0, 0.033)
+        grid = []
+        for i in range(nth + 1):
+            th = 2 * PI * i / nth
+            zc = zcut((i % nth) / nth)
+            zs = [0.0, 0.008, 0.011] + [0.011 + (zc - 0.011) * j / nrow for j in range(1, nrow + 1)]
+            grid.append([Md_ @ Vector((r_of(z) * math.cos(th), r_of(z) * math.sin(th), z)) for z in zs])
+        dome = _solid_sheet(grid, 0.0025, "glass", wrap=True)
+    else:
+        dome = MB()
+        _lathe(dome, prof, seg=72, mat="glass", caps=False, m=Mm @ _T(0, 0, 0.033))
+        _solidify(dome, 0.0025)
     _merge(mb, dome)
     # aro de sellado: canal en V de acero inoxidable que abraza las dos bridas, con cerrojo y sello
     ring_z = 0.0155 + 0.006
@@ -2275,8 +2459,6 @@ def meter_box(seed=0, open_door=True, detail="high", state=None):
         droop = rr.uniform(0.5, 4.0)
         if svc:
             ang, droop = 0.6, 0.0
-        elif meter and not open_door:   # con medidor, la puerta (con su vidrio) no cierra: queda entreabierta 22–35°
-            ang = 22.0 + (ang - 3.0) / 9.0 * 13.0
         piv = Vector((x0 - 0.004, yf - 0.006, 0.0))
         Md = _T(piv) @ _R("Z", -ang) @ _R("Y", -droop)
         dw, dh = W + 0.008, H + 0.008
@@ -2352,24 +2534,44 @@ def light_fixture(kind="wall", seed=0, detail="high", state=None):
             if svc:
                 _hexp(mb, hub_p + hub_d * 0.016, hub_d, 0.022, 0.008, "metal_paint")
             _torus(mb, M @ Vector((0, 0, 0.05)), M.to_3x3() @ Vector((0, 0, 1)), 0.096, 0.0065, n=40, seg=8, mat="metal_paint")
-            # globo partido
-            brk = [rr.uniform(0.25, 0.75) for _ in range(9)]
+            # globo de vidrio (Ø 176, 3 mm). Roto: la rejilla se recorta columna por columna hasta la línea de fractura
+            # (cada columna va de la base a su propio ángulo de rotura), así el borde es una quebrada de vidrio con picos y
+            # tramos rectos, no la escalera de celdas que salía al saltar celdas de una rejilla gruesa.
+            # Ref.: arbotante bulkhead redondo de 10" (254 mm de ancho, 146 mm de saliente, vidrio esmerilado y jaula),
+            # https://www.lampsplus.com/p/41264
+            # línea de fractura: nudos a ángulos irregulares con paseo aleatorio, más baja hacia el lado del golpe, y 2-3
+            # esquirlas en punta que quedaron de pie
+            a0_, lean_ = rr.uniform(0, 2 * PI), rr.uniform(0.08, 0.22)
+            wv_ = rr.uniform(0.35, 0.6)
+            kn = []
+            for u_ in sorted(rr.uniform(0.0, 1.0) for _ in range(int(rr.integers(9, 14)))):
+                wv_ = min(max(wv_ + rr.uniform(-0.14, 0.14), 0.2), 0.8)
+                kn.append((u_, wv_ + lean_ * math.cos(2 * PI * u_ - a0_)))
+            for _ in range(int(rr.integers(2, 4))):
+                u_, d_ = rr.uniform(0.0, 1.0), rr.uniform(0.012, 0.025)
+                v_ = min(kn, key=lambda q: min(abs(q[0] - u_), 1 - abs(q[0] - u_)))[1]
+                kn = [q for q in kn if min(abs(q[0] - u_), 1 - abs(q[0] - u_)) > d_ * 1.5]
+                kn += [((u_ - d_) % 1.0, v_), (u_ % 1.0, v_ + rr.uniform(0.15, 0.32)), ((u_ + d_ * rr.uniform(0.6, 1.4)) % 1.0, v_)]
+            kn.sort()
+
+            def frac_(u):   # interpolación lineal periódica entre nudos (tramos rectos de fractura)
+                ext = [(kn[-1][0] - 1.0, kn[-1][1])] + kn + [(kn[0][0] + 1.0, kn[0][1])]
+                for (ua, va), (ub, vb) in zip(ext[:-1], ext[1:]):
+                    if ua <= u <= ub:
+                        return va + (vb - va) * (u - ua) / max(ub - ua, 1e-6)
+                return kn[0][1]
+
+            nt, nph = _lv((96, 12), (64, 8), (40, 5))
             grid = []
-            nt, nph = _lv((36, 10), (24, 6), (16, 4))
             for i in range(nt + 1):
                 th = 2 * PI * i / nt
+                lim = 1.0 if svc else min(0.92, max(0.16, frac_((i % nt) / nt)))
                 col = []
                 for j in range(nph + 1):
-                    ph = (PI / 2) * j / nph
+                    ph = (PI / 2) * lim * j / nph
                     col.append(M @ Vector((0.088 * math.cos(ph) * math.cos(th), 0.088 * math.cos(ph) * math.sin(th), 0.052 + 0.07 * math.sin(ph))))
                 grid.append(col)
-
-            def keep(i, j):
-                k = (i * 9) // nt
-                lim = brk[k] + (brk[(k + 1) % 9] - brk[k]) * ((i * 9 / nt) - k)
-                return j / nph > lim + 0.06 * math.sin(i * 2.7)
-
-            glob = _solid_sheet(grid, 0.003, "glass", skip=None if svc else keep, wrap=True)
+            glob = _solid_sheet(grid, 0.003, "glass", skip=None, wrap=True)
             _lathe(mb, [(0.086, 0.049), (0.1, 0.049), (0.1, 0.054), (0.086, 0.054)], seg=64, mat="rubber", m=M, loop=True)  # empaque
             _merge(mb, glob)
             # rejilla: 4 arcos + tapa central (uno doblado)
@@ -2407,7 +2609,8 @@ def light_fixture(kind="wall", seed=0, detail="high", state=None):
                       0.0007, seg=4, mat="aluminium")
             # cable de alimentación saliendo por abajo, cortado (abandono)
             hp = hub_p + hub_d * 0.014
-            pts = _spline([hp, hp + hub_d * 0.03, Vector((0.01, -0.06, -0.15)), Vector((0.03, -0.06, -0.27))], 0.02)
+            pts = _spline([hp, hp + hub_d * 0.035, hp + hub_d * 0.085 + Vector((0.006, -0.008, 0.0)),
+                           Vector((0.024, -0.05, hp.z - 0.17))], 0.01)
             if not svc:
                 _tube(mb, pts, 0.0035, seg=6, mat="cable")
                 _frayed(mb, pts[-1], pts[-1] - pts[-2], rr, n=2, r=0.0008, L=0.015, mat="copper")
@@ -2418,11 +2621,15 @@ def light_fixture(kind="wall", seed=0, detail="high", state=None):
             for a in range(3):
                 aa = PI / 2 + a * 2 * PI / 3
                 _screw(mb, M @ Vector((0.045 * math.cos(aa), 0.045 * math.sin(aa), 0.012)), M.to_3x3() @ Vector((0, 0, 1)), r=0.005)
+            # brazo cuello de ganso: tubo de acero de 22 mm doblado en curvas lisas (sin ondulación); en abandono la placa se
+            # aflojó y todo el brazo cae unos grados. Ref.: RLM de 14" con cuello de ganso de 12" (Millennium RMWHS14-RGN12),
+            # https://www.build.com/millennium-lighting-rmwhs14-rgn12/s1709539
             reach = rr.uniform(0.38, 0.5)
             arm = _spline([(0, -0.01, 0.0), (0, -0.08, 0.01), (0, -0.2, 0.09), (0, -reach + 0.06, 0.15), (0, -reach, 0.11),
-                           (0, -reach - 0.01, 0.06)], 0.02)
-            arm = [p + Vector((0.004 * nz(p, 8), 0, 0.003 * nz(p + Vector((0, 0, 4)), 8))) for p in arm]
-            _tube(mb, arm, 0.011, seg=10, mat="metal_rust")
+                           (0, -reach - 0.01, 0.06)], 0.008)
+            droop = 0.0 if svc else rr.uniform(2.0, 6.0)
+            arm = [_R("X", droop) @ Vector(p) for p in arm]
+            _tube(mb, arm, 0.011, seg=24, mat="metal_rust")
             neck = arm[-1]
             # collarín fundido del brazo en la placa, anillos de refuerzo y conector ("fitter") con hexágono y 2 opresores
             _lathe(mb, [(0.0, 0.0), (0.024, 0.0), (0.022, 0.008), (0.015, 0.02), (0.0125, 0.03), (0.0, 0.03)], seg=48, mat="metal_rust",
@@ -2446,7 +2653,7 @@ def light_fixture(kind="wall", seed=0, detail="high", state=None):
                     dist = (Vector((p.x, p.y, 0)) - Vector((c.x, c.y, 0))).length
                     if dist < R_:
                         q.z += dep * 0.5 * (1 + math.cos(PI * dist / R_))
-                q.z += 0.003 * nz(p, 12)
+                q.z += (0.0 if svc else 0.0015) * nz(p, 12)      # lámina rechazada: lisa en servicio
                 return q
 
             # pantalla RLM de lámina rechazada: cuello, curva continua, cordón estampado de refuerzo y canto enrollado
@@ -2495,11 +2702,17 @@ def tv_antenna(seed=0, detail="high", state=None):
     """Antena yagi de TV en azotea: trípode de ángulo con zapatas atornilladas, mástil Ø 32 inclinado, 3 vientos (uno
     flojo), botalón cuadrado de 1,4 m con reflector, dipolo plegado con caja de bornes y 8 directores (doblados, uno
     falta), coaxial encintado bajando por el mástil. Origen: base del mástil sobre la losa (z = 0).
-    detail: high / mid / low = 8,1 / 3,4 / 1,8 k."""
+    Construcción (ronda 4): elementos de varilla con regatón de plástico y doblez de curvatura constante (no gancho),
+    dipolo plegado en lazo continuo con bloque aislador, bornes de mariposa y balún 300/75 Ω, abrazadera en U al mástil.
+    Ref.: yagi de botalón cuadrado de aluminio con dipolo plegado, placa aisladora con bornes de mariposa, balún
+    300/75 Ω encintado y abrazadera de U con bloque en V (Silicon Chip, oct. 2015),
+    https://www.siliconchip.com.au/Issue/2015/October/A+5-Element+Antenna+For+Better+FM+Reception
+    detail: high / mid / low = 60,5 / 46,4 / 42,3 k."""
     with _detail(detail, aaa=True, state=_resolve_state(state)):
         rr = rng(seed)
         nz = _Nz(rr)
         mb = MB()
+        svc = _svc()
         lean = _R("Y", rr.uniform(-5, 5)) @ _R("X", rr.uniform(-4, 4))
         Hm = rr.uniform(2.2, 2.6)
         top = lean @ Vector((0, 0, Hm))
@@ -2579,15 +2792,28 @@ def tv_antenna(seed=0, detail="high", state=None):
             sk = rr.uniform(-6, 6)
             Me = Mb_ @ _T(c) @ _R("Z", sk)
             for sgn in (-1, 1):
-                hh = half * (rr.uniform(0.35, 0.7) if (broken and sgn > 0) else 1.0)
+                hh = half * (rr.uniform(0.35, 0.7) if (broken and sgn > 0 and not svc) else 1.0)
                 dro = rr.uniform(0.0, 0.08) if rr.random() < 0.45 else rr.uniform(0.0, 0.012)
                 kink = rr.uniform(0.3, 0.8)
+                if svc:
+                    dro = 0.0
+                # varilla de aluminio doblada (viento, pájaros): a partir del doblez la dirección gira con curvatura
+                # constante hasta la punta (arco real de varilla, no un gancho); el ángulo final da la caída `dro`
+                th_max = min(math.atan2(2.0 * dro, max((1 - kink) * hh, 1e-3)), math.radians(28))
                 pts = []
-                for k in range(8):
-                    t = k / 7
-                    z = -dro * max(0.0, (t - kink) / (1 - kink)) ** 1.5 if t > kink else 0.0
-                    pts.append(Me @ Vector((0.0, sgn * (0.004 + hh * t), z - 0.004 * t)))
+                y, z = 0.004, 0.0
+                ns = 16
+                for k in range(ns + 1):
+                    t = k / ns
+                    pts.append(Me @ Vector((0.0, sgn * y, z - 0.003 * t)))
+                    th = th_max * max(0.0, (t - kink) / (1 - kink))
+                    y += hh / ns * math.cos(th)
+                    z -= hh / ns * math.sin(th)
                 _tube(mb, pts, r_, seg=6, mat=mat)
+                # punta: tapón de plástico (las varillas de los directores llevan regatón contra el agua)
+                tg = (pts[-1] - pts[-2]).normalized()
+                _lathe(mb, [(0.0, -0.004), (r_ + 0.0008, -0.004), (r_ + 0.0009, 0.006), (r_ * 0.7, 0.0095), (0.0, 0.01)], seg=24,
+                       mat="plastic", m=_frame(pts[-1], tg))
             _element_clip(mb, Me)
 
         element(-0.42, 0.52, r_=0.005)
@@ -2596,8 +2822,10 @@ def tv_antenna(seed=0, detail="high", state=None):
         xd = -0.25
         cd = boom_at(xd)
         Md = Mb_ @ _T(cd + Vector((0, 0, 0.022)))
-        loop = _fillet([(0, -0.33, 0), (0, 0.33, 0), (0.0, 0.33, 0.045), (0, -0.33, 0.045), (0, -0.33, 0), (0, 0.33, 0)], 0.02, 5)[1:-1]
-        loop = [p for p in loop if not (abs(p.y) < 0.03 and p.z < 0.01)]
+        # (lazo continuo que arranca en un borne, da la vuelta completa y termina en el otro: la varilla inferior queda
+        #  partida solo en el bloque aislador; antes el lazo se abría en una esquina y se veía como dos ganchos)
+        loop = _fillet([(0, 0.026, 0), (0, 0.33, 0), (0.0, 0.33, 0.045), (0, -0.33, 0.045), (0, -0.33, 0), (0, -0.026, 0)], 0.02, 8)
+        loop = _densify(loop, 0.03)
         _tube(mb, [Md @ (p + Vector((0, 0, -0.03))) for p in loop], 0.0048, seg=6, mat="aluminium", closed=False)
         # bloque aislador del dipolo (plástico, 2 tornillos de borne con tuerca de mariposa) y balún 300/75 Ω con conector F
         blk = _lattice((-0.03, -0.035, -0.045), (0.03, 0.035, -0.012), r=0.005, step=0.012, mat="plastic")
@@ -2685,25 +2913,10 @@ def satellite_dish(seed=0, detail="high", state=None):
         for zz in (-0.035, 0.035):
             _bolt(mb, Mmount @ Vector((0.007, 0.04, zz)), Mmount.to_3x3() @ Vector((1, 0, 0)), r=0.006)
             _cyl(mb, Mmount @ Vector((-0.012, 0.04, zz)), Mmount @ Vector((0.012, 0.04, zz)), 0.004, mat="metal_rust")
-        for sx in (-1, 1):
-            plate = MB()
-            _box(plate, (-0.003, -0.11, -0.06), (0.003, -0.02, 0.07), "metal_rust", bevel=0.0015)
-            for k in range(14):  # ranura en arco (fondo oscuro) y marcas de la escala de elevación
-                a = math.radians(-35 + 70 * k / 13)
-                c_ = Vector((0.0, -0.07 + 0.042 * math.sin(a), 0.0 + 0.042 * math.cos(a)))
-                plate.box((sx * 0.0031 - 0.0004, c_.y - 0.0035, c_.z - 0.0035), (sx * 0.0031 + 0.0004, c_.y + 0.0035, c_.z + 0.0035), "cable")
-                if k % 2 == 0:
-                    t_ = c_ + Vector((0, 0.009 * math.sin(a), 0.009 * math.cos(a)))
-                    plate.box((sx * 0.0031 - 0.0003, t_.y - 0.0006, t_.z - 0.003), (sx * 0.0031 + 0.0003, t_.y + 0.0006, t_.z + 0.003), "sign_white")
-            _merge(mb, plate, Mmount @ _T(sx * 0.045, 0, 0))
-            _bolt(mb, Mmount @ Vector((sx * 0.0485, -0.07, -0.025)), Mmount.to_3x3() @ Vector((sx, 0, 0)), r=0.006)   # pivote
-            a = math.radians(rr.uniform(-20, 20))
-            _bolt(mb, Mmount @ Vector((sx * 0.0485, -0.07 + 0.042 * math.sin(a), 0.042 * math.cos(a))), Mmount.to_3x3() @ Vector((sx, 0, 0)),
-                  r=0.0055)                                                                                                # fijación
-        rod0, rod1 = Mmount @ Vector((0.0, -0.03, -0.065)), Mmount @ Vector((0.0, -0.095, -0.075))
-        _cyl(mb, rod0, rod1, 0.004, mat="metal_rust")
-        for q in (rod0.lerp(rod1, 0.25), rod0.lerp(rod1, 0.75)):
-            _hexp(mb, q, (rod1 - rod0), 0.013, 0.007, "metal_rust", hole=0.0)
+        # (el ángulo del tornillo de fijación en la ranura se sortea aquí para conservar la secuencia del azar)
+        fix_a = [math.radians(rr.uniform(-20, 20)) for _sx in (-1, 1)]
+        # U de la abrazadera de azimut: alma tangente a la camisa (soldada) y dos carrilleras que suben a las alas del plato
+        _box(mb, (-0.0415, -0.034, -0.055), (0.0415, -0.0255, 0.055), "metal_rust", bevel=0.0015, m=Mmount)
         # marco local del plato: eje de la paraboloide = -Y (mira hacia fuera), u = X, v = Z
         Mdish = Mmount @ _T(0, -0.105, -0.02) @ _R("X", el)
         f = 0.36
@@ -2711,6 +2924,9 @@ def satellite_dish(seed=0, detail="high", state=None):
         v0 = 0.30
         dents = [(rr.uniform(-0.6, 0.6), rr.uniform(-0.6, 0.6), rr.uniform(0.12, 0.3), rr.uniform(0.006, 0.02)) for _ in range(2)]
         warp_a = rr.uniform(0, 2 * PI)
+        warp_k = 0.03
+        if _svc():   # en servicio el plato está entero: sin abolladuras ni alabeo
+            dents, warp_k = [], 0.0
 
         def dish_pt(rho, ph):
             u, v = a_ * rho * math.cos(ph), v0 + b_ * rho * math.sin(ph)
@@ -2719,7 +2935,7 @@ def satellite_dish(seed=0, detail="high", state=None):
                 d = math.hypot(rho * math.cos(ph) - du, rho * math.sin(ph) - dv)
                 if d < R_ * 3:
                     w += dep * 0.5 * (1 + math.cos(PI * min(d / (R_ * 3), 1)))
-            w += 0.03 * max(0.0, math.cos(ph - warp_a)) ** 8 * rho ** 4
+            w += warp_k * max(0.0, math.cos(ph - warp_a)) ** 8 * rho ** 4
             return Vector((u, -w, v - v0))
 
         nrho, nph = _lv((14, 96), (10, 72), (8, 56))   # R-AAA: plato sin facetas en todos los niveles
@@ -2757,11 +2973,20 @@ def satellite_dish(seed=0, detail="high", state=None):
         sk = _solid_sheet(skirt, 0.0014, "metal_paint", wrap=True)
         _merge(mb, sk)
         # nervaduras traseras estampadas: 8 radiales de media caña sobre la cara trasera
+        # (el eje de cada nervadura va detrás de la cara trasera a su propio radio - 1,1 mm: la media caña queda pegada a la
+        #  lámina por detrás y no asoma por la cara cóncava, que es lisa como en el plato real)
         for k in range(8):
             ph = 2 * PI * (k + 0.5) / 8
-            rib = [Mdish @ dish_pt(rho, ph) + back * 0.0016 for rho in [0.22 + 0.7 * j / 16 for j in range(17)]]
-            _tube(mb, rib, 0.0045, mat="metal_paint", radii=[0.0045 * math.sin(PI * min(1.0, j / 3, (16 - j) / 3) / 2) + 0.001
-                                                            for j in range(17)])
+            rads = [0.0045 * math.sin(PI * min(1.0, j / 3, (16 - j) / 3) / 2) + 0.001 for j in range(17)]
+            rib = []
+            for j, rho in enumerate([0.22 + 0.7 * j / 16 for j in range(17)]):
+                dr = dish_pt(rho + 0.004, ph) - dish_pt(rho - 0.004, ph)
+                dp = dish_pt(rho, ph + 0.004) - dish_pt(rho, ph - 0.004)
+                nl = dr.cross(dp).normalized()          # normal real de la lámina (no el eje): la media caña no la atraviesa
+                if nl.y < 0:
+                    nl = -nl
+                rib.append(Mdish @ (dish_pt(rho, ph) + nl * (0.0016 + rads[j] - 0.0011)))
+            _tube(mb, rib, 0.0045, mat="metal_paint", radii=rads)
         # placa trasera del plato (sigue la pendiente de la paraboloide en el centro)
         tv = Vector((0.0, -2 * v0 / (4 * f), 1.0)).normalized()
         nb_ = Vector((1, 0, 0)).cross(tv) * -1.0
@@ -2769,18 +2994,95 @@ def satellite_dish(seed=0, detail="high", state=None):
         _box(mb, (-0.055, -0.055, 0.0018), (0.055, 0.055, 0.009), "metal_rust", bevel=0.003, seg=1, m=Mp)
         for (bx, by) in ((-0.035, -0.035), (0.035, 0.035), (-0.035, 0.035), (0.035, -0.035)):
             _screw(mb, Mp @ Vector((bx, by, -0.0005)), Mp.to_3x3() @ Vector((0, 0, -1)), r=0.005)
-        # brazo del LNB (doblado) desde el borde inferior hasta el foco
-        p_low = Mdish @ dish_pt(1.0, -PI / 2)
+        # escuadra trasera: dos alas dobladas a 90° de la placa (giran con el plato) con el pivote y la ranura en arco de
+        # elevación con su escala; las carrilleras de la U (fijas al mástil) van por dentro y los tornillos las atraviesan.
+        # (en marco Mp: y = hacia abajo por la tangente del plato, z = hacia atrás)
+        Pyz = Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # placa 2D (a, b, t) -> (t, a, b)
+        piv, rs_ = Vector((0.02, 0.04)), 0.026
+        fl = []
+        for (ca, cb, a0, a1) in ((0.034, 0.052, 0.0, 90.0), (-0.036, 0.052, 90.0, 180.0)):
+            fl += [(ca + 0.016 * math.cos(math.radians(a0 + (a1 - a0) * k / 6)), cb + 0.016 * math.sin(math.radians(a0 + (a1 - a0) * k / 6)))
+                   for k in range(7)]
+        fl = [(-0.052, 0.0085), (0.05, 0.0085)] + fl
+        Mi_ = Mmount.inverted()
+
+        def hull2(pts):
+            pts = sorted(set(pts))
+            lo, hi = [], []
+            for q in pts:
+                while len(lo) >= 2 and (lo[-1][0] - lo[-2][0]) * (q[1] - lo[-2][1]) - (lo[-1][1] - lo[-2][1]) * (q[0] - lo[-2][0]) <= 0:
+                    lo.pop()
+                lo.append(q)
+            for q in reversed(pts):
+                while len(hi) >= 2 and (hi[-1][0] - hi[-2][0]) * (q[1] - hi[-2][1]) - (hi[-1][1] - hi[-2][1]) * (q[0] - hi[-2][0]) <= 0:
+                    hi.pop()
+                hi.append(q)
+            return lo[:-1] + hi[:-1]
+
+        for i_s, sx in enumerate((-1, 1)):
+            mb.plate(fl, 0.006, "metal_rust", m=Mp @ _T(sx * 0.045 - 0.003, 0, 0) @ Pyz)
+            for k in range(14):   # ranura en arco (fondo oscuro) y marcas de la escala de elevación
+                bk = math.radians(-35 + 70 * k / 13)
+                c_ = piv + Vector((-rs_ * math.cos(bk), rs_ * math.sin(bk)))
+                Mt_ = Mp @ _T(sx * 0.048, c_.x, c_.y) @ _R("X", -math.degrees(bk))
+                _box(mb, (-0.0004, -0.0034, -0.0034), (0.0004, 0.0034, 0.0034), "cable", m=Mt_)
+                if k % 2 == 0:
+                    _box(mb, (-0.0003, -0.0125, -0.0006), (0.0003, -0.0065, 0.0006), "sign_white", m=Mt_)
+            af = fix_a[i_s]
+            fxp = piv + Vector((-rs_ * math.cos(af), rs_ * math.sin(af)))
+            ax_ = Mp.to_3x3() @ Vector((sx, 0, 0))
+            for (q2, rb_) in ((piv, 0.006), (fxp, 0.0055)):
+                _bolt(mb, Mp @ Vector((sx * 0.0485, q2.x, q2.y)), ax_, r=rb_)                       # cabeza por fuera del ala
+                _nut_aaa(mb, Mp @ Vector((sx * 0.035, q2.x, q2.y)), -ax_, rb_ + 0.0005, 0.005, "metal_rust")   # tuerca por dentro
+            # carrillera de la U (marco del mástil): envolvente del alma y de los dos tornillos que la atraviesan
+            pm = [Mi_ @ (Mp @ Vector((0.0, q2.x, q2.y))) for q2 in (piv, fxp)]
+            cps = []
+            for (cy_, cz_, rc_) in ((-0.038, 0.046, 0.008), (-0.038, -0.046, 0.008), (pm[0].y, pm[0].z, 0.014), (pm[1].y, pm[1].z, 0.012)):
+                cps += [(round(cy_ + rc_ * math.cos(2 * PI * k / 20), 6), round(cz_ + rc_ * math.sin(2 * PI * k / 20), 6)) for k in range(20)]
+            mb.plate(hull2(cps), 0.006, "metal_rust", m=Mmount @ _T(sx * 0.0385 - 0.003, 0, 0) @ Pyz)
+        # varilla roscada de ajuste fino de elevación: del alma de la U a una oreja soldada arriba de la placa trasera
+        _box(mb, (-0.007, -0.046, 0.0085), (0.007, -0.032, 0.03), "metal_rust", bevel=0.0015, m=Mp)
+        rod0, lugc = Mmount @ Vector((0.0, -0.0345, 0.042)), Mp @ Vector((0.0, -0.039, 0.03))
+        dr_ = (lugc - rod0).normalized()
+        _cyl(mb, rod0, lugc + dr_ * 0.012, 0.004, mat="metal_rust")
+        for q in (rod0 + dr_ * 0.001, lugc - dr_ * 0.008):
+            _hexp(mb, q, dr_, 0.013, 0.007, "metal_rust", hole=0.0)
+        # brazo del LNB (tubo rectangular 24 × 19 de acero galvanizado): nace en un casquillo atornillado bajo el soporte
+        # AZ/EL, baja por detrás del plato, pasa por debajo del reborde y sube al foco; en abandono, vencido.
+        # Ref.: Inverto 60 cm steel offset (f/D 0,6, porta-LNB Ø 40, brazo de acero galvanizado con pintura en polvo),
+        # https://inverto.tv/dish/378/60-cm-steel-ku-off-set-dish-antenna
+        svc_ = _svc()
         focus = Mdish @ Vector((0.0, -f + (v0 * v0) / (4 * f), -v0))
         bendv = Mdish.to_3x3() @ Vector((rr.uniform(-0.05, 0.05), 0.0, rr.uniform(-0.08, -0.02)))
-        arm = [p_low.lerp(focus, t) + bendv * math.sin(PI * t * 0.5) ** 2 for t in [k / 10 for k in range(11)]]
-        arm = [p_low + (Mdish.to_3x3() @ Vector((0, -0.002, -0.01)))] + arm[1:]
-        arm = _densify(_spline(arm, 0.02), 0.02)
+        if svc_:
+            bendv = Vector((0, 0, 0))
+        sock0, sock1 = Mp @ Vector((0.0, 0.03, 0.0215)), Mp @ Vector((0.0, 0.105, 0.0215))   # casquillo bajo la placa trasera
+        ctrl = [Mp @ Vector((0.0, 0.06, 0.0215)), sock1, Mp @ Vector((0.0, 0.15, 0.0215)), Mdish @ Vector((0.0, 0.112, -0.35)), focus]
+        arm = _fillet(ctrl, 0.07, 8)
+        arm = _densify(arm, 0.015)
+        nA_ = len(arm)
+        Ltot = sum((arm[i + 1] - arm[i]).length for i in range(nA_ - 1))
+        acc = 0.0
+        arm2 = [arm[0]]
+        for i in range(1, nA_):   # el vencimiento crece hacia la punta (el brazo se dobló por su base bajo el plato)
+            acc += (arm[i] - arm[i - 1]).length
+            arm2.append(arm[i] + bendv * (acc / Ltot) ** 2)
+        arm = arm2
+        # casquillo del brazo: tubo rectangular 30 × 25 soldado bajo la placa trasera; el brazo entra telescópico y lo
+        # sujetan dos tornillos pasantes
+        Ms_ = _frame(sock0, sock1 - sock0, Mdish.to_3x3() @ Vector((1, 0, 0)))
+        sl_ = (sock1 - sock0).length
+        _box(mb, (-0.015, -0.0125, 0.0), (0.015, 0.0125, sl_), "metal_paint", bevel=0.0025, m=Ms_)
+        for fz_ in (0.35, 0.75):
+            _bolt(mb, Ms_ @ Vector((0.015, 0.0, sl_ * fz_)), Ms_.to_3x3() @ Vector((1, 0, 0)), r=0.0055)
+            _cyl(mb, Ms_ @ Vector((-0.019, 0.0, sl_ * fz_)), Ms_ @ Vector((0.02, 0.0, sl_ * fz_)), 0.0035, mat="steel")
         mb.sweep([(-0.012, -0.0075), (-0.0105, -0.0095), (0.0105, -0.0095), (0.012, -0.0075), (0.012, 0.0075), (0.0105, 0.0095),
                   (-0.0105, 0.0095), (-0.012, 0.0075)], arm, mat="metal_paint", normal=Mdish.to_3x3() @ Vector((1, 0, 0)))
         tip = arm[-1]
+        # el LNB apunta al centro del plato (bocina hacia el reflector); en abandono, ladeado con el brazo vencido
         lnb_dir = (Mdish @ Vector((0, 0, 0)) - tip).normalized()
-        lnb_dir = (lnb_dir + Vector((rr.uniform(-0.3, 0.3), rr.uniform(-0.3, 0.3), -0.5))).normalized()
+        if not svc_:
+            lnb_dir = (lnb_dir + Vector((rr.uniform(-0.12, 0.12), rr.uniform(-0.12, 0.12), -0.15))).normalized()
         Ml = _frame(tip, lnb_dir)
         # porta-LNB: abrazadera de anillo (fleje de 18 mm) con oreja y tornillo de apriete
         _lathe(mb, [(0.0201, -0.009), (0.0231, -0.009), (0.0241, -0.007), (0.0241, 0.007), (0.0231, 0.009), (0.0201, 0.009)], seg=48,
@@ -2807,7 +3109,9 @@ def satellite_dish(seed=0, detail="high", state=None):
         c0 = Ml @ Vector((0, 0.0, -0.192))
         under = Mdish.to_3x3() @ Vector((0, 0.0, -0.016))
         # sale del conector del LNB, da la vuelta por debajo de la punta del brazo (sin pasar por dentro del LNB) y sigue el brazo
-        cpts = [c0, c0 + (Ml.to_3x3() @ Vector((0, 0, -0.05))), tip + under * 4.0] + [p + under for p in arm[7::-3]]
+        # (sigue el brazo por debajo y baja por el mástil)
+        along = [p + under for p in arm[::-1][4::6]]
+        cpts = [c0, c0 + (Ml.to_3x3() @ Vector((0, 0, -0.05))), tip + under * 4.0] + along[1:]
         cpts += [Vector((mx + 0.03, my, 0.15)), Vector((mx + 0.03, my, -0.05)), Vector((mx + 0.05, my + 0.08, -0.25)),
                  Vector((mx + 0.08, -0.05, -0.32)), Vector((mx + 0.1, -0.02, -0.15)), Vector((mx + 0.1, 0.02, -0.12))]
         _tube(mb, _spline(cpts, 0.03), 0.0035, seg=6, mat="cable")
@@ -3302,18 +3606,26 @@ def extinguisher_cabinet(seed=0, detail="high", state=None):
 
 
 def _torn_panel(x0, x1, zt, frac_lo, frac_hi, rr, jag=0.04, from_top=True, nu=None, nv=10):
-    """Rejilla de un fragmento de lámina rasgada: columnas de x0 a x1 desde el borde fijo zt hasta una línea de rotura
-    dentada (fracciones de la altura total). Devuelve una lista de columnas (cada una lista de (x, z))."""
-    nu = nu or max(6, int((x1 - x0) / 0.03))
-    walk = rr.uniform(frac_lo, frac_hi)
+    """Rejilla de un fragmento de lámina rasgada: columnas de x0 a x1 desde el borde fijo zt hasta la línea de rotura
+    (longitudes en m). La línea es la de una lámina delgada arrancada: ruido 1D de 3 octavas (ondulación larga de ~30 cm,
+    mellas de ~8 cm y dentado fino de ~2 cm) más 1-3 lengüetas que cuelgan más, columnas cada 12 mm (sin dientes de sierra).
+    Devuelve una lista de columnas (cada una lista de (x, z))."""
+    nu = nu or max(6, int((x1 - x0) / 0.012))
+    base = rr.uniform(frac_lo, frac_hi)
+    ph = [rr.uniform(0.0, 100.0) for _ in range(3)]
+    tongues = [(rr.uniform(x0, x1), rr.uniform(0.025, 0.08), rr.uniform(-0.6, 1.6) * jag * 1.5) for _ in range(int(rr.integers(1, 4)))]
+    lo_, hi_ = frac_lo * 0.5, frac_hi * 1.25
     cols = []
     for i in range(nu + 1):
         x = x0 + (x1 - x0) * i / nu
-        walk = min(max(walk + rr.uniform(-jag, jag), frac_lo * 0.5), frac_hi * 1.2)
-        tear = walk + (rr.uniform(0.3, 1.0) * jag * 2.2 if rr.random() < 0.3 else rr.uniform(0.0, jag * 0.4))
-        edge = (i == 0 or i == nu)
-        tear = tear * (rr.uniform(0.6, 1.0) if edge else 1.0)
-        cols.append([(x, zt + (-1 if from_top else 1) * tear * j / nv) for j in range(nv + 1)])
+        t = base + jag * (1.1 * _mnoise.noise(Vector((x / 0.30, ph[0], 0.0))) + 0.45 * _mnoise.noise(Vector((x / 0.08, ph[1], 0.0)))
+                          + 0.16 * _mnoise.noise(Vector((x / 0.022, ph[2], 0.0))))
+        for (xc_, wd_, amp_) in tongues:
+            t += amp_ * math.exp(-((x - xc_) / wd_) ** 2)
+        t = min(max(t, lo_), hi_)
+        e_ = max(0.0, min(x - x0, x1 - x)) / 0.06           # junto a los cortes laterales la tira es más corta
+        t *= 0.7 + 0.3 * min(1.0, e_) ** 0.5
+        cols.append([(x, zt + (-1 if from_top else 1) * t * j / nv) for j in range(nv + 1)])
     return cols
 
 
@@ -3375,11 +3687,23 @@ def sign_torn(w=2.4, h=0.6, seed=0, detail="high", state=None):
         prof = [(0.0, fy1), (0.0, fy0 + 0.002), (0.0006, fy0 + 0.0006), (0.002, fy0), (fw, fy0), (fw, fy0 + 0.006),
                 (fw - t_, fy0 + 0.006), (fw - t_, fy0 + t_), (0.0024, fy0 + t_), (t_ + 0.0004, fy0 + 0.0024), (t_, fy0 + 0.003),
                 (t_, fy1)]
-        loop = _fillet([(x0 - 0.004, 0, -0.004), (x1 + 0.004, 0, -0.004), (x1 + 0.004, 0, h + 0.004), (x0 - 0.004, 0, h + 0.004),
-                        (x0 - 0.004, 0, -0.004), (x1 + 0.004, 0, -0.004)], 0.006, 4)[1:-1]
-        loop = _densify(loop, 0.05)
-        loop = [Vector((p_.x, 0.0, p_.z - sag * max(0.0, (p_.x - x0) / w) * max(0.0, 1.0 - p_.z / h) ** 2)) for p_ in loop]
+        # esquinas a inglete (45°) como el perfil retenedor real, con dos remaches pop por esquina en la ceja; un barrido
+        # alrededor de esquinas redondeadas de 6 mm con una ceja de 45 mm se auto-intersectaba (cuadros negros en las esquinas).
+        # Ref.: marcos de caja de letrero de canal de lámina o aluminio "mitered or otherwise joined" en las esquinas,
+        # https://patents.google.com/patent/US6368011 (antecedentes) y https://patents.justia.com/patent/4007552
+        def sagf(xx, zz):
+            return zz - sag * max(0.0, (xx - x0) / w) * max(0.0, 1.0 - zz / h) ** 2
+
+        crn = [(x0 - 0.004, 0, -0.004), (x1 + 0.004, 0, -0.004), (x1 + 0.004, 0, h + 0.004), (x0 - 0.004, 0, h + 0.004)]
+        loop = _densify(crn + [crn[0]], 0.05)[:-1]
+        loop = [Vector((p_.x, 0.0, sagf(p_.x, p_.z))) for p_ in loop]
         mb.sweep(prof, loop, mat="aluminium", closed_path=True, normal=(0, 1, 0))
+        for (cx_, cz_, sx_, sz_) in ((x0 - 0.004, -0.004, 1, 1), (x1 + 0.004, -0.004, -1, 1), (x1 + 0.004, h + 0.004, -1, -1),
+                                     (x0 - 0.004, h + 0.004, 1, -1)):
+            for (du, dv) in ((0.0225, 0.05), (0.05, 0.0225)):
+                rx_, rz_ = cx_ + sx_ * du, cz_ + sz_ * dv
+                _lathe(mb, [(0.0, -0.0004), (0.0041, -0.0004), (0.0041, 0.0003), (0.0036, 0.0011), (0.0023, 0.0018), (0.0, 0.002)], seg=24,
+                       mat="aluminium", m=_frame((rx_, fy0, sagf(rx_, rz_)), (0, -1, 0)))
         for (xx, zz) in ((x0 + 0.3, h + 0.004), (x1 - 0.3, h + 0.004), (x0 + 0.3, -0.004), (x1 - 0.3, -0.004)):  # pijas de la pestaña
             _screw(mb, (xx, fy0 + 0.02, zz + (0.0012 if zz > 0 else -0.0012)), (0, 0, 1 if zz > 0 else -1), r=0.004)
         # tubos fluorescentes
