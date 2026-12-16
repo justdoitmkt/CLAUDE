@@ -349,12 +349,13 @@ def _purlin_vs(vlen, step=0.85):
 # =====================================================================================================================
 # cabios
 # =====================================================================================================================
-def _rafter_fns(R, h_e, a0, a1, tails, r, deep=0.0):
+def _rafter_fns(R, h_e, a0, a1, tails, r, deep=0.0, sag_k=1.0):
     """Funciones (zb, zt, estaciones) de un cabio que corre desde a0 (interior) hasta a1 (punta de la cola).
-    h_e = semiancho de la planta en esa dirección (cara exterior del muro en a = h_e)."""
+    h_e = semiancho de la planta en esa dirección (cara exterior del muro en a = h_e). sag_k escala la flecha (los cabios que
+    enmarcan un hueco de chimenea van casi rectos: el brochal asienta al ras en ellos)."""
     tp, Dv = R.tp, R.Dv + deep
     seat0, seat1 = h_e - PLATE_W, h_e
-    sag = r.uniform(0.0, 0.014) * min(1.0, max(0.0, (seat0 - a0)) / 3.0)
+    sag = r.uniform(0.0, 0.014) * min(1.0, max(0.0, (seat0 - a0)) / 3.0) * sag_k
     droop = r.uniform(0.0, 0.012)
     span = max(seat0 - a0, 1e-3)
     tail0 = a1 - 0.13
@@ -409,13 +410,15 @@ def _dedupe(A, tol=1e-3):
 
 
 def _rafter(mb, R, axis, coord, sgn, a0, a1, r, tails, cut0=None, pieces=None, deep=0.0, w=RAFTER_W, mat="wood",
-            straight=False):
+            straight=False, sag_k=1.0, pcuts=None):
     """Cabio a plomo. axis 'y': corre en Y en x = coord, lado sgn; axis 'x': corre en X en y = coord (faldones de testero).
     pieces: [(a_lo, a_hi, jag_lo, jag_hi, M)] para cabios rotos/faltantes (M = matriz aplicada a la pieza o None).
     El arqueo lateral se anula en el apoyo y en la cola (frisos y solera a 1,5 mm); straight=True lo anula entero (cabios con
-    tirante y nudillo clavados al costado)."""
+    tirante y nudillo clavados al costado).
+    pcuts: {índice de pieza: (cut0, cut1)} cortes a escuadra propios de esa pieza (cabios cortados contra un brochal); las
+    estaciones a menos de 13 cm del corte se quitan para que la proyección del extremo no invierta la sección."""
     h_e = R.hd if axis == "y" else R.hw
-    zb, zt, st = _rafter_fns(R, h_e, a0, a1, tails, r, deep)
+    zb, zt, st = _rafter_fns(R, h_e, a0, a1, tails, r, deep, sag_k=sag_k)
     bow = _N1(r, wl=3.0)
     bamp = r.uniform(0.002, 0.007) * (0.0 if straight else 1.0)
     seat0 = h_e - PLATE_W
@@ -426,15 +429,20 @@ def _rafter(mb, R, axis, coord, sgn, a0, a1, r, tails, cut0=None, pieces=None, d
 
     if pieces is None:
         pieces = [(a0, a1, 0.0, 0.0, None)]
-    for (lo, hi, j0, j1, M) in pieces:
+    for ip, (lo, hi, j0, j1, M) in enumerate(pieces):
         A = _dedupe(sorted({lo, hi} | {a for a in st if lo + 1e-3 < a < hi - 1e-3}))
         if cut0 is not None and lo == a0:
             A = [A[0]] + [a for a in A[1:] if a >= a0 + 0.045]
+        pc0, pc1 = (pcuts or {}).get(ip, (None, None))
+        if pc0 is not None:
+            A = [A[0]] + [a for a in A[1:] if a >= lo + 0.13]
+        if pc1 is not None:
+            A = [a for a in A[:-1] if a <= hi - 0.13] + [A[-1]]
         if len(A) < 2 or hi - lo < 0.04:
             continue
         tmp = MB()
         _beam(tmp, [P(a) for a in A], Vector((0, 0, 1)), w, [zb(a) for a in A], [zt(a) for a in A], mat, c=0.005,
-              cut0=cut0 if lo == a0 else None, jag0=j0, jag1=j1, r=r)
+              cut0=pc0 if pc0 is not None else (cut0 if lo == a0 else None), cut1=pc1, jag0=j0, jag1=j1, r=r)
         _merge(mb, tmp, M)
 
 
@@ -475,7 +483,7 @@ def _hip_side_plane(R, sx, sy, jack_pt, off=0.026):
 # 1) ESTRUCTURA DE MADERA
 # =====================================================================================================================
 def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=True, damage=0.0, cover="tile", spot=None,
-               rake=None, ties=True, blocking=True, kingposts=True, debris=True):
+               rake=None, ties=True, blocking=True, kingposts=True, debris=True, openings=None):
     """Estructura de cubierta de madera (ver cabecera del módulo para medidas y cotas).
     cover: 'tile' (rastreles para teja curva a paso de hilada), 'sheet' (correas para lámina ondulada) o 'boards'
     (sin rastreles: los tablones de board_roof_stepped se clavan directo a los cabios).
@@ -484,7 +492,12 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
     blocking: frisos (tablas de 0,04 entre cabios sobre la solera, en la cara exterior de los muros de alero) que cierran el
     desván por el alero: desde abajo solo se ve el vuelo, nunca el intradós de las tejas interiores (lo aprovechan los niveles
     'mid'/'low' de barrel_tiles).
-    kingposts/debris=False: sin pendolones ni escombro en z = 0 (cabañas: no hay losa a la altura de la solera)."""
+    kingposts/debris=False: sin pendolones ni escombro en z = 0 (cabañas: no hay losa a la altura de la solera).
+    openings = [(cx, cy, hx, hy)] huecos en planta (chimenea + holgura de 5 cm a lo combustible, IRC R1003.18), solo 'gable':
+    los cabios que caen en el hueco se cortan a escuadra contra dos brochales dobles (2 x 0,05 al canto del cabio, montados a
+    escuadra con el faldón, cara superior al ras del plano de cabios) que van de cabio a cabio de los dos cabios de enmarque
+    (casi rectos: sag_k 0,15); clavos de los brochales a las testas de los cabios cortados y de los cabios de enmarque a las
+    testas de los brochales. Sin openings, el resultado no cambia (misma serie aleatoria)."""
     R = _Roof(kind, w, d, pitch_deg, overhang, rake)
     r = rng(seed)
     mb = MB()
@@ -558,6 +571,30 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
         return [(a0, ab, 0.0, 0.07, Mup), (ab + 0.012, a1, 0.05, 0.0, None)]
 
     seats = []                                # (eje, coord, lado, va a la cumbrera, intacto) para la clavazón
+    # ---- huecos de chimenea: cabios cortados, de enmarque y brochales ----
+    opn = []
+    rn_o = rng(seed * 17 + 3)                 # clavos del hueco: no alteran la serie de r
+    lean = R.Dv * tp                          # corrimiento horizontal del corte a escuadra entre la cara superior y la inferior
+    pw = RAFTER_W / R.cp                      # ancho en planta de la cara superior de una hoja del brochal
+    for (ocx, ocy, ohx, ohy) in (openings or []) if kind == "gable" else ():
+        sg_o = 1 if ocy > 0 else -1
+        A0, A1 = abs(ocy) - ohy, abs(ocy) + ohy
+        lim = ohx + RAFTER_W / 2 + 0.003
+        cut_x = [x for x in raf_x if abs(x - ocx) < lim]
+        lft = [x for x in raf_x if x <= ocx - lim]
+        rgt = [x for x in raf_x if x >= ocx + lim]
+        if not cut_x or not lft or not rgt:
+            continue
+        opn.append(dict(sg=sg_o, A0=A0, A1=A1, cut=cut_x, trim=(max(lft), min(rgt)), cx=ocx, hx=ohx,
+                        hdr=((A0 - 2 * pw, A0), (A1 + lean, A1 + lean + 2 * pw))))
+
+    def zt_nom(a):
+        return R.zt0 + (hd - a) * tp
+
+    def sq_cut(x, sgn, a):
+        """Plano de corte a escuadra con el faldón por el punto de la cara superior del cabio en a."""
+        return (Vector((x, sgn * a, zt_nom(a))), Vector((0.0, sgn * R.cp, -R.sp)))
+
     for x in raf_x:
         for sgn in (-1, 1):
             if kind == "hip" and abs(x) > xr - 0.03:
@@ -577,9 +614,46 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
                 if pcs is None and tails and r.uniform() < 0.08:
                     # cola podrida/partida
                     pcs = [(a_ridge, at - r.uniform(0.08, 0.25), 0.0, 0.04, None)]
-                dmg = pcs is not None and len(pcs) > 1
-                _rafter(mb, R, "y", x, sgn, a_ridge, at, r, tails, pieces=pcs, straight=x in tie_x)
+                sk_, pcut_, st_ = 1.0, None, x in tie_x
+                for o in opn:
+                    if o["sg"] != sgn:
+                        continue
+                    if x in o["cut"] and pcs is None:
+                        (h0a, h0b), (h1a, h1b) = o["hdr"]
+                        pcs = [(a_ridge, h0a, 0.0, 0.0, None), (h1b, at, 0.0, 0.0, None)]
+                        pcut_ = {0: (None, sq_cut(x, sgn, h0a)), 1: (sq_cut(x, sgn, h1b), None)}
+                        sk_, st_ = 0.15, True
+                    elif x in o["trim"]:
+                        sk_, st_ = 0.15, True
+                dmg = pcs is not None and len(pcs) > 1 and pcut_ is None
+                _rafter(mb, R, "y", x, sgn, a_ridge, at, r, tails, pieces=pcs, straight=st_, sag_k=sk_, pcuts=pcut_)
                 seats.append(("y", x, sgn, True, not dmg))
+
+    # brochales dobles del hueco: cada hoja a escuadra con el faldón, cara superior 0,6 mm bajo el plano de cabios
+    for o in opn:
+        sgn = o["sg"]
+        Nn = Vector((0.0, sgn * R.sp, R.cp))
+        Dd = Vector((0.0, sgn * R.cp, -R.sp))
+        xl, xr_ = o["trim"][0] + RAFTER_W / 2 + 0.0008, o["trim"][1] - RAFTER_W / 2 - 0.0008
+        for hi_, (ha, hb) in enumerate(o["hdr"]):
+            for ply in range(2):
+                ac = ha + pw * (ply + 0.5)
+                B = Vector((0.0, sgn * ac, zt_nom(ac) - 0.0006))
+                _beam(mb, [B + Vector((xl, 0, 0)), B + Vector((xr_, 0, 0))], Nn, RAFTER_W - 0.001, -RAFTER_D, 0.0, "wood", c=0.005)
+            # clavos: por la cara libre del brochal a la testa de cada cabio cortado (3) y por el cabio de enmarque a la testa
+            # de cada hoja (2 por hoja)
+            a_face = ha if hi_ == 1 else hb                   # cara del brochal hacia el hueco (la testa del cabio va del otro lado)
+            sgf = -1.0 if hi_ == 1 else 1.0
+            for x in o["cut"]:
+                for dd in (0.035, 0.075, 0.115):
+                    q = Vector((x + rn_o.uniform(-0.008, 0.008), sgn * a_face, zt_nom(a_face))) - Nn * dd
+                    _nail8(mb, q + Dd * (sgf * 0.0003), Dd * sgf)
+            for xt, sx_ in ((o["trim"][0], -1.0), (o["trim"][1], 1.0)):
+                for ply in range(2):
+                    ac = ha + pw * (ply + 0.5)
+                    for dd in (0.045, 0.105):
+                        q = Vector((xt + sx_ * (RAFTER_W / 2 + 0.0003), sgn * ac, zt_nom(ac))) - Nn * dd
+                        _nail8(mb, q, Vector((sx_, 0.0, 0.0)))
 
     # ---------------- limatesas y cabios de testero ----------------
     test_y = {}
@@ -775,9 +849,18 @@ def roof_frame(kind, w, d, pitch_deg, overhang=0.6, seed=0, spacing=0.6, tails=T
             xt = x + side * (RAFTER_W / 2 + 0.025 + 0.001)
             yy = hd - 0.004
             z0 = PLATE_H + 0.001
-            # tirante sobre las soleras, extremos cortados por el faldón
-            _beam(mb, [(xt, -yy - 0.2, 0), (xt, 0, 0), (xt, yy + 0.2, 0)], Z, 0.05, z0, z0 + 0.15, "wood", c=0.004,
-                  cut0=((0, -hd, R.zt0 - 0.015), Vector((0, -R.sp, R.cp))), cut1=((0, hd, R.zt0 - 0.015), Vector((0, R.sp, R.cp))))
+            # tirante sobre las soleras, extremos cortados por el faldón (si pasa por un hueco de chimenea se corta a plomo a
+            # 5 cm del ladrillo: queda en dos tramos, cada uno atornillado a su cabio)
+            c0_, c1_ = ((0, -hd, R.zt0 - 0.015), Vector((0, -R.sp, R.cp))), ((0, hd, R.zt0 - 0.015), Vector((0, R.sp, R.cp)))
+            gap_ = [o for o in opn if abs(xt - o["cx"]) < o["hx"] + 0.026]
+            if gap_:
+                o = gap_[0]
+                ya_, yb_ = sorted((o["sg"] * o["A0"], o["sg"] * o["A1"]))
+                _beam(mb, [(xt, -yy - 0.2, 0), (xt, ya_, 0)], Z, 0.05, z0, z0 + 0.15, "wood", c=0.004, cut0=c0_)
+                _beam(mb, [(xt, yb_, 0), (xt, yy + 0.2, 0)], Z, 0.05, z0, z0 + 0.15, "wood", c=0.004, cut1=c1_)
+            else:
+                _beam(mb, [(xt, -yy - 0.2, 0), (xt, 0, 0), (xt, yy + 0.2, 0)], Z, 0.05, z0, z0 + 0.15, "wood", c=0.004,
+                      cut0=c0_, cut1=c1_)
 
             def bolts(a_from, zlo, zhi, cut_dn, xt_, n_max=2, step=0.02, gap=0.08, x=x, side=side):
                 """Pernos pasantes tirante/nudillo–cabio donde ambos se traslapan (banda útil >= 5 cm)."""
@@ -2058,7 +2141,21 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
     R = _Roof("gable", w, d, pitch_deg, overhang, rake)
     r = rng(seed + 5150)
     rn2 = rng(seed + 5151)                      # clavos nuevos (tira rajada, cumbrera): no alteran la secuencia de r
+    rn3 = rng(seed + 5152)                      # tablones rebajados junto a los huecos (no alteran r)
+
+    class _Flat:
+        """rng de los tablones rebajados: ni alabeo ni levantamiento (asientan parejos bajo el tapajuntas)."""
+        def __init__(self, g):
+            self.g = g
+
+        def uniform(self, a=0.0, b=1.0):
+            return 0.0 if (a == 0.0 and b in (0.0015, 0.006)) else self.g.uniform(a, b)
+
+        def integers(self, *a):
+            return self.g.integers(*a)
+    rn3f = _Flat(rn3)
     mb = MB()
+    mb.courses = []                             # [(vertiente, k, vb, primera cara)]: los tapajuntas asientan hilada por hilada
     holes = list(holes or [])
 
     def in_hole(s_, u_, v_, m_):
@@ -2074,6 +2171,34 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
                 c_ = hx_ if s_ == "front" else -hx_
                 out.append((c_ - hw_, c_ + hw_))
         return out
+    def near_hole(s_, vb_, a_, b_):
+        """El tramo [a_, b_] de la hilada vb_ queda a menos de 30 cm (v) / 40 cm (u) de un hueco."""
+        for hx_, hy_, hw_, hh_ in holes:
+            ys = [R.to_plan(s_, 0.0, vb_ + dv_)[1] for dv_ in (-0.30, BOARD_W + 0.30)]
+            c_ = hx_ if s_ == "front" else -hx_
+            if min(ys) < hy_ + hh_ and max(ys) > hy_ - hh_ and a_ < c_ + hw_ + 0.4 and b_ > c_ - hw_ - 0.4:
+                return True
+        return False
+
+    def hole_fill(s_, vb_, nb_, nt_):
+        """Tablón rebajado a lo largo (al hilo) en el borde del hueco: la hilada cortada sigue entre los cortes, abajo
+        hasta el borde inferior del hueco y arriba desde el superior (el tablero llega a 6,5 cm del ladrillo, holgura a
+        combustibles de 2 in, IRC R1003.18), en vez de dejar el cabio al aire."""
+        fb = MB()
+        O_, U_, V_, N_ = R.frame(s_)
+        for hx_, hy_, hw_, hh_ in holes:
+            c_ = hx_ if s_ == "front" else -hx_
+            hv = sorted((y_ - O_.y) / V_.y for y_ in (hy_ - hh_, hy_ + hh_))
+            if not (vb_ - 0.015 < hv[1] and vb_ + BOARD_W + 0.015 > hv[0]):
+                continue
+            lo_w = min(hv[0], vb_ + BOARD_W) - vb_
+            if lo_w > 0.03:
+                _board(fb, R, s_, c_ - hw_ + 0.002, c_ + hw_ - 0.002, vb_, nb_, nt_, rn3f, width=lo_w)
+            hi_w = vb_ + BOARD_W - max(vb_, hv[1])
+            if hi_w > 0.03:
+                _board(fb, R, s_, c_ - hw_ + 0.002, c_ + hw_ - 0.002, vb_, nb_, nt_, rn3f, width=hi_w,
+                       voff=BOARD_W - hi_w)
+        _merge(mb, fb)
     ue = R.hw + R.ovr + 0.006
     courses = _board_courses(R.vlen)
     nraf = max(2, int(round((R.w - RAFTER_W) / 0.6)) + 1)
@@ -2101,6 +2226,7 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
         prev = None
         params = []
         for k, vb in enumerate(courses):
+            mb.courses.append((s, k, vb, len(mb.bm.faces)))         # caras de la hilada k desde aquí (tapajuntas)
             if k == 0:
                 nb = nt = BOARD_N + BOARD_T + 0.003          # la 1.ª hilada apoya plana sobre la de arranque
             else:
@@ -2127,6 +2253,8 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
             for a, b in zip(cuts[:-1], cuts[1:]):
                 a2, b2 = a + (0.002 if a > ua else 0.0), b - (0.002 if b < ub else 0.0)
                 roll = r.uniform()
+                if holes and near_hole(s, vb, a, b):
+                    roll = 1.0                       # junto al tapajuntas el techador no deja tablones sueltos ni faltantes
                 # hueco de chimenea: el tablón se corta a escuadra en el borde del hueco (testa sana, sin astillas)
                 parts = [(a2, b2, rj0 if a == ua else 0.0, rj1 if b == ub else 0.0)]
                 for (h0, h1) in hs:
@@ -2183,6 +2311,8 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
                         strips = strips[:1]
                 else:
                     dvb, ywb = r.uniform(-0.012, 0.008), r.uniform(-0.002, 0.002)
+                    if holes and near_hole(s, vb, a, b):
+                        dvb = ywb = 0.0                  # junto al tapajuntas: hilada a su línea (holgura de 3 mm pareja)
                     for (pa, pb, j0, j1) in parts:
                         _board(sb, R, s, pa, pb, vb, nb, nt, r, dv=dvb, yaw=ywb, jag0=j0, jag1=j1)
                     strips = [(0.045 + dvb, None)]
@@ -2217,6 +2347,8 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
                 if b == ub:
                     end_tree[1] = tree
                 _merge(mb, sb)
+            if hs:
+                hole_fill(s, vb, nb, nt)
             # canecillo bajo las testas largas del remate
             if k % 2 == 0 and 0 < k < len(courses) - 1:
                 for sx in (-1, 1):
@@ -2248,6 +2380,7 @@ def board_roof_stepped(w, d, pitch_deg, overhang, seed=0, rake=None, missing=0.0
                         if hit[0] is not None:
                             Dd = (V * BOARD_W + N * (nt - nb)).normalized()
                             _nail8(mb, hit[0], U.cross(Dd).normalized(), r=0.0048, h=0.0022, seg=10)
+        mb.courses.append((s, None, None, len(mb.bm.faces)))       # fin de las hiladas de esta vertiente
         # fascia escalonada (segunda tabla por delante de la fascia de roof_frame)
         ze = R.zt0 - R.ov * R.tp
         sg = -1 if s == "front" else 1

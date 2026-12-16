@@ -101,12 +101,17 @@ def _cap_loft(mb, rings, mat, caps=True):
 
 def lumber(mb, p0, p1, w, h, mat="wood_grey", up=(0, 0, 1), r=None, rc=0.004, n=4, step=0.5, center=True, grain=1.0,
            check=0.0, bow=0.0, sag=0.0, twist=0.0, cup=0.0, jag0=0.0, jag1=0.0, splinters=True, cut0=None, cut1=None,
-           y_off=0.0):
+           y_off=0.0, fenda=0):
     """Pieza de madera aserrada de p0 a p1: sección w (eje lateral S = up x T) por h (eje `up`), centrada en el eje (center) o con
     la cara inferior en el eje + y_off. Cantos de radio rc; grain 0..1 = vetas abiertas (0,5–1,6 mm) en las caras anchas que
     aparecen y se desvanecen; check 0..1 = fenda (grieta de secado) en una cara ancha, hasta ~25 % del grueso; bow/sag = flecha
     lateral / vertical (m) en el centro; twist = alabeo (rad) de punta a punta; cup = abarquillado (m) de la cara superior;
-    jag0/jag1 = punta rota (m) con astillas; cut0/cut1 = (punto, normal) corte a inglete o a bisel del extremo."""
+    jag0/jag1 = punta rota (m) con astillas; cut0/cut1 = (punto, normal) corte a inglete o a bisel del extremo.
+    fenda = n (0 por defecto: sin cambio): en lugar de la fenda simple, n fendas de secado reales en caras anchas distintas,
+    que nacen en una testa (ancho 3-6 mm y hondo 18-30 % del grueso ahí) y se cierran a lo largo de 35-80 % de la pieza con
+    ancho, hondo y trazo (sigue la fibra, serpentea) variables; anillos cada 2 cm. Usa su propio rng: no mueve la serie de r.
+    Ref.: fendas de secado en madera aserrada gruesa, hasta ~1/4 del grueso y más abiertas en las testas (STRUCTURE mag.,
+    «Checking in timber»)."""
     if r is None:
         r = rng(int(abs(p0[0] * 7919 + p0[1] * 104729 + p0[2] * 1299709 + p1[0] * 31 + p1[2] * 17) * 1000) % 2147483647)
     P0, T, S, U, L = _frame(p0, p1, up)
@@ -130,9 +135,25 @@ def lumber(mb, p0, p1, w, h, mat="wood_grey", up=(0, 0, 1), r=None, rc=0.004, n=
         f = wide[int(r.integers(0, len(wide)))]
         s0 = r.uniform(0.0, 0.45) * L
         dep = min(w, h) * r.uniform(0.12, 0.25) * check
-        gro.append((f, r.uniform(0.3, 0.7), r.uniform(0.0012, 0.0028) * (0.6 + check), dep, s0, min(L * 1.05, s0 + r.uniform(0.35, 0.8) * L)))
-    need = bool(gro or bow or sag or twist)
+        ck = (f, r.uniform(0.3, 0.7), r.uniform(0.0012, 0.0028) * (0.6 + check), dep, s0, min(L * 1.05, s0 + r.uniform(0.35, 0.8) * L))
+        if not fenda:
+            gro.append(ck)
+    fends = []
+    if fenda and L > 0.3:
+        rf_ = rng(int(abs(P0.x * 7919 + P0.y * 104729 + P0.z * 1299709 + L * 31337) * 1000) % 2147483647)
+        faces = list(wide)
+        for _k in range(min(fenda, len(faces))):
+            f = faces.pop(int(rf_.integers(0, len(faces))))
+            flen = (w if f in (1, 3) else h) - 2 * rc
+            fends.append((f, int(rf_.integers(0, 2)), rf_.uniform(0.35, 0.8) * L, min(w, h) * rf_.uniform(0.18, 0.3),
+                          min(rf_.uniform(0.003, 0.006), 0.08 * flen), rf_.uniform(0.35, 0.65), rf_.uniform(0, 2 * PI),
+                          rf_.uniform(0, 2 * PI)))
+        ff = {fe[0] for fe in fends}
+        gro = [g for g in gro if g[0] not in ff]              # sin vetas en las caras con fenda (el trazo serpentea)
+    need = bool(gro or bow or sag or twist or fends)
     ns = max(2 if not need else 4, int(math.ceil(L / step)) + 1)
+    if fends:
+        ns = max(ns, int(math.ceil(L / 0.02)) + 1)
     rings = []
     for i in range(ns):
         f = i / (ns - 1)
@@ -141,6 +162,13 @@ def lumber(mb, p0, p1, w, h, mat="wood_grey", up=(0, 0, 1), r=None, rc=0.004, n=
         for (fc, t, hw, d, s0, s1) in gro:
             u = (s - s0) / max(s1 - s0, 1e-6)
             g_here.append((fc, t, hw, d * (math.sin(PI * min(max(u, 0.0), 1.0)) ** 0.6 if 0.0 < u < 1.0 else 0.0)))
+        for (fc, end, Lc, d0, hw0, t0, ph, ph2) in fends:
+            e = (L - s) / Lc if end == 1 else s / Lc
+            op = max(0.0, 1.0 - e)                            # se abre hacia la testa (fuera del tramo: muesca nula)
+            dep = d0 * op ** 0.5 * (0.72 + 0.28 * math.sin(s * 23.0 + ph))
+            hw = hw0 * op ** 0.8 * (0.65 + 0.35 * math.sin(s * 31.0 + ph2)) + 0.0004
+            t = t0 + 0.05 * math.sin(s * 4.1 + ph) + 0.02 * math.sin(s * 13.0 + ph2)
+            g_here.append((fc, t, hw, dep))
         prof = _wsec(w, h, rc, n, g_here, yb)
         sn = math.sin(PI * f)
         tw = twist * (f - 0.5)
@@ -707,13 +735,15 @@ def _patch(mb, pts, t, mat, m, r):
 
 
 def brick_wall(length, height, seed=0, openings=(), missing=0.02, thickness=0.14, plaster=0.12, lintel_courses=3,
-               fallen=True, detail="high", keep_ends=0.0):
+               fallen=True, detail="high", keep_ends=0.0, stones=()):
     """Muro de ladrillo individual a soga sobre núcleo de mortero (ver cabecera). openings como wall_with_openings.
     detail = 'aaa' | 'high' | 'mid' | 'low' (BRICK_LOD); la disposición (aparejo, faltantes, descascarados, caídos, revoque) es la
     misma en los tres niveles. Ladrillo de 20 / 10 / 6 tris (bisel / caja sin trasera / cara + tabla + sardinel; los de
     jamba, que se ven en el derrame, son caja sin trasera en mid y low). Medido con test_G3 (--budget) en un muro de
     6,5 x 2,8 con 2 ventanas y 1 puerta (13,6 m² de ladrillo, 57 ladrillos/m²), núcleo, dinteles, caídos y revoque incluidos:
-      high ~18,8 k tris (~1380 tris/m²) · mid ~10,6 k (~780/m²) · low ~7,3 k (~535/m²)."""
+      high ~18,8 k tris (~1380 tris/m²) · mid ~10,6 k (~780/m²) · low ~7,3 k (~535/m²).
+    stones: [(u0, u1, v0, v1)] piezas de piedra que pone quien llama (sillares de esquina): sin ladrillo (llaga de 1 cm alrededor)
+    y con el núcleo de mortero hueco en su sitio. Vacío por defecto (sin cambio para los demás)."""
     if detail not in BRICK_LOD:
         raise ValueError("detail debe ser 'aaa', 'high', 'mid' o 'low'")
     lod = BRICK_LOD[detail]
@@ -731,6 +761,9 @@ def brick_wall(length, height, seed=0, openings=(), missing=0.02, thickness=0.14
             obst.append((u0 - 0.12 - JOINT, u1 + 0.12 + JOINT, v1, min(v1 + lh + JOINT / 2, H + 0.1), "stone"))
         if v0 > 0.05:
             obst.append((u0 - 0.06 - JOINT, u1 + 0.06 + JOINT, v0 - 0.075 - JOINT / 2, v0, "stone"))
+    for (u0, u1, v0, v1) in stones:
+        obst.append((u0 - JOINT, u1 + JOINT, v0, v1, "stone"))
+        holes.append((u0 - 0.0005, u1 + 0.0005, v0 - 0.0005, v1 + 0.0005))
     noise = _N1(r, wl=1.7)
     nz2 = _N1(r, wl=0.9)
     wav = _N1(r, wl=2.6)
