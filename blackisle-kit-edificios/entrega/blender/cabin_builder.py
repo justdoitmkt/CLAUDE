@@ -112,8 +112,10 @@ def dress_ops(det, M, ops, t, r):
         if kind == "win":
             k = "shutter" if r.random() < 0.6 else ("boarded" if r.random() < 0.3 else "casement")
             cur = r.random() < 0.35 and v0 < 1.5                          # ventana alta (sobre escalera): sin cortina
-            # sin alféizar de concreto: la repisa de madera la pone el revestimiento (antes había dos repisas encimadas)
-            det.join(op.window(k, w, h, t, seed=s, broken=float(r.uniform(0.5, 1.0)), curtain=cur, sill=False), Mi)
+            # sin alféizar de concreto: la repisa de madera la pone el revestimiento (antes había dos repisas encimadas);
+            # las esquirlas sueltas van sobre el travesaño inferior del marco (el fondo del vano no es plano: flotaban)
+            det.join(op.window(k, w, h, t, seed=s, broken=float(r.uniform(0.5, 1.0)), curtain=cur, sill=False,
+                               glass_rest="frame"), Mi)
         elif kind == "door":
             det.join(op.door("plank", w, h, t, seed=s, open_angle=max(60.0, float(r.uniform(10, 70)))), Mi)
         else:

@@ -1132,6 +1132,7 @@ def _win_wood_frame(mb, w, h, r, transom=True):
         _glass(fr, g + 0.055, vt + 0.03, w - g - 0.055, h - g - 0.055, 0.1, r, 0.6, embed=0.02)
         top = vt - 0.03
     Rk = _rack(fr, w, h, r, deg=0.3, sag=0.004)
+    _WALL["rk"] = Rk   # window(glass_rest='frame') apoya las esquirlas en el travesaño inferior con este mismo descuadre
     _merge(mb, fr)
     if not _WALL["wood"]:   # en muro de madera el marco va calzado contra el forro, sin mortero
         _packing(mb, w, h, g, 0.06, 0.1)
@@ -1362,14 +1363,20 @@ def _win_boarded(mb, w, h, depth, r, broken):
                 _nail(mb, x + r.uniform(-0.008, 0.008), yf, dz * bw + r.uniform(-0.006, 0.006), r, m=M)
 
 
-def window(kind, w, h, depth=0.20, seed=0, broken=0.7, curtain=True, sill=True, wall=None):
+def window(kind, w, h, depth=0.20, seed=0, broken=0.7, curtain=True, sill=True, wall=None, glass_rest=None):
     """Ventana completa para un vano w x h (local: u = 0..w en X, v = 0..h en Z, muro y = 0..depth).
     kind: 'sliding' (aluminio corredizo), 'casement' (madera abatible), 'shutter' (abatible + postigos), 'boarded' (tapiada).
     broken 0..1: vidrio perdido. curtain: cortina rasgada del lado interior. sill: alféizar de concreto con gotero.
     wall: 'masonry' (block/ladrillo: marco con holgura de 8 mm rellena de mortero, alféizar de concreto, pernios recibidos
     con mortero) o 'wood' (muro de tablas con tapajuntas del constructor: marco calzado a 1,5 mm del forro, SIN mortero ni
     alféizar de concreto —la repisa es del constructor— y postigos/tablas 25 mm por delante de los tapajuntas).
-    None = automático por espesor: < 0,135 m es muro de madera (cabañas 0,125/0,13, buhardilla 0,08), si no mampostería."""
+    None = automático por espesor: < 0,135 m es muro de madera (cabañas 0,125/0,13, buhardilla 0,08), si no mampostería.
+    glass_rest: dónde quedan las esquirlas sueltas. None (por omisión, como siempre): sobre el alféizar de concreto si
+    sill=True; si no, en el fondo del vano (v = 0, y 0,004–0,034), que debe ser una repisa plana a v = 0 (derrame de
+    wall_with_openings). 'frame': sobre el tope interior del travesaño inferior del marco de madera, con el mismo descuadre
+    del marco, para vanos cuyo fondo NO es plano a v = 0 (cabañas: cantos de tabla a -1 mm con rendijas de 2 cm y bastidor a
+    -3 mm; ladrillo con su núcleo de mortero a -6,5 mm, donde las esquirlas flotaban 1–7 mm). Solo marcos de madera
+    (casement/shutter); con 'sliding' se usa el comportamiento por omisión."""
     global _WALL
     if kind not in ("sliding", "casement", "shutter", "boarded"):
         raise ValueError(f"window kind desconocido: {kind}")
@@ -1378,14 +1385,22 @@ def window(kind, w, h, depth=0.20, seed=0, broken=0.7, curtain=True, sill=True, 
     mb = MB()
     sill = sill and not wood
     zs = _sill(mb, w, r) if sill else 0.0
-    _WALL = {"g": 0.0015 if wood else _G, "wood": wood, "fo": 0.025 if wood else 0.0}
+    gw = 0.0015 if wood else _G
+    _WALL = {"g": gw, "wood": wood, "fo": 0.025 if wood else 0.0}
     try:
         {"sliding": _win_sliding, "casement": _win_casement, "shutter": _win_shutter, "boarded": _win_boarded}[kind](
             mb, w, h, depth, r, broken)
+        rk = _WALL.get("rk")   # descuadre del marco de madera (no existe en la corrediza de aluminio)
     finally:
         _WALL = {"g": _G, "wood": False, "fo": 0.0}
     if broken > 0.2 and kind != "boarded":
-        if sill:   # sobre la parte plana del alféizar (dentro del vano, delante del marco)
+        if glass_rest == "frame" and rk is not None:
+            # tope interior del travesaño inferior (_WD_FRAME: cara x = 0,055 de y 0,0755 a 0,128; plana entre los empalmes
+            # de 3 y 4 mm -> y 0,0785–0,124) a v = holgura + 0,055. Queda por dentro de la hoja cerrada (y <= 0,072) y a
+            # 15 mm de los topes de las jambas; _loose_glass deja la cara inferior de cada esquirla 0,1–0,7 mm sobre el tope.
+            # El travesaño inferior solo gira con el descuadre (la flecha del cabezal no llega abajo): Rk lo sigue exacto.
+            _loose_glass(mb, gw + 0.07, w - gw - 0.07, 0.082, 0.121, gw + 0.055, int(2 + 5 * broken), r, m=rk)
+        elif sill:   # sobre la parte plana del alféizar (dentro del vano, delante del marco)
             _loose_glass(mb, 0.06, w - 0.06, 0.003, 0.037, zs, int(2 + 6 * broken), r)
         else:
             _loose_glass(mb, 0.05, w - 0.05, 0.004, 0.034, 0.0, int(2 + 5 * broken), r)
