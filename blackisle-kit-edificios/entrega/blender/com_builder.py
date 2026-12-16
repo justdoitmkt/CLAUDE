@@ -155,6 +155,18 @@ def rect_sweep(mb, pts, w, h, rr, mat, hint_fn, caps=True, n=3):
         mb.face(rings[-1], mat)
 
 
+def _cut_faces(mb, lo, hi):
+    """Borra de un MB las caras con centro dentro de la caja lo..hi (coordenadas locales) y los vértices que quedan sueltos."""
+    import bmesh
+    bm = mb.bm
+    dead = [f for f in bm.faces if all(lo[i] <= f.calc_center_median()[i] <= hi[i] for i in range(3))]
+    if dead:
+        bmesh.ops.delete(bm, geom=dead, context="FACES_ONLY")
+        loose = [v for v in bm.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
+
 def _wall_normal(p):
     """Normal hacia afuera del muro de la caseta más cercano a p (para tender canaletas y cables por fuera)."""
     d = {(0, -1, 0): abs(p[1] - SH_Y0), (0, 1, 0): abs(p[1] - SH_Y1), (-1, 0, 0): abs(p[0] - SH_X0), (1, 0, 0): abs(p[0] - SH_X1)}
@@ -349,30 +361,38 @@ def wall_services(det, r):
     for k, x in enumerate((-3.85, -2.20)):
         ac_ = cl.remap(sv.ac_unit("split_outdoor", seed=int(r.integers(1e6)), detail="high", state="service"),
                        {"metal_rust": "enamel", "metal_paint": "sign_white"})
+        # La condensadora (kit/services, ronda 4) trae su juego de líneas: de las válvulas de servicio del costado derecho bajan a
+        # x local 0,505 / 0,539 (aislamiento Ø 21 / 25) y al cable de control en 0,561, suben pegadas al muro (y -0,042) y entran
+        # por su propio pasamuro. Aquí las líneas suben DENTRO de la canaleta, así que se recortan dentro de su sección (de la
+        # boca inferior de la canaleta hacia arriba, con su pasamuro) y la canaleta arranca justo sobre la tapa de válvulas.
+        z_db = 0.36                                      # boca inferior de la canaleta (z local de la condensadora)
+        _cut_faces(ac_, (0.47, -0.061, z_db + 0.001), (0.61, 0.06, 2.0))
         det.join(ac_, _T(x, y0, 0.78))
         _proxy_box((x - 0.42, y0 - 0.38, 0.55), (x + 0.42, y0, 1.36))
-        # tubería forrada (canaleta de PVC 80 x 60 con codos): sube junto a la condensadora y, bajo el vuelo de la losa, rodea la
-        # esquina hasta el muro donde está la unidad interior (muro poniente y = 3,95 / oriente y = 3,25, a z 2,55 del piso interior)
+        # tubería forrada (canaleta de PVC 80 x 60 con codos): sube desde la salida de las líneas junto a la condensadora y, bajo
+        # el vuelo de la losa, rodea la esquina hasta el muro donde está la unidad interior (muro poniente y = 3,95 / oriente
+        # y = 3,25, a z 2,55 del piso interior)
         zc = Z_CEIL - 0.13
-        xs_ = x + 0.30
+        xs_ = x + 0.528                                  # canaleta x local 0,488..0,568: cubre las dos líneas y el cable
         if k == 0:
             xe, ye = SH_X0, IN_CY - 0.05
             tail = [(SH_X0 + 0.15, y0, zc), (SH_X0, y0, zc), (SH_X0, y0 + 0.15, zc), (xe, ye, zc)]
         else:
             xe, ye = SH_X1, IN_CY - 0.75
             tail = [(SH_X1 - 0.15, y0, zc), (SH_X1, y0, zc), (SH_X1, y0 + 0.15, zc), (xe, ye, zc)]
-        P = cl.fillet([(xs_, y0, 1.20), (xs_, y0, zc - 0.10), (xs_, y0, zc), (xs_ + (-0.1 if k == 0 else 0.1), y0, zc)] + tail, 0.07, 6)
+        P = cl.fillet([(xs_, y0, 0.78 + z_db), (xs_, y0, zc - 0.10), (xs_, y0, zc), (xs_ + (-0.1 if k == 0 else 0.1), y0, zc)] + tail,
+                      0.07, 6)
         rect_sweep(det, P, 0.080, 0.060, 0.008, "plastic", _wall_normal)
-        # salida de la condensadora a la canaleta (tubo forrado de espuma negra)
-        det.tube(cl.fillet([(x + 0.30, y0 - 0.20, 1.02), (x + 0.30, y0 - 0.20, 1.12), (xs_, y0 - 0.04, 1.20)], 0.04, 6), 0.012,
-                 seg=14, mat="rubber")
         # tapa del pasamuro donde la canaleta entra al muro
         n_ = Vector(_wall_normal((xe, ye, zc)))
         c_ = Vector((xe, ye, zc))
         det.cyl(tuple(c_ + n_ * 0.001), tuple(c_ + n_ * 0.07), 0.062, seg=32, mat="plastic")
-        # desagüe del condensado
-        det.tube(cl.fillet([(x - 0.25, y0 - 0.18, 0.80), (x - 0.25, y0 - 0.18, 0.60), (x - 0.25, y0 - 0.26, Z_PAD + 0.12),
-                            (x - 0.25, y0 - 0.34, Z_PAD + 0.12)], 0.04, 6), 0.008, seg=16, mat="plastic")
+        # desagüe del condensado: continúa la manguera de la condensadora (sale del codo en x local -0,355 y termina en
+        # (-0,395, -0,105, -0,25) bajando hacia el muro), misma manguera Ø 19, baja junto al muro y descarga sobre el firme
+        he = Vector((x - 0.395, y0 - 0.105, 0.78 - 0.25))
+        ht = Vector((0.01, 0.05, -0.15)).normalized()
+        det.tube(cl.fillet([tuple(he - ht * 0.004), tuple(he + ht * 0.05), (x - 0.389, y0 - 0.085, Z_PAD + 0.11),
+                            (x - 0.389, y0 - 0.24, Z_PAD + 0.035)], 0.05, 8), 0.0095, seg=16, mat="plastic")
     # arbotante LED sobre la puerta: carcasa de aluminio fundido de corte total (trapecio con aletas arriba, difusor plano abajo)
     wz = Z_FLOOR + DOOR_H + 0.32
     wp = cl.MB()
@@ -407,9 +427,27 @@ def wall_services(det, r):
     _text(cab, "GENERATOR CONNECTION", 0.018, 0.0006, "cable", _T(-0.06, -0.2362, 0.575) @ _Rx(90))
     _text(cab, "DANGER 240V", 0.016, 0.0006, "sign_red", _T(-0.06, -0.2362, 0.52) @ _Rx(90))
     det.join(cab, _T(gx, gy, 1.00) @ _Rz(-90))
-    for dx in (-0.12, 0.12):                       # conduit del fondo de la caja al firme (plano del muro: x local = gy - y)
-        det.join(cl.remap(sv.conduit([(dx, 0.0, 1.00), (dx, 0.0, Z_PAD - 0.03)], seed=int(r.integers(1e6)), detail="high", state="service"),
-                          {"metal_rust": "galvanized", "metal_paint": "galvanized"}), _T(gx, gy, 0.0) @ _Rz(-90))
+    # conduit EMT 3/4" del fondo de la caja al firme, en COORDENADAS DEL MURO (sv.conduit: x local a lo largo del muro, z altura,
+    # el tubo sale hacia -y local; con _T(gx, gy) @ _Rz(-90): x local = gy - y del mundo, -y local = -x del mundo, fuera del muro
+    # poniente). Separado 13,5 mm del muro con respaldo de abrazadera (NEC 300.6(D): ≥ 6 mm de aire en lugar mojado) para librar
+    # el cordón de sellador del pie del muro (12 mm). Registro superior 2 cm bajo la caja (niple corto con contratuerca) y
+    # registro inferior a 0,36 m (sobre el cordón y el firme), del que baja un tramo recto con cople que entra al firme.
+    sv_so, sv_r = 0.0135, 0.0117
+    yc_ = -(sv_r + sv_so)
+    for dx in (-0.12, 0.12):
+        Mw = _T(gx, gy, 0.0) @ _Rz(-90)
+        det.join(cl.remap(sv.conduit([(dx, 0.0, 0.935), (dx, 0.0, 0.36)], seed=int(r.integers(1e6)), standoff=sv_so, box_corners=[],
+                                     detail="high", state="service"),
+                          {"metal_rust": "galvanized", "metal_paint": "galvanized"}), Mw)
+        nip = cl.MB()
+        nip.cyl((dx, yc_, 0.975), (dx, yc_, 1.006), sv_r, seg=32, mat="galvanized")                       # niple a la caja
+        ce.lathe(nip, [(sv_r + 0.0004, 0.0), (sv_r + 0.0075, 0.0), (sv_r + 0.0075, 0.0035), (sv_r + 0.0004, 0.0035)], seg=6,
+                 mat="galvanized", M=_T(dx, yc_, 0.9965))                                                    # contratuerca
+        nip.cyl((dx, yc_, 0.135), (dx, yc_, 0.316), sv_r, seg=32, mat="galvanized")                        # baja al firme
+        ce.lathe(nip, [(sv_r + 0.0006, 0.0), (sv_r + 0.0034, 0.0), (sv_r + 0.0034, 0.044), (sv_r + 0.0006, 0.044)], seg=32,
+                 mat="galvanized", M=_T(dx, yc_, 0.20))                                                      # cople
+        # (sin resane alrededor del tubo: a 13,5 mm del muro cualquier anillo de mortero cruzaría el cordón de sellador del pie)
+        det.join(nip, Mw)
     # barra de tierras exterior bajo el puerto (cobre con aisladores) y sus bajantes al anillo de tierras
     py, pz = PORT
     gb = cl.MB()

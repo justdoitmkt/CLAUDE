@@ -3011,29 +3011,55 @@ def _offset_route(route, o):
     return [(p.x, p.y) for p in out]
 
 
-def _ladder_tray(mb, p0, p1, z, w=0.45, rung_phase=0.0, mat="galvanized"):
+def _ladder_tray(mb, p0, p1, z, w=0.45, rung_phase=0.0, mat="galvanized", rails=None, rungs=None):
     """Charola tipo escalera (450 mm interior) de p0 a p1 en planta a la altura z (cama de peldaños): largueros de canal de
-    75 mm y peldaños de 25 × 12 cada 30 cm."""
+    75 mm y peldaños de 25 × 12 cada 30 cm.
+    rails: {lado: [(u0, u1), ...]} tramos de cada larguero a lo largo de la charola (lado +1 = izquierda del avance, -1 =
+    derecha); por omisión completos. Sirve para abrir el larguero donde llega otra charola (escuadras y tes: los cables pasan
+    sobre los peldaños, no a través del larguero). rungs: (u0, u1) tramo con peldaños (fuera del cuadro de la esquina, donde
+    quedan los peldaños de la otra charola)."""
     from kit.clinic_equipo import rtube_lo
     p0, p1 = Vector((p0[0], p0[1], z)), Vector((p1[0], p1[1], z))
     t = (p1 - p0).normalized()
     nrm = Vector((-t.y, t.x, 0))
     L = (p1 - p0).length
     for s in (-1, 1):
-        a = p0 + nrm * s * (w / 2 + 0.01)
-        b = p1 + nrm * s * (w / 2 + 0.01)
-        chan(mb, tuple(a + Vector((0, 0, 0.025))), tuple(b + Vector((0, 0, 0.025))), 0.02, 0.075, 0.002, mat=mat, up=(0, 0, 1),
-             open_dir=s if (t.x > 0.5 or t.y < -0.5) else -s)
+        for (u0, u1) in (rails or {}).get(s, [(0.0, L)]):
+            if u1 - u0 < 0.01:
+                continue
+            a = p0 + t * u0 + nrm * s * (w / 2 + 0.01)
+            b = p0 + t * u1 + nrm * s * (w / 2 + 0.01)
+            chan(mb, tuple(a + Vector((0, 0, 0.025))), tuple(b + Vector((0, 0, 0.025))), 0.02, 0.075, 0.002, mat=mat, up=(0, 0, 1),
+                 open_dir=s if (t.x > 0.5 or t.y < -0.5) else -s)
+    r0, r1 = rungs if rungs is not None else (0.05, L - 0.05)
     k = 0
     while True:
         sv = rung_phase + 0.3 * k
-        if sv > L - 0.05:
+        if sv > min(L - 0.05, r1):
             break
-        if sv > 0.05:
+        if sv > max(0.05, r0):
             c = p0 + t * sv
             rtube_lo(mb, tuple(c - nrm * (w / 2) - Vector((0, 0, 0.006))), tuple(c + nrm * (w / 2) - Vector((0, 0, 0.006))), 0.025, 0.012, mat,
                      up=(0, 0, 1), r=0.002)
         k += 1
+
+
+def _tray_splice(mb, C, a, b, z_bot, L=0.12, e=0.024, t=0.005, Lb=None):
+    """Placa de empalme en escuadra (6 mm, galvanizada, canto redondeado) bajo los patines inferiores de dos largueros que se
+    encuentran en la esquina C (planta): un brazo a lo largo de cada larguero (direcciones a y b, hacia el cuerpo de cada uno),
+    con 2 tornillos de cabeza de coche por brazo (tuerca abajo). Lb: largo del brazo b si no es L (junto a un trapecio)."""
+    from kit.tower import _bplate
+    C = Vector((C[0], C[1]))
+    a, b = Vector((a[0], a[1])).normalized(), Vector((b[0], b[1])).normalized()
+    Lb = L if Lb is None else Lb
+    pts = [C - a * e - b * e, C + a * L - b * e, C + a * L + b * e, C + a * e + b * e, C + a * e + b * Lb, C - a * e + b * Lb]
+    _bplate(mb, [(p.x, p.y) for p in pts], t, "galvanized", m=_T(0, 0, z_bot - t), b=0.0012, rc=0.004)
+    for (d, Ld) in ((a, L), (b, Lb)):
+        for u in ((0.055, 0.095) if Ld >= 0.11 else ((Ld * 0.62,) if Ld >= 0.045 else ())):
+            p = C + d * u
+            hexnut(mb, _T(p.x, p.y, z_bot - t) @ _Rx(180), s=0.011, h=0.0065, mat="galvanized")
+            lathe(mb, [(0.0035, z_bot - t - 0.0065), (0.0035, z_bot - t - 0.011), (0.0026, z_bot - t - 0.012)], seg=24,
+                  mat="galvanized", caps=True, M=_T(p.x, p.y, 0))
 
 
 def _trapeze(mb, c, along, z_under, H, w=0.45):
@@ -3186,7 +3212,9 @@ def shelter_interior(L=5.6, W=3.1, H=2.7, seed=0, port=None):
     - Charolas tipo escalera de 300 mm a z 2,16 (cama) sobre cada fila y una transversal junto al muro +X, colgadas de trapecios con
       varilla roscada; cables negros (RF/híbridos del puerto, fuerza CD) y amarillos (fibra) tendidos en la charola, que bajan a
       cada rack por su pasacables de cepillo.
-    - Puerto de entrada de 8 botas en el muro +X (centro y = 0,6, z = 2,3) con los cables del ice bridge.
+    - Puerto de entrada de 21 botas de 3 pulgadas (7 × 3, las mismas posiciones y el mismo cable por bota que la placa exterior;
+      tapón ciego en la libre) en el muro +X (centro y = 0,6, z = 2,3); los cables caen a la charola corta del puerto y por
+      la te pasan a la transversal y a la fila N sin cruzarse (un carril por columna, una capa por fila).
     - 2 minisplits (muros -X y +X, z 2,25), panel de alarmas y extintor junto a la puerta (muro -X), barra de tierra de cobre
       bajo el puerto con conductores verdes, escritorio abatible con laptop (muro -X), 3 luminarias LED 1200 × 300 en el
       plafón sobre el pasillo (centros en (x, y, H) = (-1,6, -0,1), (0,0, -0,1), (1,6, -0,1))."""
@@ -3236,10 +3264,26 @@ def shelter_interior(L=5.6, W=3.1, H=2.7, seed=0, port=None):
     yTN, yTS = yN + 0.18, yS - 0.09
     xT = x1 - 0.45                                       # charola transversal
     xa_N, xa_S = xN[0] - 0.3, xS[0] - 0.3
-    _ladder_tray(mb, (xa_N, yTN), (xT + 0.235, yTN), zt, rung_phase=0.15 + (xN[0] - xa_N) % 0.3)
-    _ladder_tray(mb, (xa_S, yTS), (xT + 0.235, yTS), zt, rung_phase=0.15 + (xS[0] - xa_S) % 0.3)
-    _ladder_tray(mb, (xT, yTS - 0.235), (xT, yTN + 0.235), zt + 0.0, rung_phase=0.2)
-    _ladder_tray(mb, (xT + 0.235, 0.6), (x1 - 0.06, 0.6), zt, w=0.56, rung_phase=0.1)    # bajo el puerto (21 botas)
+    # escuadras N–transversal y S–transversal y te del puerto: el larguero interior de cada esquina y el de la transversal frente al
+    # puerto se abren (los cables pasan sobre los peldaños, no a través de un larguero); los largueros que se encuentran paran a
+    # 22 mm del vértice (patines de 20 mm sin traslape) y se unen con placas de empalme en escuadra bajo el patín inferior
+    g = 0.022
+    hw = 0.235
+    LN, LS, LT = xT + hw - xa_N, xT + hw - xa_S, yTN - yTS + 2 * hw
+    ug0, ug1 = 0.6 - 0.29 - yTS + hw - g, 0.6 + 0.29 - yTS + hw + g          # te del puerto sobre la transversal
+    _ladder_tray(mb, (xa_N, yTN), (xT + hw, yTN), zt, rung_phase=0.15 + (xN[0] - xa_N) % 0.3,
+                 rails={1: [(0.0, LN - g)], -1: [(0.0, LN - 2 * hw - g)]}, rungs=(0.0, LN - 2 * hw - 0.03))
+    _ladder_tray(mb, (xa_S, yTS), (xT + hw, yTS), zt, rung_phase=0.15 + (xS[0] - xa_S) % 0.3,
+                 rails={1: [(0.0, LS - 2 * hw - g)], -1: [(0.0, LS - g)]}, rungs=(0.0, LS - 2 * hw - 0.03))
+    _ladder_tray(mb, (xT, yTS - hw), (xT, yTN + hw), zt + 0.0, rung_phase=0.2,
+                 rails={1: [(2 * hw + g, LT - 2 * hw - g)], -1: [(g, ug0), (ug1, LT - g)]})
+    _ladder_tray(mb, (xT + hw, 0.6), (x1 - 0.06, 0.6), zt, w=0.56, rung_phase=0.1,
+                 rails={1: [(g, x1 - 0.06 - xT - hw)], -1: [(g, x1 - 0.06 - xT - hw)]})       # bajo el puerto (21 botas)
+    zrb = zt + 0.025 - 0.0375                             # cara inferior de los largueros
+    for (C, a_, b_) in (((xT - hw, yTN - hw), (-1, 0), (0, -1)), ((xT + hw, yTN + hw), (-1, 0), (0, -1)),
+                        ((xT - hw, yTS + hw), (-1, 0), (0, 1)), ((xT + hw, yTS - hw), (-1, 0), (0, 1)),
+                        ((xT + hw, 0.6 - 0.29), (1, 0), (0, -1)), ((xT + hw, 0.6 + 0.29), (1, 0), (0, 1))):
+        _tray_splice(mb, C, a_, b_, zrb, Lb=0.035 if abs(C[1] - 0.89) < 1e-6 else None)     # trapecio en y = 0,95
     zu = zt - 0.012 - 0.002
     for x in (xN[0] + 0.15, (xN[0] + xT) / 2 + 0.15, xT - 0.45):
         _trapeze(mb, (x, yTN), (1, 0), zu, H)

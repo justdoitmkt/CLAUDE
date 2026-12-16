@@ -165,7 +165,26 @@ def prism(mb, prof, M, x0, x1, mat, planes=None, caps=True):
 
 def _box(mb, mn, mx, mat=GALV, bevel=0.0, seg=2, m=None):
     """MB.box con bisel armado en un MB temporal y unido después: el bisel de bmesh recorre la malla completa, así que sobre la
-    torre ya armada cada caja costaba O(n) (el armado tardaba > 60 s)."""
+    torre ya armada cada caja costaba O(n) (el armado tardaba > 60 s). Las placas galvanizadas (una medida ≤ 25 mm y menor que
+    0,45 × la siguiente: placas extremas, de empalme, de ménsula) salen con el canto redondeado de _bplate en la misma caja."""
+    if bevel > 0 and mat == GALV:
+        lo = [min(mn[i], mx[i]) for i in range(3)]
+        hi = [max(mn[i], mx[i]) for i in range(3)]
+        ext = [hi[i] - lo[i] for i in range(3)]
+        order = sorted(range(3), key=lambda i: ext[i])
+        ti = order[0]
+        if 1e-4 < ext[ti] <= 0.025 and ext[ti] <= 0.45 * ext[order[1]]:
+            ia, ic = (ti + 1) % 3, (ti + 2) % 3
+            R = Matrix.Identity(4)
+            for col, ax in enumerate((ia, ic, ti)):
+                for row in range(3):
+                    R[row][col] = 1.0 if row == ax else 0.0
+            org = [0.0, 0.0, 0.0]
+            org[ti] = lo[ti]
+            Mp = (m if m is not None else Matrix()) @ _T(*org) @ R
+            _bplate(mb, [(lo[ia], lo[ic]), (hi[ia], lo[ic]), (hi[ia], hi[ic]), (lo[ia], hi[ic])], ext[ti], mat, m=Mp,
+                    b=max(bevel, 0.0012), rc=max(2.0 * bevel, 0.003))
+            return
     if bevel > 0:
         t = MB()
         t.box(mn, mx, mat, bevel=bevel, seg=seg)
@@ -191,10 +210,77 @@ def rr_pts2(w, h, r, n=3):
     return pts
 
 
-def _bplate(mb, outline, t, mat, m=None, b=0.0012):
-    """Placa (cartela, oreja, placa de cruce) con canto real: cada esquina del contorno con chaflán de `b` y las aristas de
-    ambas caras con chaflán de `b` (1,2 mm, el canto cortado y desbarbado de una placa de 10 mm). Contorno 2D (x, y) en el
-    plano de `m`, espesor de z = 0 a t (como MB.plate)."""
+def _round_outline(P, rc, step_deg=24.0):
+    """Contorno 2D antihorario con cada esquina redondeada a radio rc (tangente limitada al 30 % de cada lado; pasos de arco
+    < 30° para que el sombreado suave a 30° del kit lo lea continuo). Devuelve (contorno, radio efectivo mínimo en esquinas
+    convexas)."""
+    n = len(P)
+    out = []
+    rmin = 1e9
+    for i in range(n):
+        a, q, c = P[i - 1], P[i], P[(i + 1) % n]
+        d0, d1 = (a - q), (c - q)
+        L0, L1 = d0.length, d1.length
+        if L0 < 1e-9 or L1 < 1e-9:
+            continue
+        d0n, d1n = d0 / L0, d1 / L1
+        cs = max(min(d0n.dot(d1n), 1.0), -1.0)
+        if cs < -0.9995:                                   # colineal
+            out.append(q)
+            continue
+        ang = math.acos(cs)
+        tl = min(rc / math.tan(ang / 2), 0.3 * L0, 0.3 * L1)
+        r = tl * math.tan(ang / 2)
+        e0, e1 = (q - a), (c - q)
+        if e0.x * e1.y - e0.y * e1.x > 0:                  # esquina convexa (vuelta a la izquierda)
+            rmin = min(rmin, r)
+        if tl < 2e-5:
+            out.append(q)
+            continue
+        bis = (d0n + d1n).normalized()
+        ctr = q + bis * (r / math.sin(ang / 2))
+        v0, v1 = (q + d0n * tl) - ctr, (q + d1n * tl) - ctr
+        a0 = math.atan2(v0.y, v0.x)
+        da = math.atan2(v1.y, v1.x) - a0
+        while da > PI:
+            da -= 2 * PI
+        while da < -PI:
+            da += 2 * PI
+        ns = max(1, int(math.ceil(abs(math.degrees(da)) / step_deg)))
+        for k in range(ns + 1):
+            aa = a0 + da * k / ns
+            out.append(ctr + Vector((math.cos(aa), math.sin(aa))) * r)
+    clean = []
+    for v in out:
+        if not clean or (v - clean[-1]).length > 1e-6:
+            clean.append(v)
+    if len(clean) > 2 and (clean[0] - clean[-1]).length < 1e-6:
+        clean.pop()
+    return clean, rmin
+
+
+def _inset(Q, d):
+    """Contorno antihorario desplazado d hacia dentro (normales en inglete)."""
+    k = len(Q)
+    I = []
+    for i in range(k):
+        a, q, c = Q[i - 1], Q[i], Q[(i + 1) % k]
+        e0, e1 = (q - a), (c - q)
+        n0 = Vector((-e0.y, e0.x)).normalized() if e0.length > 1e-9 else Vector((0, 0))
+        n1 = Vector((-e1.y, e1.x)).normalized() if e1.length > 1e-9 else n0
+        nm = n0 + n1
+        nm = nm.normalized() if nm.length > 1e-9 else n0
+        f = 1.0 / max(nm.dot(n0), 0.5)
+        I.append(q + nm * (d * f))
+    return I
+
+
+def _bplate(mb, outline, t, mat, m=None, b=0.0016, rc=0.003):
+    """Placa (cartela, oreja, placa de cruce, placa de unión) con canto real de placa cortada y desbarbada: esquinas del
+    contorno redondeadas a radio `rc` (3 mm) y las aristas de ambas caras con canto redondeado de radio `b` (1,6 mm; tope t/3).
+    El canto es un cuarto de bocel de 2 facetas (36° y 63°): la cara plana queda con arista viva solo donde toca el canto
+    (36° > 30°, la cara no se 'infla' con el sombreado suave) y el canto y el costado se leen redondos (pasos de 27°).
+    Contorno 2D (x, y) en el plano de `m`, espesor de z = 0 a t (como MB.plate): misma posición y espesor que antes."""
     P = []
     for p in outline:
         v = Vector((float(p[0]), float(p[1])))
@@ -208,33 +294,24 @@ def _bplate(mb, outline, t, mat, m=None, b=0.0012):
     area = sum(P[i].x * P[(i + 1) % n].y - P[(i + 1) % n].x * P[i].y for i in range(n))
     if area < 0:
         P.reverse()
-    b = min(b, t / 3.0)
-    Q = []
-    for i in range(n):
-        a, q, c = P[i - 1], P[i], P[(i + 1) % n]
-        d0, d1 = (a - q), (c - q)
-        if d0.length < 1e-9 or d1.length < 1e-9:
-            continue
-        if d0.normalized().dot(d1.normalized()) < -0.999:
-            Q.append(q)
-            continue
-        Q += [q + d0.normalized() * min(b, 0.3 * d0.length), q + d1.normalized() * min(b, 0.3 * d1.length)]
-    k = len(Q)
-    I = []
-    for i in range(k):
-        a, q, c = Q[i - 1], Q[i], Q[(i + 1) % k]
-        e0, e1 = (q - a), (c - q)
-        n0 = Vector((-e0.y, e0.x)).normalized() if e0.length > 1e-9 else Vector((0, 0))
-        n1 = Vector((-e1.y, e1.x)).normalized() if e1.length > 1e-9 else n0
-        nm = n0 + n1
-        nm = nm.normalized() if nm.length > 1e-9 else n0
-        f = 1.0 / max(nm.dot(n0), 0.5)
-        I.append(q + nm * (b * f))
+    Q, rmin = _round_outline(P, rc)
+    if len(Q) < 3:
+        return
+    b = min(b, t / 3.0, 0.85 * rmin)
     M = m if m is not None else Matrix()
-    rings = [[mb.bm.verts.new(M @ Vector((p.x, p.y, z))) for p in pts] for (pts, z) in ((I, 0.0), (Q, b), (Q, t - b), (I, t))]
+    if b < 2e-4:
+        prof = [(0.0, 0.0), (0.0, t)]
+    else:
+        # cuarto de bocel en 2 tramos (36° y 63° sobre la cara): (hundimiento, z)
+        prof = [(b, 0.0), (0.221 * b, 0.566 * b), (0.0, b), (0.0, t - b), (0.221 * b, t - 0.566 * b), (b, t)]
+    rings = []
+    for (d, z) in prof:
+        pts = _inset(Q, d) if d > 0 else Q
+        rings.append([mb.bm.verts.new(M @ Vector((p.x, p.y, z))) for p in pts])
+    k = len(Q)
     mb.face(list(reversed(rings[0])), mat)
-    mb.face(rings[3], mat)
-    for r in range(3):
+    mb.face(rings[-1], mat)
+    for r in range(len(rings) - 1):
         A, B = rings[r], rings[r + 1]
         for i in range(k):
             j = (i + 1) % k
@@ -452,11 +529,11 @@ def _anchor_pf():
     if key in _PF:
         return _PF[key]
     b = MB()
-    b.box((-0.04, -0.04, -0.0003), (0.04, 0.04, 0.012), GALV, bevel=0.002, seg=2)       # arandela de placa
+    _box(b, (-0.04, -0.04, -0.0003), (0.04, 0.04, 0.012), GALV, bevel=0.002, seg=2)     # arandela de placa (canto redondeado)
     d = 0.036
     _hex(b, 0.0117, 0.032, 1.6 * d, bot=True)                                             # tuerca pesada
     _hex(b, 0.0434, 0.026, 1.6 * d, bot=True)                                             # contratuerca
-    _stub(b, 0.068, 0.122, d * 0.47, seg=16)
+    _stub(b, 0.068, 0.122, d * 0.47, seg=24)
     _PF[key] = b
     return b
 

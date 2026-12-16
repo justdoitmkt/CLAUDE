@@ -67,6 +67,23 @@ def _rod(mb, p0, p1, r, seg=16, mat=SS):
     mb.cyl(_V(p0), _V(p1), r, seg=seg, mat=mat)
 
 
+def _pan_screw(mb, M, d=0.005, mat=SS):
+    """Tornillo inoxidable de cabeza pan con huella (M5: cabeza Ø 9,5 × 3,5 mm abombada, huella Ø 3,4 × 1,7 mm). Plano de apoyo
+    z = 0 local (la cabeza se asienta 0,3 mm en la pieza), eje +Z hacia fuera."""
+    R, h = 0.95 * d, 0.7 * d
+    rl = 0.34 * d
+    revolve(mb, [(R * 0.97, -0.0003), (R, 0.15 * h), (R * 0.92, 0.62 * h), (R * 0.70, 0.92 * h), (rl * 1.05, h), (rl, h - 0.0001),
+                 (rl * 0.92, h - 0.35 * d), (0.0, h - 0.35 * d)], mat, seg=24, M=M)
+
+
+def _vent(mb, M, mat="plastic"):
+    """Válvula de igualación de presión (membrana ePTFE, rosca M12 × 1,5): base hexagonal de 15 mm, cuello y capuchón abombado
+    con ala que sobresale 2,6 mm (bajo ella respira la membrana). Eje +Z hacia fuera de la superficie (z = 0 apoyo)."""
+    _hex(mb, M, 0.012, h=0.0045, mat=mat, z=-0.0004)
+    revolve(mb, [(0.0068, 0.004), (0.0068, 0.0072), (0.0092, 0.0074), (0.0094, 0.0098), (0.0086, 0.0118), (0.0058, 0.0128),
+                 (0.0, 0.013)], mat, seg=24, M=M)
+
+
 def _stadium(L, r, n=6, round0=False):
     """Contorno de solera de x = 0 a x = L, ancho 2r, extremo redondo en x = L (y en x = 0 si round0). Antihorario."""
     if round0:
@@ -320,6 +337,18 @@ def panel_antenna(seed=0, tilt_deg=4.0):
     for x in (-0.06, 0.06):
         _aisg_port(mb, MA @ _T(x, -0.148, 0.0) @ _Rx(180) @ _Rz(float(r.uniform(0, 360))))
     revolve(mb, [(0.006, -0.001), (0.006, 0.004), (0.0045, 0.0055), (0.0, 0.0058)], "plastic", seg=24, M=MA @ _T(0, -0.148, 0) @ _Rx(180))
+    # tornillos inoxidables M5 de cabeza pan que fijan cada tapa al radomo (2 por costado y por tapa, en la franja de la tapa
+    # que abraza al radomo), como en las tapas moldeadas de CommScope / Kathrein
+    for (y_s, zs) in ((-0.120, 0.027), (-0.055, 0.027), (-0.120, L - 0.027), (-0.055, L - 0.027)):
+        xr = None
+        for (pa, pb) in zip(pcap[:-1], pcap[1:]):
+            if pa[0] > 0.1 and pb[0] > 0.1 and (pa[1] - y_s) * (pb[1] - y_s) <= 0 and abs(pb[1] - pa[1]) > 1e-9:
+                xr = pa[0] + (pb[0] - pa[0]) * (y_s - pa[1]) / (pb[1] - pa[1])
+                break
+        if xr is None:
+            continue
+        for sx in (-1, 1):
+            _pan_screw(mb, MA @ _T(sx * (xr + 0.0025), y_s, zs) @ _Ry(90 * sx))
     # placa de identificación en la espalda
     mb.box((-0.045, -0.0015, 0.42), (0.045, 0.0016, 0.48), "sign_white", bevel=0.0006, seg=1, m=MA)
     # soportes del cuerpo
@@ -451,6 +480,16 @@ def aau(seed=0, tilt_deg=2.0, tails=True):
               mat="cable", bend=0.08)
     xs = -(W - 0.006) / 2
     mb.box((xs - 0.0016, -0.140, 0.30), (xs + 0.0006, -0.112, 0.36), "sign_white", bevel=0.0005, seg=1, m=MA)
+    # línea de partición del molde del radomo (cordón de 0,5 mm a media pared lateral, y = -0,178) en los costados y arriba;
+    # abajo no (ahí está la tapa de la bahía de cables). Radomo moldeado de esquinas suaves: red-dot.org/project/huawei-5g-aau-46302
+    rcr = 0.030
+    for sx in (-1, 1):
+        xa = sx * W / 2
+        mb.box((min(xa, xa + sx * 0.0005) - (0.0004 if sx > 0 else 0), -0.1786, rcr), (max(xa, xa + sx * 0.0005) + (0.0004 if sx < 0 else 0),
+               -0.1774, H - rcr), "radome", bevel=0.0, m=MA)
+    mb.box((-W / 2 + rcr, -0.1786, H - 0.0004), (W / 2 - rcr, -0.1774, H + 0.0005), "radome", bevel=0.0, m=MA)
+    # válvula de igualación de presión en la base de la carcasa (junto a la bahía de cables)
+    _vent(mb, MA @ _T(0.15, -0.129, 0.003) @ _Rx(180))
     return mb
 
 
@@ -492,6 +531,7 @@ def rru(seed=0, tails=True):
         _port_43_10(mb, MC @ _T(x, -0.060, 0.0) @ _Rx(180))
     _aisg_port(mb, MC @ _T(0.0, -0.060, 0.0) @ _Rx(180) @ _Rz(float(r.uniform(0, 360))))
     slab(mb, MC @ _T(0, -0.022, 0.002) @ _Rx(180), 0.236, 0.034, 0.022, rc=0.008, re=0.004, re0=0.0, mat="aluminium", nc=3, ne=2)
+    _vent(mb, MC @ _T(0.05, -0.022, -0.020) @ _Rx(180))              # válvula de igualación de presión en la tapa de la bahía
     for sx in (-1, 1):
         revolve(mb, [(0.0065, -0.0004), (0.0065, 0.003), (0.004, 0.0055), (0.0, 0.006)], SS, seg=24,
                 M=MC @ _T(sx * 0.095, -0.039, -0.010) @ _Rx(90))
