@@ -1142,6 +1142,9 @@ def mlok_tube(mb, x0, x1, a, t, rc, slot_fn, M=None, mat="gunmetal", nc=3, ch=0.
     F = mb.face
     for surf in ("o", "i"):
         hwx = hw if surf == "o" else hwi
+        # la superficie exterior se recorre igual que la interior: hay que invertirla para que su normal mire hacia fuera
+        # (el tubo tiene ranuras, queda como isla abierta y orient no lo puede voltear después)
+        Fs = F if surf == "i" else (lambda vs, m: F(list(reversed(vs)), m))
 
         def apo_at(x):
             if surf == "i":
@@ -1157,7 +1160,7 @@ def mlok_tube(mb, x0, x1, a, t, rc, slot_fn, M=None, mat="gunmetal", nc=3, ch=0.
                 xa, xb = X[i], X[i + 1]
                 c = cell_of(xa, xb)
                 if c is None or not slot_fn(k, c):
-                    F([vert(fpt(k, apo_at(xa), xa, -hwx)), vert(fpt(k, apo_at(xb), xb, -hwx)), vert(fpt(k, apo_at(xb), xb, hwx)),
+                    Fs([vert(fpt(k, apo_at(xa), xa, -hwx)), vert(fpt(k, apo_at(xb), xb, -hwx)), vert(fpt(k, apo_at(xb), xb, hwx)),
                        vert(fpt(k, apo_at(xa), xa, hwx))], mat)
                 # banda de esquina hacia la cara k + 1
                 ka = (k + 1) % 8
@@ -1166,7 +1169,7 @@ def mlok_tube(mb, x0, x1, a, t, rc, slot_fn, M=None, mat="gunmetal", nc=3, ch=0.
                 cb = [vert(fpt(k, apo_at(xb), xb, hwx))] + [vert(p) for p in arcpts(k, apo_at(xb), rc_at(xb), xb)] + \
                     [vert(fpt(ka, apo_at(xb), xb, -hwx))]
                 for j in range(len(ca) - 1):
-                    F([ca[j], cb[j], cb[j + 1], ca[j + 1]], mat)
+                    Fs([ca[j], cb[j], cb[j + 1], ca[j + 1]], mat)
             for c, (ca_, cb_) in enumerate(cells):
                 if not slot_fn(k, c):
                     continue
@@ -1176,7 +1179,7 @@ def mlok_tube(mb, x0, x1, a, t, rc, slot_fn, M=None, mat="gunmetal", nc=3, ch=0.
                 outer = [vert(fpt(k, apo, xc + u * Lc / 2, w * hwx)) for (u, w) in ring]
                 for i in range(len(sl)):
                     ii = (i + 1) % len(sl)
-                    F([inner[i], inner[ii], outer[ii]] + [vert(fpt(k, apo, xc + u * Lc / 2, w * hwx)) for (u, w) in frame[i]] +
+                    Fs([inner[i], inner[ii], outer[ii]] + [vert(fpt(k, apo, xc + u * Lc / 2, w * hwx)) for (u, w) in frame[i]] +
                       [outer[i]], mat)
     # paredes de las ranuras
     for k in range(8):
@@ -1188,7 +1191,7 @@ def mlok_tube(mb, x0, x1, a, t, rc, slot_fn, M=None, mat="gunmetal", nc=3, ch=0.
             pi = [vert(fpt(k, a - t, xc + dx, v)) for (dx, v) in sl]
             for i in range(len(sl)):
                 ii = (i + 1) % len(sl)
-                F([po[i], pi[i], pi[ii], po[ii]], mat)
+                F([po[ii], pi[ii], pi[i], po[i]], mat)              # normal hacia el hueco de la ranura
     # bocas
     for x in (x0, x1):
         lo, li = [], []
@@ -1198,7 +1201,8 @@ def mlok_tube(mb, x0, x1, a, t, rc, slot_fn, M=None, mat="gunmetal", nc=3, ch=0.
             li += [vert(fpt(k, a - t, x, -hwi)), vert(fpt(k, a - t, x, hwi))] + [vert(p) for p in arcpts(k, a - t, rci, x)]
         for j in range(len(lo)):
             jj = (j + 1) % len(lo)
-            F([lo[j], lo[jj], li[jj], li[j]], mat)
+            q = [lo[j], lo[jj], li[jj], li[j]]
+            F(q if x == x1 else q[::-1], mat)                    # boca trasera hacia -X, delantera hacia +X
 
 
 def revk(mb, prof, mat, seg=48, M=None, knurl=None, caps=True):

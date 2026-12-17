@@ -38,6 +38,65 @@ def _covers(g, f, eps):
     return all(_inside(poly, (v.co.dot(t), v.co.dot(b)), eps) for v in f.verts)
 
 
+def _islands(bm, seeds):
+    """Isla de cada cara semilla y caras de cada una de esas islas: por la capa "isl" (kit/orient) o, sin ella, por caras
+    unidas por vértices. Devuelve ({índice de cara: isla}, {isla: [caras]})."""
+    bm.faces.ensure_lookup_table()
+    il = bm.faces.layers.int.get("isl")
+    if il is not None:
+        isl_of = {i: bm.faces[i][il] for i in seeds}
+        want = set(isl_of.values())
+        groups = {}
+        for f in bm.faces:
+            if f[il] in want:
+                groups.setdefault(f[il], []).append(f)
+        return isl_of, groups
+    isl_of, groups, seen = {}, {}, {}
+    for i in seeds:
+        f0 = bm.faces[i]
+        if f0.index in seen:
+            isl_of[i] = seen[f0.index]
+            continue
+        key = ("v", i)
+        stack, comp = [f0], []
+        seen[f0.index] = key
+        while stack:
+            f = stack.pop()
+            comp.append(f)
+            for v in f.verts:
+                for g in v.link_faces:
+                    if g.index not in seen:
+                        seen[g.index] = key
+                        stack.append(g)
+        groups[key] = comp
+        isl_of[i] = key
+    return isl_of, groups
+
+
+def _closed(faces, killed):
+    """Pieza cerrada: ninguna cara borrada en esta pasada y cada arista la comparten exactamente dos caras de la pieza."""
+    fs = set(faces)
+    if any(f.index in killed for f in fs):
+        return False
+    for f in fs:
+        for e in f.edges:
+            if sum(1 for g in e.link_faces if g in fs) != 2:
+                return False
+    return True
+
+
+def _vol(faces):
+    """Volumen con signo de una pieza (m³; > 0 con las caras hacia fuera), respecto a su propio centro."""
+    pts = [v.co for f in faces for v in f.verts]
+    c = sum(pts, Vector()) / max(len(pts), 1)
+    s = 0.0
+    for f in faces:
+        vs = [v.co - c for v in f.verts]
+        for a, b in zip(vs[1:-1], vs[2:]):
+            s += vs[0].dot(a.cross(b))
+    return s / 6.0
+
+
 def dedupe(objs, passes=5, **kw):
     """Repite la pasada hasta que no quede nada que borrar o hundir (hundir una cara puede dejarla contra otra)."""
     tot = [0, 0.0, 0]
@@ -129,11 +188,26 @@ def dedupe_pass(objs, tol=0.0012, eps=0.0015, min_area=1e-5, push=0.003, relief=
             for v in f.verts:
                 moves.setdefault(v.index, {})[key] = f.normal.copy()
         bm.verts.ensure_lookup_table()
+        isl_of, groups = _islands(bm, ss)
+        vol0 = {g: _vol(groups[g]) for g in set(isl_of.values()) if _closed(groups[g], ks)}
+        orig = {vi: bm.verts[vi].co.copy() for vi in moves}
         for vi, ns in moves.items():
             d = Vector()
             for nv in ns.values():
                 d += nv
             bm.verts[vi].co -= d * push
+        # pieza más delgada que el hundimiento (correas y amarres de tela de 2-3 mm contra la lona en MIL_2, 2026-12-17): al
+        # hundir su cara trasera atraviesa la delantera y el sólido queda al revés (en UE, hueco). Si una pieza cerrada pierde
+        # más de la mitad de su volumen, se le devuelven sus vértices y esa cara se queda coplanar (no se cuenta como hundida)
+        thin = {g for g, v in vol0.items() if v > 1e-10 and _vol(groups[g]) < 0.5 * v}
+        if thin:
+            for g in thin:
+                for f in groups[g]:
+                    for v in f.verts:
+                        if v.index in orig:
+                            v.co = orig[v.index]
+            ss = {i for i in ss if isl_of[i] not in thin}
+            log("coplanares en", o.name, "piezas delgadas sin hundir", len(thin))
         if ks:
             bmesh.ops.delete(bm, geom=[bm.faces[i] for i in ks], context="FACES")
         bm.transform(o.matrix_world.inverted())

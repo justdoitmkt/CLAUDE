@@ -201,7 +201,9 @@ def shelter_shell(shell, roof, inter):
         a = (cx + sx * CH, cy, 0)
         b = (cx, cy + sy * CH, 0)
         q = [(a[0], a[1], zb), (b[0], b[1], zb), (b[0], b[1], zt), (a[0], a[1], zt)]
-        if sx * sy < 0:
+        # chaflán hacia fuera de la caseta: con sx*sy > 0 el orden de q mira hacia dentro (antes se invertía con sx*sy < 0 y
+        # los cuatro chaflanes quedaban al revés; magenta en la vista trasera del revisor, 17-dic)
+        if sx * sy > 0:
             q = list(reversed(q))
         shell.poly(q, "concrete")
     # losa de piso (canto bajo los muros; la cara superior es el piso de la caseta): va en el grupo Interior
@@ -517,8 +519,10 @@ def rain_hood(mb, x, z, w, h, d, screen=True, mat="galvanized", t=0.0012):
         n_y, n_z = -(z_b - z_a), (y_b - y_a)
         L = math.hypot(n_y, n_z) or 1.0
         n_y, n_z = n_y / L * t, n_z / L * t
-        mb.poly([(x0, y_a, z_a), (x1, y_a, z_a), (x1, y_b, z_b), (x0, y_b, z_b)], mat)
-        mb.poly([(x0, y_b + n_y, z_b + n_z), (x1, y_b + n_y, z_b + n_z), (x1, y_a + n_y, z_a + n_z), (x0, y_a + n_y, z_a + n_z)], mat)
+        # (n_y, n_z) apunta hacia el lado de dentro de la lámina: la cara de afuera mira a -n y la de dentro a +n (antes las dos
+        # miraban hacia el interior de la lámina y la tapa se veía por su revés; magenta en la vista trasera, 17-dic)
+        mb.poly([(x0, y_b, z_b), (x1, y_b, z_b), (x1, y_a, z_a), (x0, y_a, z_a)], mat)
+        mb.poly([(x0, y_a + n_y, z_a + n_z), (x1, y_a + n_y, z_a + n_z), (x1, y_b + n_y, z_b + n_z), (x0, y_b + n_y, z_b + n_z)], mat)
     # nervaduras de rigidez del frente y dobladillo inferior
     for zz in (zb + (zt - zb) * 0.38, zb + (zt - zb) * 0.68):
         cl.rtube(mb, (x0 + 0.004, -d - 0.0005, zz), (x1 - 0.004, -d - 0.0005, zz), 0.010, 0.005, mat, up=(0, -1, 0), r=0.002)
@@ -560,9 +564,12 @@ def anchor_clips(det):
     clip.box((-0.075, -0.100, 0.0), (0.075, 0.0, 0.010), "galvanized", bevel=0.002)
     clip.box((-0.075, -0.010, 0.0), (0.075, 0.0, 0.100), "galvanized", bevel=0.002)
     for sx in (-1, 1):                                    # cartabones
-        clip.poly([(sx * 0.07, -0.010, 0.010), (sx * 0.07, -0.090, 0.010), (sx * 0.07, -0.010, 0.090)], "galvanized")
-        clip.poly([(sx * 0.064, -0.010, 0.090), (sx * 0.064, -0.090, 0.010), (sx * 0.064, -0.010, 0.010)], "galvanized")
-        clip.poly([(sx * 0.064, -0.090, 0.010), (sx * 0.064, -0.010, 0.090), (sx * 0.07, -0.010, 0.090), (sx * 0.07, -0.090, 0.010)],
+        # el orden de abajo da caras hacia fuera con sx = -1; con sx = +1 (cartabón espejo) se invierte cada cara (antes quedaba
+        # al revés: magenta en el clip de la esquina NE en la vista trasera, 17-dic)
+        fl = (lambda q: q) if sx < 0 else (lambda q: list(reversed(q)))
+        clip.poly(fl([(sx * 0.07, -0.010, 0.010), (sx * 0.07, -0.090, 0.010), (sx * 0.07, -0.010, 0.090)]), "galvanized")
+        clip.poly(fl([(sx * 0.064, -0.010, 0.090), (sx * 0.064, -0.090, 0.010), (sx * 0.064, -0.010, 0.010)]), "galvanized")
+        clip.poly(fl([(sx * 0.064, -0.090, 0.010), (sx * 0.064, -0.010, 0.090), (sx * 0.07, -0.010, 0.090), (sx * 0.07, -0.090, 0.010)]),
                   "galvanized")
     ce.hexnut(clip, _T(0.0, -0.060, 0.010), d=0.016, mat="galvanized")
     clip.cyl((0.0, -0.060, 0.010), (0.0, -0.060, 0.045), 0.008, seg=16, mat="galvanized")

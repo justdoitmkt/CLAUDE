@@ -1487,6 +1487,9 @@ def _palm(det, x, y, z, r):
         n = 30
         prev = top + Vector((0, 0, 0.12))
         mat_r = "wood_grey" if dead else "vegetation"
+        # folíolos de una sola hoja: van en material de doble cara (paja seca en las frondas secas), si no UE5 los
+        # descarta por detrás y la fronda colgante se ve hueca
+        mat_l = "hay" if dead else "vegetation"
         for j in range(1, n + 1):
             t = j / n
             droop = 1.1 * L * t * t * (0.35 if dead else 0.55)
@@ -1505,9 +1508,9 @@ def _palm(det, x, y, z, r):
                     up = Vector((0, 0, 1)) * w
                     base0, base1 = p - tang * w, p + tang * w
                     v = [det.bm.verts.new(c) for c in (base0, midp + up * 0.6, tip, midp - up * 0.6 + tang * 0.0, base1)]
-                    det.face([v[0], v[1], v[2]], mat_r)
-                    det.face([v[0], v[2], v[3]], mat_r)
-                    det.face([v[4], v[1], v[0]], mat_r)
+                    det.face([v[0], v[1], v[2]], mat_l)
+                    det.face([v[0], v[2], v[3]], mat_l)
+                    det.face([v[4], v[1], v[0]], mat_l)
             prev = p
 
 

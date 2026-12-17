@@ -502,10 +502,13 @@ def build_dormer(roof, det, xc, yf, yb, zb, zt, bw, seed, under=None, plane=None
     mb = MB()
     t = 0.08
     # frente con vano de ventana
+    # (revisión de caras, 17-dic) el frente va entre las mejillas (ancho bw - 2t): antes medía bw y su cara exterior se
+    # encimaba en el mismo plano con el canto delantero de las dos mejillas (franjas de 8 cm que en UE5 parpadean y quedan
+    # sin luz); ahora el canto de cada mejilla es la esquina del frente, al ras y sin encimarse. La ventana no se mueve.
     H = zt - zb
-    win = (round(bw / 2 - 0.45, 4), round(bw / 2 + 0.45, 4), 0.25, round(min(0.95, H - 0.15), 4))
-    m = m_wall_x(xc - bw / 2, yf, zb - 0.05, +1)
-    wall_with_openings(mb, bw, H + 0.05, t, [win], mat_out="wood_grey", mat_in="wood_grey", mat_reveal="wood_grey", m=m)
+    win = (round(bw / 2 - 0.45 - t, 4), round(bw / 2 + 0.45 - t, 4), 0.25, round(min(0.95, H - 0.15), 4))
+    m = m_wall_x(xc - bw / 2 + t, yf, zb - 0.05, +1)
+    wall_with_openings(mb, bw - 2 * t, H + 0.05, t, [win], mat_out="wood_grey", mat_in="wood_grey", mat_reveal="wood_grey", m=m)
     det.join(op.window("casement", win[1] - win[0], win[3] - win[2], t, seed=seed, broken=0.9, curtain=False, sill=False),
              m @ _T(win[0], 0, win[2]))
     # mejillas
@@ -514,9 +517,26 @@ def build_dormer(roof, det, xc, yf, yb, zb, zt, bw, seed, under=None, plane=None
         prof = [(0.0, 0.0), (0.0, H + 0.05), (yb - yf, H + 0.05)]
         M = Matrix(((0, 0, -sx, x + (t if sx < 0 else 0) * 0), (1, 0, 0, yf), (0, 1, 0, zb - 0.05), (0, 0, 0, 1)))
         mb.plate(prof, t, "wood_grey", m=M)
+    # tímpano (revisión de caras, 17-dic): el triángulo bajo la cubierta, sobre el frente, quedaba abierto y desde la calle se
+    # veía el hueco negro del desván. Tablero de 8 cm al ras del frente, de zt hasta 6 mm bajo los cabios de la cubierta de la
+    # buhardilla (cara inferior de cabio = zb0 + (hd - |dx|) tan 35°, roofing._Roof) y con muesca bajo la tabla de cumbrera.
+    dd = bw + 0.25
+    Rg = rf._Roof("gable", 1.0, dd, 35.0, 0.12, 0.12)
+
+    def under_raf(dx):
+        return Rg.zb0 + (Rg.hd - abs(dx)) * Rg.tp - 0.006
+    zr_top = Rg.zt0 + (Rg.hd - rf.RIDGE_T / 2) * Rg.tp - 0.002
+    rb = zr_top - (Rg.Dv + 0.07) - 0.006                 # 6 mm bajo la tabla de cumbrera
+    a = bw / 2
+    c = Rg.hd - (rb + 0.006 - Rg.zb0) / Rg.tp           # donde la cara inferior de los cabios alcanza rb
+    g = rf.RIDGE_T / 2 + 0.004
+    Mg = Matrix(((1, 0, 0, xc), (0, 0, -1, yf + t), (0, 1, 0, zt), (0, 0, 0, 1)))   # u -> x, v -> z, espesor hacia -y (det +1)
+    mb.plate([(-a, 0.0), (a, 0.0), (a, under_raf(a)), (c, rb), (-c, rb), (-a, under_raf(a))], t, "wood_grey", m=Mg)
+    for s in (-1, 1):                                    # las dos cuñas junto a la tabla de cumbrera (contorno antihorario)
+        tri = [(s * c, rb), (s * g, rb), (s * g, under_raf(g))]
+        mb.plate(tri if s < 0 else [tri[0], tri[2], tri[1]], t, "wood_grey", m=Mg)
     # cubierta
     L = (yb - yf) + 0.25
-    dd = bw + 0.25
     tiles = rf.barrel_tiles(L, dd, "gable", 35.0, 0.12, seed=seed, missing=0.02, detail="low", rake=0.12)
     frame = rf.roof_frame("gable", L, dd, 35.0, 0.12, seed=seed, cover="tile", tails=False, ties=False, blocking=False, rake=0.12)
     Mr = _T(xc, yf + (yb - yf) / 2 - 0.1, zt) @ ac._rot_z(90)

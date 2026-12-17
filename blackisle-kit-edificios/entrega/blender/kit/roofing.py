@@ -118,7 +118,32 @@ def _ring(B, S, U, y0, y1, w, c):
     return [B + S * x + U * y for x, y in pts]
 
 
+def _loft_vol(rings):
+    """Volumen con signo de la pieza que _loft arma con tapas (positivo = caras hacia afuera)."""
+    P = [[Vector(p) for p in r] for r in rings]
+    o = P[0][0]
+    k = len(P[0])
+    v = 0.0
+
+    def tri(a, b, c):
+        return (a - o).dot((b - o).cross(c - o))
+    for i in range(len(P) - 1):
+        a, b = P[i], P[i + 1]
+        for j in range(k):
+            jj = (j + 1) % k
+            v += tri(a[j], a[jj], b[jj]) + tri(a[j], b[jj], b[j])
+    for cap in (list(reversed(P[0])), P[-1]):
+        for j in range(1, k - 1):
+            v += tri(cap[0], cap[j], cap[j + 1])
+    return v / 6.0
+
+
 def _loft(mb, rings, mat, caps=True, closed=True):
+    # (revisión de caras, 17-dic) una pieza cerrada sale con las caras hacia afuera desde aquí: el sentido del perfil cambia
+    # con el lado (cordones de mortero sg = ±1) y antes lo corregía orient al cerrar la malla, pero los cortes posteriores
+    # (hueco de daño, volumen del casetón, limahoyas) abren la pieza y orient ya no la puede voltear: quedaban tramos al revés
+    if caps and closed and len(rings) >= 2 and len(rings[0]) >= 3 and _loft_vol(rings) < 0:
+        rings = [list(reversed(r)) for r in rings]
     vs = [[mb.bm.verts.new(p) for p in r] for r in rings]
     k = len(rings[0])
     for i in range(len(vs) - 1):
