@@ -97,6 +97,25 @@ def _vol(faces):
     return s / 6.0
 
 
+def _behind(tree, q, n, i, maxd, step=2e-5):
+    """Distancia desde `q` (sobre la cara `i`, normal `n`) hasta la primera cara de detrás que mira al lado contrario (la trasera
+    de la lámina). El rayo puede chocar primero con la propia cara (un cuadrilátero algo alabeado queda a centésimas de mm del
+    punto: en APT_A el costado de la condensadora devolvía la propia cara a 0,004 mm y nunca la trasera, así que se hundía los
+    3 mm completos) o con caras del mismo sentido: se salta y se sigue desde el impacto. None si no hay nada hasta `maxd`."""
+    o = q - n * step
+    for _ in range(12):
+        loc, nrm, idx, dd = tree.ray_cast(o, -n, maxd)
+        if idx is None:
+            return None
+        d = (loc - q).dot(-n)
+        if d > maxd:
+            return None
+        if idx != i and nrm.dot(n) < -0.3:
+            return max(d, 0.0)
+        o = loc - n * step
+    return None
+
+
 def dedupe(objs, passes=5, **kw):
     """Repite la pasada hasta que no quede nada que borrar o hundir (hundir una cara puede dejarla contra otra)."""
     tot = [0, 0.0, 0]
@@ -193,9 +212,9 @@ def dedupe_pass(objs, tol=0.0012, eps=0.0015, min_area=1e-5, push=0.003, relief=
             n, c = f.normal, f.calc_center_median()
             dmin = None
             for q in [c] + [v.co.lerp(c, 0.25) for v in f.verts]:
-                loc, nrm, idx, dd = tree_k.ray_cast(q - n * 1e-5, -n, push / 0.45)
-                if idx is not None and idx != i and nrm.dot(n) < -0.3:
-                    dmin = dd if dmin is None else min(dmin, dd)
+                d = _behind(tree_k, q, n, i, push / 0.45)
+                if d is not None:
+                    dmin = d if dmin is None else min(dmin, d)
             depth[i] = push if dmin is None else min(push, 0.45 * dmin)
         shallow = {i for i in ss if depth[i] < 0.00015}
         if shallow:

@@ -147,6 +147,18 @@ def _dents(r, n, x0, x1, z0, z1, rad=(0.04, 0.15), depth=(0.004, 0.02)):
     return f
 
 
+def _tri_xz(bm):
+    """Parte cada cuadrilátero por la diagonal que une su esquina de menor x+z con la opuesta. Una lámina de dos caras
+    abollada en y (faldón de la caja de la cortina, 1,2 mm) tiene cuadriláteros alabeados; si cada cara se triangula por
+    su propio orden de vértices, la de delante y la de detrás se parten por diagonales distintas, se cruzan en el centro
+    del cuadro y desde fuera se ve el revés de la de atrás (APT_A, 2026-12-17: dos manchas en la caja). Con la misma
+    diagonal física en las dos caras quedan paralelas y el número de triángulos no cambia."""
+    for f in [f for f in bm.faces if len(f.verts) == 4]:
+        vs = list(f.verts)
+        k = min(range(4), key=lambda i: (round(vs[i].co.x + vs[i].co.z, 7), round(vs[i].co.x, 7)))
+        bmesh.utils.face_split(f, vs[k], vs[(k + 2) % 4])
+
+
 # =====================================================================================================================
 # primitivas propias (sobre MB; no tocan common.py)
 # =====================================================================================================================
@@ -2088,6 +2100,7 @@ def rolling_shutter(w, h, seed=0, dent=0.5, open_frac=0.0):
     fd = _dents(r, int(3 + 5 * dent), 0.1, w - 0.1, 0.0, hb, rad=(0.05, 0.16), depth=(0.003, 0.018 * dent + 0.003))
     for v in fb.bm.verts:
         v.co.y += fd(v.co.x, v.co.z)
+    _tri_xz(fb.bm)
     _merge(mb, fb, _T(0.004, 0.009, zbox))
     _lathe(mb, [(0.0, 0.0), (0.0042, 0.0), (0.0042, w - 0.012), (0.0, w - 0.012)], seg=16, mat="metal_paint",
            M=_T(0.006, 0.0118, zbox + 0.003) @ _R("Y", 90))
