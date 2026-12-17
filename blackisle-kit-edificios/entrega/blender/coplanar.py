@@ -181,21 +181,43 @@ def dedupe_pass(objs, tol=0.0012, eps=0.0015, min_area=1e-5, push=0.003, relief=
             continue
         # hundir: cada vértice se mueve por la suma de las normales DISTINTAS de sus caras hundidas (una esquina de dos caras
         # hundidas entra en las dos direcciones; dos caras coplanares que comparten vértice no lo mueven el doble)
+        # cara de una lámina más delgada que el hundimiento (placa de datos contra el costado de 1 mm de la condensadora de
+        # aire en APT_C, 2026-12-17): hundida `push` atraviesa la cara trasera de la lámina y desde fuera se ve el revés de
+        # esa cara (en UE, hueco). Se mide el grueso detrás de la cara (centro y esquinas) en su propia malla y se hunde a lo
+        # más 0,45 de ese grueso; por debajo de 0,15 mm la cara no se hunde
+        bm.faces.ensure_lookup_table()
+        tree_k = BVHTree.FromBMesh(bm)
+        depth = {}
+        for i in ss:
+            f = bm.faces[i]
+            n, c = f.normal, f.calc_center_median()
+            dmin = None
+            for q in [c] + [v.co.lerp(c, 0.25) for v in f.verts]:
+                loc, nrm, idx, dd = tree_k.ray_cast(q - n * 1e-5, -n, push / 0.45)
+                if idx is not None and idx != i and nrm.dot(n) < -0.3:
+                    dmin = dd if dmin is None else min(dmin, dd)
+            depth[i] = push if dmin is None else min(push, 0.45 * dmin)
+        shallow = {i for i in ss if depth[i] < 0.00015}
+        if shallow:
+            log("coplanares en", o.name, "caras en lámina delgada sin hundir", len(shallow),
+                "hundidas menos", sum(1 for i in ss if 0.00015 <= depth[i] < push))
+            ss = ss - shallow
         moves = {}
         for i in ss:
             f = bm.faces[i]
             key = tuple(round(x, 3) for x in f.normal)
             for v in f.verts:
-                moves.setdefault(v.index, {})[key] = f.normal.copy()
+                prev = moves.setdefault(v.index, {}).get(key)
+                moves[v.index][key] = (f.normal.copy(), depth[i] if prev is None else min(prev[1], depth[i]))
         bm.verts.ensure_lookup_table()
         isl_of, groups = _islands(bm, ss)
         vol0 = {g: _vol(groups[g]) for g in set(isl_of.values()) if _closed(groups[g], ks)}
         orig = {vi: bm.verts[vi].co.copy() for vi in moves}
         for vi, ns in moves.items():
             d = Vector()
-            for nv in ns.values():
-                d += nv
-            bm.verts[vi].co -= d * push
+            for nv, dep in ns.values():
+                d += nv * dep
+            bm.verts[vi].co -= d
         # pieza más delgada que el hundimiento (correas y amarres de tela de 2-3 mm contra la lona en MIL_2, 2026-12-17): al
         # hundir su cara trasera atraviesa la delantera y el sólido queda al revés (en UE, hueco). Si una pieza cerrada pierde
         # más de la mitad de su volumen, se le devuelven sus vértices y esa cara se queda coplanar (no se cuenta como hundida)
