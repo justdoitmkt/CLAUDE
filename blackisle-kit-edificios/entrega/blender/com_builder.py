@@ -498,14 +498,17 @@ def rain_hood(mb, x, z, w, h, d, screen=True, mat="galvanized", t=0.0012):
     x0, x1 = x - w / 2, x + w / 2
     zt, zb = z, z - h
     rise = min(0.06, h * 0.3)
-    # costados (trapecio: atrás llega más alto)
+    # costados (trapecio: atrás llega más alto). Lámina de dos caras con sus cantos, caras hacia fuera de la lámina (q tal cual
+    # mira a -x): antes las dos caras del costado miraban hacia dentro de la lámina y los cantos del costado x0 también (el
+    # COM no suelda: cada cara quedaba como la armó el constructor y se veía su revés; magenta en la vista trasera, 17-dic)
     for xx, sg in ((x0, 1), (x1, -1)):
         q = [(xx, 0.0, zb), (xx, -d, zb), (xx, -d, zt - rise), (xx, 0.0, zt)]
         for k, off in enumerate((0.0, sg * t)):
             pts = [(p[0] + off, p[1], p[2]) for p in q]
-            mb.poly(pts if (sg > 0) == (k == 1) else list(reversed(pts)), mat)
+            mb.poly(pts if (sg > 0) != (k == 1) else list(reversed(pts)), mat)
         for a, b in zip(q, q[1:] + q[:1]):
-            mb.poly([a, b, (b[0] + sg * t, b[1], b[2]), (a[0] + sg * t, a[1], a[2])], mat)
+            rim = [a, b, (b[0] + sg * t, b[1], b[2]), (a[0] + sg * t, a[1], a[2])]
+            mb.poly(list(reversed(rim)) if sg > 0 else rim, mat)
     # frente y tapa (lámina con dobleces boleados)
     path = cl.fillet([(x0, -0.002, zt + 0.004), (x0, -d, zt - rise), (x0, -d, zb), (x0, -d + 0.02, zb - 0.004)], 0.012, 4)
     prof = [(p[1], p[2]) for p in path]

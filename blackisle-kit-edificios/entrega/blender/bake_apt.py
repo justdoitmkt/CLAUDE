@@ -542,6 +542,15 @@ def main():
     wire = join(g("Wire"), f"{prefix}_Wire")             # malla ciclónica y concertina en malla propia (MIL_1)
     skirt = g("Skirt")[0] if g("Skirt") else None        # sin terreno (--ue) las cabañas no tienen nada en la base
     log("construido", round(time.time() - t0), "s; tris", tri_count([o for o in (shell, det, inter, roof, skirt, furn, fence, cargo, wire) if o]))
+    # verificación de orientación (kit/orient.py): islas cerradas (atributo "isl") y grupos cerrados de la malla con volumen
+    # negativo o caras incoherentes = caras al revés = huecos en UE. Debe ser 0; si no, AVISO en el log y en bake_info.json
+    from kit import orient
+    from kit.common import ORIENT_STATS
+    o_inv, o_seam, o_rep = orient.report([o for o in (shell, det, inter, roof, skirt, furn, fence, cargo, wire) if o], log=log)
+    log("orientacion en MB.finish:", dict(ORIENT_STATS))
+    if o_inv:
+        log(f"AVISO ORIENTACION {bid}: {o_inv} islas cerradas al reves (ver lineas 'orientacion' arriba)")
+    orient_info = dict(invertidas=o_inv, costuras=o_seam, por_grupo=o_rep, finish=dict(ORIENT_STATS))
     # caras apoyadas en el terreno (cara inferior de la losa de desplante, pies de columna): nunca se ven y ocupaban medio atlas
     if shell is not None:
         bm = bmesh.new()
@@ -636,7 +645,7 @@ def main():
         prox = res.get("stats", {}).get("proxies")
         if prox:                                         # cajas de colisión del mobiliario (lo usa export_ue5)
             json.dump(dict(unidades="m, ejes de Blender", cajas=prox), open(os.path.join(out_tex, "proxies.json"), "w"))
-    json.dump(dict(tris=tri_count([o for o, _ in atlas_objs] + loose), mem_mb=round(mem, 1), materials=mats + mats_i),
+    json.dump(dict(tris=tri_count([o for o, _ in atlas_objs] + loose), mem_mb=round(mem, 1), materials=mats + mats_i, orientacion=orient_info),
               open(os.path.join(out_tex, "bake_info.json"), "w"), indent=1)
 
 

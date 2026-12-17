@@ -51,6 +51,9 @@ def _v(p):
     return Vector((float(p[0]), float(p[1]), float(p[2])))
 
 
+ORIENT_STATS = {}      # acumulado de kit/orient (orient_bmesh / orient_welded) en todos los MB.finish (lo lee el horneado para su log)
+
+
 class MB:
     """Constructor de mallas sobre bmesh con material por cara. Todas las primitivas aceptan `m` (Matrix 4x4) opcional."""
 
@@ -256,11 +259,17 @@ class MB:
 
     # ---------------- salida ----------------
     def finish(self, name, collection=None, smooth_angle=30.0, merge=0.0001, uv_size=None):
-        """Crea el objeto: merge by distance, normales recalculadas hacia fuera, sombreado suave por ángulo, UV de caja opcional."""
+        """Crea el objeto: normales hacia fuera por pieza, merge by distance, sombreado suave por ángulo, UV de caja opcional.
+        La orientación va por isla y antes de soldar (kit/orient.py): antes se recalculaba la malla entera con
+        recalc_face_normals, cuya heurística solo acierta en sólidos cerrados y volteaba al azar las piezas abiertas (muros
+        completos al revés en el kit del 16-dic). Cada cara queda marcada con su isla (atributo "isl"). Si se suelda (merge > 0),
+        los sólidos que solo cierran al soldarse (caras sueltas) se orientan después por su volumen (orient.orient_welded)."""
+        from . import orient
         bm = self.bm
+        orient.orient_bmesh(bm, stats=ORIENT_STATS)
         if merge:
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=merge)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            orient.orient_welded(bm, stats=ORIENT_STATS)
         if uv_size:
             box_uv_bm(bm, uv_size)
         me = bpy.data.meshes.new(name)
@@ -351,7 +360,10 @@ def wall_with_openings(mb, length, height, thickness, openings=(), mat_out="conc
                 continue
             mb.face([V(vf, i, j, 0), V(vf, i + 1, j, 0), V(vf, i + 1, j + 1, 0), V(vf, i, j + 1, 0)], mat_out)
             mb.face([V(vb, i, j, thickness), V(vb, i, j + 1, thickness), V(vb, i + 1, j + 1, thickness), V(vb, i + 1, j, thickness)], mat_in)
-    # bordes exteriores del muro (cierran el sólido)
+    # bordes exteriores del muro (cierran el sólido). Sentido (2026-12-17): tapas, cabezas, mochetas, dintel y alféizar miran
+    # hacia FUERA del sólido, como las dos caras del muro. Antes salían todas al revés; recalc_face_normals las corregía solo
+    # mientras el muro quedaba aislado, y el bisel de las aristas de los vanos (sobre caras de sentido opuesto) dejaba
+    # agujeros y aristas dobles: el muro ya no cerraba y su orientación quedaba al azar (kit/orient.py).
     nu, nv = len(us) - 1, len(vs) - 1
     for i in range(nu):
         for j, jn in ((0, 0), (nv, nv)):
@@ -361,7 +373,7 @@ def wall_with_openings(mb, length, height, thickness, openings=(), mat_out="conc
                 continue
             a, b = (i, j), (i + 1, j)
             f = [V(vf, *a, 0), V(vf, *b, 0), V(vb, *b, thickness), V(vb, *a, thickness)]
-            mb.face(f if j == 0 else list(reversed(f)), mat_reveal)
+            mb.face(list(reversed(f)) if j == 0 else f, mat_reveal)
     for j in range(nv):
         for i in (0, nu):
             cv = (vs[j] + vs[j + 1]) / 2
@@ -370,7 +382,7 @@ def wall_with_openings(mb, length, height, thickness, openings=(), mat_out="conc
                 continue
             a, b = (i, j), (i, j + 1)
             f = [V(vf, *a, 0), V(vf, *b, 0), V(vb, *b, thickness), V(vb, *a, thickness)]
-            mb.face(f if i != 0 else list(reversed(f)), mat_reveal)
+            mb.face(f if i == 0 else list(reversed(f)), mat_reveal)
     # jambas, dintel y alféizar (las caras internas de cada vano), segmentadas por la rejilla para soldar
     if reveal:
         rev = set()
@@ -379,14 +391,14 @@ def wall_with_openings(mb, length, height, thickness, openings=(), mat_out="conc
             j0, j1 = vs.index(v0), vs.index(v1)
             for i in range(i0, i1):  # alféizar (abajo) y dintel (arriba)
                 if j0 > 0:
-                    rev.add(mb.face([V(vf, i, j0, 0), V(vb, i, j0, thickness), V(vb, i + 1, j0, thickness), V(vf, i + 1, j0, 0)], mat_reveal))
+                    rev.add(mb.face([V(vf, i + 1, j0, 0), V(vb, i + 1, j0, thickness), V(vb, i, j0, thickness), V(vf, i, j0, 0)], mat_reveal))
                 if j1 < nv:
-                    rev.add(mb.face([V(vf, i + 1, j1, 0), V(vb, i + 1, j1, thickness), V(vb, i, j1, thickness), V(vf, i, j1, 0)], mat_reveal))
+                    rev.add(mb.face([V(vf, i, j1, 0), V(vb, i, j1, thickness), V(vb, i + 1, j1, thickness), V(vf, i + 1, j1, 0)], mat_reveal))
             for j in range(j0, j1):  # jambas
                 if i0 > 0:
-                    rev.add(mb.face([V(vf, i0, j + 1, 0), V(vb, i0, j + 1, thickness), V(vb, i0, j, thickness), V(vf, i0, j, 0)], mat_reveal))
+                    rev.add(mb.face([V(vf, i0, j, 0), V(vb, i0, j, thickness), V(vb, i0, j + 1, thickness), V(vf, i0, j + 1, 0)], mat_reveal))
                 if i1 < nu:
-                    rev.add(mb.face([V(vf, i1, j, 0), V(vb, i1, j, thickness), V(vb, i1, j + 1, thickness), V(vf, i1, j + 1, 0)], mat_reveal))
+                    rev.add(mb.face([V(vf, i1, j + 1, 0), V(vb, i1, j + 1, thickness), V(vb, i1, j, thickness), V(vf, i1, j, 0)], mat_reveal))
         mb._reveal_faces = rev
     return mb
 

@@ -206,6 +206,11 @@ def main():
             o.data.color_attributes.active_color = o.data.color_attributes["AO"]
     # exportación: un GLB por malla (el importador del motor no puede combinarlas por error), solo nombres de material
     info = dict(id=bid, mallas={})
+    # orientación (kit/orient.py): islas o grupos cerrados al revés o incoherentes por malla (deben ser 0: en UE serían huecos);
+    # si no, la comprobación orientacion_sin_islas_invertidas sale False y el modelo no queda "ok"
+    from kit import orient
+    o_inv, o_seam, o_rep = orient.report([o for k, o in parts.items() if k != "Colision"], log=log)
+    info["orientacion"] = dict(invertidas=o_inv, costuras=o_seam, por_malla=o_rep)
     for k, o in parts.items():
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
@@ -269,6 +274,7 @@ def main():
     else:
         # apoya en z = 0; las zapatas de los pilotes y los dados de las cabañas se entierran hasta 0,15 m (bajo el piso del mapa)
         checks["base_en_suelo"] = -0.2 <= float(mins[2]) <= 0.06
+    checks["orientacion_sin_islas_invertidas"] = info["orientacion"]["invertidas"] == 0
     info["comprobaciones"] = checks
     info["ok"] = all(checks.values())
     info["mib_total"] = round(sum(d["mib"] for d in info["mallas"].values()), 2)

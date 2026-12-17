@@ -2726,6 +2726,38 @@ def woodpile(seed, L, H):
     return mb
 
 
+def _half_gable_cull(mb, band=0.03):
+    """Media cubierta a dos aguas (cumbrera contra el muro): quita las piezas que quedan enteras del lado +y y, de las que
+    cruzan la cumbrera, las caras con centro a más de `band` del eje. Antes se quitaban las caras con centro en y > 0: la tabla
+    de cumbrera (0,04, centrada en y = 0) perdía al azar sus cabezas (testas) y tramos de canto, y quedaba hueca (se veía su
+    cara de dentro desde arriba: magenta en la revisión del 17-dic). Con `band` > RIDGE_T / 2 queda cerrada."""
+    import bmesh
+    bm = mb.bm
+    bm.verts.index_update()
+    seen, kill = set(), []
+    for v0 in bm.verts:
+        if v0.index in seen:
+            continue
+        stack, isl = [v0], []
+        seen.add(v0.index)
+        while stack:
+            v = stack.pop()
+            isl.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w.index not in seen:
+                    seen.add(w.index)
+                    stack.append(w)
+        if min(v.co.y for v in isl) > -0.001:                      # pieza del faldón de atrás (cabios, clavos): fuera entera
+            kill.extend({f for v in isl for f in v.link_faces})
+    kill = set(kill) | {f for f in bm.faces if f.calc_center_median().y > band}
+    bmesh.ops.delete(bm, geom=list(kill), context="FACES")
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    return len(kill)
+
+
 def build_porch(cfg, shell, det, roof, r):
     """Porche de madera: dados de concreto con base de acero, postes 6x6 (0,14) con fendas, viga doble de 2x8 atornillada sobre
     los postes con tornapuntas de 4x4, viga de amarre (ledger) a la casa con pijas, vigas de piso 2x6 perpendiculares a la casa
@@ -2890,15 +2922,15 @@ def build_porch(cfg, shell, det, roof, r):
         Lr, depth = (y1 - y0) + 0.4, dep
         frame = rf.roof_frame("gable", Lr, 2 * depth, pitch, 0.35, seed=cfg["seed"] + 30, cover="sheet", tails=True, ties=False, blocking=False)
         sheet = rf.corrugated_roof(Lr, 2 * depth, pitch, 0.35, seed=cfg["seed"] + 30, detail="low")
-        for mb in (frame, sheet):
-            ac.cull_pred(mb, lambda c: c.y > 0.0)
+        _half_gable_cull(frame)
+        ac.cull_pred(sheet, lambda c: c.y > 0.0)
         M = T(-w / 2 - 0.045, (y0 + y1) / 2, zpost + 0.16) @ RZ(-90)          # separada de cinta y esquineros
     else:
         Lr, depth = (x1 - x0) + 0.4, dep
         frame = rf.roof_frame("gable", Lr, 2 * depth, pitch, 0.35, seed=cfg["seed"] + 30, cover="boards", tails=False, ties=False, blocking=False)
         sheet = rf.board_roof_stepped(Lr, 2 * depth, pitch, 0.35, seed=cfg["seed"] + 30)
-        for mb in (frame, sheet):
-            ac.cull_pred(mb, lambda c: c.y > 0.0)
+        _half_gable_cull(frame)
+        ac.cull_pred(sheet, lambda c: c.y > 0.0)
         M = T((x0 + x1) / 2, yf - 0.045, zpost + 0.16)                        # separada de cinta, esquineros y sillares
     roof.join(frame, M)
     roof.join(sheet, M)

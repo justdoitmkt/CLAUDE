@@ -578,8 +578,8 @@ def _sag_panel(mb, xa, xb, ya, yb, zf, sag, nx=6, ny=4):
             z = zf(y) - sag * math.sin(math.pi * v) * (0.6 + 0.4 * math.sin(math.pi * u))
             V[i, j] = mb.bm.verts.new((x, y, z))
     for i in range(nx):
-        for j in range(ny):
-            mb.face([V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]], "plastic")
+        for j in range(ny):                     # cara de vinilo hacia ABAJO: es una hoja de una cara que se ve desde la nave
+            mb.face([V[i, j], V[i, j + 1], V[i + 1, j + 1], V[i + 1, j]], "plastic")
 
 
 LINER_PINS = (KNEE + 0.10, 3.9, 5.4, 6.7)              # largueros de muro: ahí la manta queda sujeta (sin comba)
