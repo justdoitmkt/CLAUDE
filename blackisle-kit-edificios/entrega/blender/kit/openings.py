@@ -2205,6 +2205,10 @@ def rolling_shutter(w, h, seed=0, dent=0.5, open_frac=0.0):
             d += kd * max(0.0, 1.0 - q) ** 1.5
         d -= pry * math.exp(-((x - pxc) / 0.5) ** 2) * _smooth((zb0 + 0.55 - z) / 0.55)
         v.co.y += d * ex
+    # (revisión de caras, 17-dic) Las duelas son lámina de dos caras a 0,8 mm; las abolladuras y patadas alabean sus
+    # cuadriláteros y, si cada cara se triangula por su propio orden de vértices, la de delante y la de atrás se cruzan en
+    # el centro del cuadro: en MUE_1 se veía el revés de una duela torcida desde la nave. Misma diagonal física en ambas.
+    _tri_xz(cur.bm)
     _declump(cur, dist=0.00012, push=0.00025)   # solo lo que soldaría un merge de 0,1 mm (sin pliegues visibles)
     _merge(mb, cur)
     return mb
