@@ -1032,12 +1032,33 @@ def _rot_z(deg):
     return Matrix.Rotation(math.radians(deg), 4, "Z")
 
 
-def cull_faces(mb, boxes):
-    """Quita las caras cuyo centro cae dentro de alguna caja (x0, y0, z0, x1, y1, z1). Para mallas soldadas (teja)."""
+def cull_faces(mb, boxes, seal=("mortar",)):
+    """Quita las caras cuyo centro cae dentro de alguna caja (x0, y0, z0, x1, y1, z1). Para mallas soldadas (teja).
+    seal: materiales de piezas macizas (cordones de mortero de caballetes y limatesas) cuyo corte se tapa con su cara.
+    (revisión de caras, 17-dic) En APT_B la esquina arrancada cortaba los cordones de la limatesa SO y dejaba la boca
+    abierta: desde el frente se veía el interior del cordón (magenta en la revisión)."""
     import bmesh
-    kill = [f for f in mb.bm.faces if any(b[0] <= c.x <= b[3] and b[1] <= c.y <= b[4] and b[2] <= c.z <= b[5]
-                                          for c in (f.calc_center_median(),) for b in boxes)]
-    bmesh.ops.delete(mb.bm, geom=kill, context="FACES")
+    bm = mb.bm
+    kill = [f for f in bm.faces if any(b[0] <= c.x <= b[3] and b[1] <= c.y <= b[4] and b[2] <= c.z <= b[5]
+                                       for c in (f.calc_center_median(),) for b in boxes)]
+    sm = {i for i, n in enumerate(getattr(mb, "mats", [])) if n in seal}
+    cut = {e for f in kill for e in f.edges} if sm else set()
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    rim = [e for e in cut if e.is_valid and len(e.link_faces) == 1 and e.link_faces[0].material_index in sm]
+    if rim:
+        res = bmesh.ops.holes_fill(bm, edges=rim, sides=0)
+        for f in res.get("faces", []):
+            nb = [g for e in f.edges for g in e.link_faces if g is not f]
+            if nb:
+                f.material_index = nb[0].material_index
+                f.smooth = False
+                # la tapa mira hacia afuera: contraria al sentido en que el vecino recorre la arista común
+                e = next(e for e in f.edges if len(e.link_faces) == 2)
+                g = next(g for g in e.link_faces if g is not f)
+                lf = next(l for l in f.loops if l.edge is e)
+                lg = next(l for l in g.loops if l.edge is e)
+                if lf.vert is lg.vert:
+                    f.normal_flip()
     return len(kill)
 
 
