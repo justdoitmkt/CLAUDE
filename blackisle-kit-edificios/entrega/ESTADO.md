@@ -1045,5 +1045,5 @@ Notas honestas:
 - MIL_1 Malla pasa de 3,3 M triángulos en un grupo (3 349 518), igual que antes.
 - Los .blend sin `_ue` (lookdev) son del 19-nov y no se regeneraron; la entrega final usa solo los `<ID>_ue.blend`.
 - APT_A, COM_1, MIL_1 y MIL_2 `_ue.blend` pasan de 100 MB y no están en la rama; van en los ZIP de la entrega final.
-- Entrega final en la carpeta del proyecto de Claude Duet: `black-isle-modelos/final/` (6 ZIP: kit UE5 en dos partes y los
-  13 `_ue.blend` en cuatro) y `black-isle-vistas/` (vistas y una hoja por modelo).
+- Entrega final en la carpeta del proyecto de Claude Duet: `black-isle-modelos/final/` (6 ZIP de menos de 480 MB, porque la
+  carpeta no acepta archivos de más de ~500 MiB: kit UE5 en tres partes y los 13 `_ue.blend` en tres) y `black-isle-vistas/` (vistas y una hoja por modelo).
