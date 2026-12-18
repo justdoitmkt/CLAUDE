@@ -1,5 +1,5 @@
 {
- "tris": 990826,
+ "tris": 990512,
  "mem_mb": 282.0,
  "materials": [
   "BLK_cable",
@@ -13,5 +13,66 @@
   "BLK_wood",
   "BLK_wood_dark",
   "BLK_wood_grey"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "CAB_2_pilotes_Shell": {
+    "islas": 2309,
+    "cerradas": 2309,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 2309,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_2_pilotes_Details": {
+    "islas": 1654,
+    "cerradas": 1649,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 5,
+    "costuras": 0,
+    "soldadas_cerradas": 1649,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_2_pilotes_Interior": {
+    "islas": 1730,
+    "cerradas": 1730,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 1730,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_2_pilotes_Roof": {
+    "islas": 2314,
+    "cerradas": 2248,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 66,
+    "costuras": 0,
+    "soldadas_cerradas": 2248,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 8007,
+   "cerradas_volteadas": 304,
+   "recalculadas": 80,
+   "cerradas_tras_recalculo": 9,
+   "grupos_abiertos_devueltos": 18
+  }
+ }
 }

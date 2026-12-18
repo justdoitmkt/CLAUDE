@@ -1,5 +1,5 @@
 {
- "tris": 3341720,
+ "tris": 3341802,
  "mem_mb": 388.4,
  "materials": [
   "BLK_aluminium",
@@ -44,5 +44,90 @@
   "BLK_wood_grey",
   "BLK_wood_red",
   "BLK_wood_varnish"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "GRA_1_tienda_Shell": {
+    "islas": 28,
+    "cerradas": 26,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 2,
+    "costuras": 0,
+    "soldadas_cerradas": 26,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "GRA_1_tienda_Details": {
+    "islas": 2031,
+    "cerradas": 1749,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 282,
+    "costuras": 0,
+    "soldadas_cerradas": 1749,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "GRA_1_tienda_Interior": {
+    "islas": 466,
+    "cerradas": 454,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 12,
+    "costuras": 0,
+    "soldadas_cerradas": 454,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "GRA_1_tienda_Roof": {
+    "islas": 4883,
+    "cerradas": 1,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 4882,
+    "costuras": 0,
+    "soldadas_cerradas": 1,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "GRA_1_tienda_Furniture": {
+    "islas": 36297,
+    "cerradas": 34760,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 1537,
+    "costuras": 0,
+    "soldadas_cerradas": 34760,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "GRA_1_tienda_Wire": {
+    "islas": 4273,
+    "cerradas": 1469,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 2804,
+    "costuras": 0,
+    "soldadas_cerradas": 1469,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 47978,
+   "cerradas_volteadas": 631,
+   "recalculadas": 9520,
+   "cerradas_tras_recalculo": 1,
+   "grupos_abiertos_devueltos": 430
+  }
+ }
 }

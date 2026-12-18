@@ -1,5 +1,5 @@
 {
- "tris": 6099751,
+ "tris": 6100057,
  "mem_mb": 388.4,
  "materials": [
   "BLK_aluminium",
@@ -24,5 +24,102 @@
   "BLK_sign_white",
   "BLK_steel",
   "BLK_vinyl"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "COM_1_antena_Shell": {
+    "islas": 8,
+    "cerradas": 4,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 4,
+    "costuras": 0,
+    "soldadas_cerradas": 4,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "COM_1_antena_Details": {
+    "islas": 12550,
+    "cerradas": 11148,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 1402,
+    "costuras": 0,
+    "soldadas_cerradas": 11148,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "COM_1_antena_Interior": {
+    "islas": 1,
+    "cerradas": 1,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 1,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "COM_1_antena_Roof": {
+    "islas": 5,
+    "cerradas": 5,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 5,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "COM_1_antena_Furniture": {
+    "islas": 6992,
+    "cerradas": 5928,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 1064,
+    "costuras": 0,
+    "soldadas_cerradas": 5928,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "COM_1_antena_Fence": {
+    "islas": 3279,
+    "cerradas": 3178,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 101,
+    "costuras": 0,
+    "soldadas_cerradas": 3178,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "COM_1_antena_Wire": {
+    "islas": 3052,
+    "cerradas": 3011,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 41,
+    "costuras": 0,
+    "soldadas_cerradas": 3011,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 25887,
+   "cerradas_volteadas": 1510,
+   "recalculadas": 2654,
+   "cerradas_tras_recalculo": 42,
+   "grupos_abiertos_devueltos": 1030
+  }
+ }
 }

@@ -1,5 +1,5 @@
 {
- "tris": 4814556,
+ "tris": 4815014,
  "mem_mb": 218.1,
  "materials": [
   "BLK_aluminium",
@@ -34,5 +34,66 @@
   "BLK_wood",
   "BLK_wood_dark",
   "BLK_wood_od"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "MIL_2_avanzada_Details": {
+    "islas": 8894,
+    "cerradas": 5323,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 3571,
+    "costuras": 0,
+    "soldadas_cerradas": 5323,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_2_avanzada_Furniture": {
+    "islas": 6552,
+    "cerradas": 6499,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 53,
+    "costuras": 0,
+    "soldadas_cerradas": 6499,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_2_avanzada_Fence": {
+    "islas": 4314,
+    "cerradas": 4310,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 4,
+    "costuras": 0,
+    "soldadas_cerradas": 4310,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_2_avanzada_Cargo": {
+    "islas": 4876,
+    "cerradas": 4064,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 812,
+    "costuras": 0,
+    "soldadas_cerradas": 4064,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 24636,
+   "cerradas_volteadas": 773,
+   "recalculadas": 4512,
+   "cerradas_tras_recalculo": 72,
+   "grupos_abiertos_devueltos": 3272
+  }
+ }
 }

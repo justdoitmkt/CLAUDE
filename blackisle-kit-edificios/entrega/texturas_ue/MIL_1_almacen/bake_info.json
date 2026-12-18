@@ -1,5 +1,5 @@
 {
- "tris": 14549037,
+ "tris": 14550518,
  "mem_mb": 388.4,
  "materials": [
   "BLK_aluminium",
@@ -33,5 +33,114 @@
   "BLK_steel",
   "BLK_wood",
   "BLK_wood_od"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "MIL_1_almacen_Shell": {
+    "islas": 14,
+    "cerradas": 14,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 14,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Details": {
+    "islas": 10588,
+    "cerradas": 10519,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 69,
+    "costuras": 0,
+    "soldadas_cerradas": 10519,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Interior": {
+    "islas": 862,
+    "cerradas": 728,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 134,
+    "costuras": 0,
+    "soldadas_cerradas": 728,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Roof": {
+    "islas": 597,
+    "cerradas": 597,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 597,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Furniture": {
+    "islas": 18511,
+    "cerradas": 17485,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 1026,
+    "costuras": 0,
+    "soldadas_cerradas": 17485,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Fence": {
+    "islas": 9772,
+    "cerradas": 9764,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 8,
+    "costuras": 0,
+    "soldadas_cerradas": 9764,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Cargo": {
+    "islas": 43929,
+    "cerradas": 18387,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 25542,
+    "costuras": 0,
+    "soldadas_cerradas": 18387,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "MIL_1_almacen_Wire": {
+    "islas": 56091,
+    "cerradas": 56010,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 81,
+    "costuras": 0,
+    "soldadas_cerradas": 56010,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 140364,
+   "cerradas_volteadas": 34125,
+   "recalculadas": 28312,
+   "cerradas_tras_recalculo": 1452,
+   "grupos_abiertos_devueltos": 2429
+  }
+ }
 }

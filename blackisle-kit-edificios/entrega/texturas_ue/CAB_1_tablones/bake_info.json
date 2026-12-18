@@ -1,5 +1,5 @@
 {
- "tris": 2219079,
+ "tris": 2218700,
  "mem_mb": 282.0,
  "materials": [
   "BLK_brick",
@@ -13,5 +13,66 @@
   "BLK_wood",
   "BLK_wood_dark",
   "BLK_wood_grey"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "CAB_1_tablones_Shell": {
+    "islas": 4685,
+    "cerradas": 4685,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 4685,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_1_tablones_Details": {
+    "islas": 1860,
+    "cerradas": 1817,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 43,
+    "costuras": 0,
+    "soldadas_cerradas": 1817,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_1_tablones_Interior": {
+    "islas": 3572,
+    "cerradas": 3572,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 3572,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_1_tablones_Roof": {
+    "islas": 4086,
+    "cerradas": 4018,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 68,
+    "costuras": 0,
+    "soldadas_cerradas": 4018,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 14203,
+   "cerradas_volteadas": 657,
+   "recalculadas": 247,
+   "cerradas_tras_recalculo": 136,
+   "grupos_abiertos_devueltos": 20
+  }
+ }
 }

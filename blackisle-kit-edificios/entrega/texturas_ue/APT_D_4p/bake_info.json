@@ -1,5 +1,5 @@
 {
- "tris": 3778986,
+ "tris": 3811300,
  "mem_mb": 388.4,
  "materials": [
   "BLK_aluminium",
@@ -23,6 +23,7 @@
   "BLK_paper",
   "BLK_plaster",
   "BLK_plastic",
+  "BLK_plastic_blue",
   "BLK_polymer",
   "BLK_rubber",
   "BLK_sand",
@@ -33,5 +34,78 @@
   "BLK_wood",
   "BLK_wood_dark",
   "BLK_wood_grey"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "APT_D_4p_Shell": {
+    "islas": 269,
+    "cerradas": 269,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 269,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "APT_D_4p_Details": {
+    "islas": 10323,
+    "cerradas": 10288,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 35,
+    "costuras": 0,
+    "soldadas_cerradas": 10288,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "APT_D_4p_Interior": {
+    "islas": 6836,
+    "cerradas": 6836,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 6836,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "APT_D_4p_Roof": {
+    "islas": 8630,
+    "cerradas": 3116,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 5514,
+    "costuras": 0,
+    "soldadas_cerradas": 3116,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "APT_D_4p_Skirt": {
+    "islas": 307,
+    "cerradas": 307,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 307,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 26365,
+   "cerradas_volteadas": 3177,
+   "recalculadas": 5846,
+   "cerradas_tras_recalculo": 297,
+   "grupos_abiertos_devueltos": 4809
+  }
+ }
 }

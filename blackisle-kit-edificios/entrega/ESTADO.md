@@ -965,3 +965,85 @@ Notas honestas:
 - La limpieza de coplanares borra bastante más área que en la tabla del 2026-11-19 (aquella era del horneado sin --ue). Pendiente que la revisión independiente confirme en las vistas que no faltan caras visibles en APT_A a D, HOS_1 y MUE_1.
 - APT_A_5p_ue.blend (113 MB) y COM_1_antena_ue.blend (106 MB) pasan del límite de 100 MB de GitHub: dejan de versionarse, igual que los MIL_*_ue.blend, y se regeneran con `scripts/cadena_ue5.sh`.
 - Los .blend y .glb de lookdev (sin --ue) y `render_final` no se rehornearon en esta pasada.
+
+## Caras invertidas, código congelado y entrega final (2026-12-17 y 18)
+La revisión independiente del 17-dic encontró caras al revés después del rehorneado (APT_A a D, HOS_1, GRA_1, MUE_1 y, menos,
+MIL_1, MIL_2, COM_1, CAB_3, CAB_1). Causas y arreglos, un commit cada uno:
+- **e1eaeba**: `MB.finish` corría `recalc_face_normals` sobre la malla entera y volteaba al azar piezas abiertas. Nuevo
+  `kit/orient.py` orienta cada isla cerrada por su volumen con signo; las abiertas conservan el sentido del constructor.
+  `wall_with_openings` con tapas, mochetas, dintel, alféizar y jambas en el sentido correcto. `bake_apt.py` y `export_ue5.py`
+  cuentan islas cerradas al revés por grupo y la exportación no da OK si hay alguna.
+- **6221ff6**: piezas delgadas en coplanares, chaflanes y cartelas de COM_1, frente de la buhardilla de APT_D, mortero de
+  cumbrera, folíolos de la palmera de HOS_1 en doble cara, guardamanos M-LOK.
+- **f15170e** y **3148e1a**: la limpieza de coplanares hundía 3 mm caras de láminas más delgadas y las atravesaba (el rayo que
+  mide el grosor chocaba con la propia cara); el faldón abollado de la caja de la cortina se triangulaba distinto por delante y
+  por detrás y las dos caras se cruzaban.
+- **dd6b55f**: `cull_faces` dejaba abiertos los cordones de mortero de las limatesas en la esquina arrancada de APT_B y en el
+  casetón de APT_A/C; ahora los tapa.
+- **3ce4b51**: las duelas abolladas de la cortina enrollable se triangulan con la misma diagonal en las dos caras (en MUE_1 se
+  veía el revés de una duela desde la nave). Afecta APT_A a D, HOS_1 y MUE_1.
+
+**Código congelado en 3ce4b51** (Héctor, 17-dic 19:18 UTC: "Congela y entrega"): desde ahí no se corrigió nada; lo que se
+encontró después solo se anota aquí. Rehorneado final con `scripts/cadena_ue5.sh`, un modelo a la vez:
+- 12 modelos rehorneados y exportados, 12 KIT_OK: 11 con 3ce4b51 y GRA_1 con dd6b55f (ver abajo). CAB_2_pilotes no se rehorneó: su kit es del 17-dic 04:43 (e1eaeba)
+  y los arreglos posteriores no cambian sus caras (no tiene cortina y la prueba de coplanares dio 0 caras distintas). GRA_1 empezó a hornear a las 18:34 con dd6b55f y el cambio de 3ce4b51 (19:09) no toca ninguna de
+  sus caras (solo cortinas enrollables, que GRA_1 no tiene).
+- **0 islas cerradas al revés** en todos los grupos de los 13 modelos (conteo de `export_ue5.py`).
+- MUE_1 se quedó sin memoria una vez (BAKE_FAIL) mientras corría al mismo tiempo el render de revisión de MIL_1 (10,4 GB);
+  se volvió a hornear al final de la cola con el mismo código y salió bien. El entorno se reinició a mitad del horneado de
+  APT_B; se relanzó la cadena con el mismo código. Para no repetirlo: no correr renders de revisión pesados junto a un
+  horneado, y activar el swap de 16 GB.
+- Revisión de cada modelo con magenta (caras traseras pintadas de magenta) en sus vistas de revisión y en 12 vistas en
+  anillo; cada mancha mayor a 0,001 % se sondeó con rayo desde la cámara (dot > 0: cara al revés; dot < 0: luz sobre cara al
+  derecho).
+
+### Defectos que quedan (no se corrigen por el congelamiento)
+Se ven a simple vista:
+- **MIL_1_almacen · remate del alero trasero**: tiras planas de una cara (pintura beige, grupo Detalle) a lo largo de los
+  30,3 m del lado de atrás (x −20,15 a 10,15 m, y 18,14–18,31 m, z 7,0–7,2 m) miran hacia adentro. Anillo 180° 1,524 %,
+  225° 0,452 %, alto 135° 0,191 %, alto 225° 0,184 %. En UE5 el borde del techo trasero probablemente se verá abierto desde
+  afuera.
+- **MIL_2_avanzada · dos ventanas de malla de la carpa**: paneles planos (BLK_cable, 108 caras, 0,92 × 0,57 m, x ±0,75 a
+  ±1,67 m, y 3,03 m, z 1,04–1,61 m) en la pared trasera, de dos capas, miran hacia afuera. Dentro 0,591 %, frente 0,213 %,
+  anillo 180° 0,193 %. En UE5 probablemente se verán como huecos sin malla desde adentro y desde atrás.
+- **CAB_3_ladrillo · paredes interiores de tabla**: se ven con una cuadrícula de líneas oscuras. No es de caras: el atlas
+  horneado de `walls_main` (2048) quedó partido en muchas islas UV pequeñas y el fondo negro del atlas se cuela en los bordes.
+  Ya estaba en d845b3f; en 4f9b618 (19-nov) se veía bien. Arreglo pendiente: desdoblado UV o margen del horneado, y
+  rehornear solo CAB_3.
+
+Menores (casi no se notan):
+- GRA_1_tienda: casquillos de plástico abiertos de las lámparas colgantes y un foco de vidrio abierto, al revés (granero
+  0,047 %, patio 0,001 %).
+- COM_1_antena: dos placas planas de lámina galvanizada de una cara junto al portón (29 × 47 y 27 × 35 cm, 1,2–1,7 m de
+  alto), vistas por detrás desde fuera de la malla (anillo 45° 0,037 %, 90° 0,030 %).
+- MIL_2_avanzada: abrazaderas pequeñas de aluminio del armazón de la carpa (unos 3 cm), al revés.
+- MIL_1_almacen: dos sacos de arena junto al acceso (10 a 30 cm), al revés (acceso 0,003 %).
+- CAB_1_tablones: una pieza de lámina oxidada junto al tubo de la estufa sobre el techo y una tablita de 22 × 2 cm junto al
+  alero, al revés (alto 0,004 %, anillo 90° 0,005 %).
+- APT_A_5p: astilla de madera de 3 × 16 cm en el hueco de daño del techo, al revés (alto 0,001 %).
+- APT_C_3p: astilla de madera de dos caras en el daño del techo, al revés (alto 0,002 %).
+Limpios (0,000 % o solo luz): APT_B_4p, APT_D_4p, HOS_1_pueblo, CAB_2_pilotes, CAB_3_ladrillo (en caras), MUE_1_carga (la duela de la cortina ya no se ve al revés desde la nave).
+
+### Triángulos por modelo en el kit UE5 (de `kit_ue5/manifiesto.json`, sin la malla de colisión)
+| Modelo | Triángulos (sin colisión) | Grupos |
+|---|---|---|
+| APT_A_5p | 5 336 757 | Estructura 2 151 254, Detalle 2 571 620, Escombro 547 548, Vidrio 66 335 |
+| APT_B_4p | 4 191 729 | Estructura 1 566 335, Detalle 2 402 347, Escombro 176 010, Vidrio 47 037 |
+| APT_C_3p | 3 259 169 | Estructura 1 349 742, Detalle 1 539 021, Escombro 325 838, Vidrio 44 568 |
+| APT_D_4p | 3 811 300 | Estructura 1 857 054, Detalle 1 745 216, Escombro 153 230, Vidrio 55 800 |
+| CAB_1_tablones | 2 218 700 | Estructura 1 243 872, Detalle 971 736, Vidrio 3 092 |
+| CAB_2_pilotes | 990 512 | Estructura 646 274, Detalle 342 010, Vidrio 2 228 |
+| CAB_3_ladrillo | 1 758 516 | Estructura 1 424 234, Detalle 329 438, Vidrio 4 844 |
+| MUE_1_carga | 3 636 756 | Estructura 796 616, Detalle 2 807 202, Escombro 21 862, Vidrio 11 076 |
+| HOS_1_pueblo | 3 288 511 | Estructura 32 268, Detalle 1 124 432, Mobiliario 2 104 745, Vidrio 27 066 |
+| GRA_1_tienda | 3 341 802 | Estructura 307 268, Detalle 283 382, Mobiliario 2 171 136, Malla 529 666, Vidrio 50 350 |
+| COM_1_antena | 6 100 057 | Estructura 472, Detalle 1 953 392, Mobiliario 689 444, Perimetro 1 717 415, Malla 1 732 486, Vidrio 6 848 |
+| MIL_1_almacen | 14 550 518 | Estructura 166 402, Detalle 1 963 061, Mobiliario 2 972 017, Perimetro 3 241 482, Carga 2 835 430, Malla 3 349 518, Vidrio 22 608 |
+| MIL_2_avanzada | 4 815 014 | Detalle 1 130 102, Mobiliario 1 739 864, Perimetro 788 775, Carga 1 127 689, Vidrio 28 584 |
+
+Notas honestas:
+- MIL_1 Malla pasa de 3,3 M triángulos en un grupo (3 349 518), igual que antes.
+- Los .blend sin `_ue` (lookdev) son del 19-nov y no se regeneraron; la entrega final usa solo los `<ID>_ue.blend`.
+- APT_A, COM_1, MIL_1 y MIL_2 `_ue.blend` pasan de 100 MB y no están en la rama; van en los ZIP de la entrega final.
+- Entrega final en la carpeta del proyecto de Claude Duet: `black-isle-modelos/final/` (6 ZIP: kit UE5 en dos partes y los
+  13 `_ue.blend` en cuatro) y `black-isle-vistas/` (vistas y una hoja por modelo).

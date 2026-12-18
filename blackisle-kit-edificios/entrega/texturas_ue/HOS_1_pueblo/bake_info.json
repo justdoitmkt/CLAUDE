@@ -1,5 +1,5 @@
 {
- "tris": 3284179,
+ "tris": 3288511,
  "mem_mb": 388.4,
  "materials": [
   "BLK_aluminium",
@@ -15,6 +15,7 @@
   "BLK_glass",
   "BLK_gravel",
   "BLK_gunmetal",
+  "BLK_hay",
   "BLK_linen",
   "BLK_mortar",
   "BLK_paint_green",
@@ -42,5 +43,78 @@
   "BLK_wood_grey",
   "BLK_wood_varnish",
   "BLK_wool_blue"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "HOS_1_pueblo_Shell": {
+    "islas": 141,
+    "cerradas": 141,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 141,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "HOS_1_pueblo_Details": {
+    "islas": 9252,
+    "cerradas": 7912,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 1340,
+    "costuras": 0,
+    "soldadas_cerradas": 7912,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "HOS_1_pueblo_Interior": {
+    "islas": 409,
+    "cerradas": 409,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 409,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "HOS_1_pueblo_Roof": {
+    "islas": 6,
+    "cerradas": 6,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 6,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "HOS_1_pueblo_Furniture": {
+    "islas": 18618,
+    "cerradas": 14240,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 4378,
+    "costuras": 0,
+    "soldadas_cerradas": 14240,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 28426,
+   "cerradas_volteadas": 2998,
+   "recalculadas": 5878,
+   "cerradas_tras_recalculo": 160,
+   "grupos_abiertos_devueltos": 1514
+  }
+ }
 }

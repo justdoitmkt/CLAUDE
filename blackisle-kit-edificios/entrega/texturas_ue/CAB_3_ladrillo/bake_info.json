@@ -1,5 +1,5 @@
 {
- "tris": 1758444,
+ "tris": 1758516,
  "mem_mb": 282.0,
  "materials": [
   "BLK_brick",
@@ -17,5 +17,66 @@
   "BLK_wood",
   "BLK_wood_dark",
   "BLK_wood_grey"
- ]
+ ],
+ "orientacion": {
+  "invertidas": 0,
+  "costuras": 0,
+  "por_grupo": {
+   "CAB_3_ladrillo_Shell": {
+    "islas": 5817,
+    "cerradas": 5817,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 5817,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_3_ladrillo_Details": {
+    "islas": 3109,
+    "cerradas": 3101,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 8,
+    "costuras": 0,
+    "soldadas_cerradas": 3101,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_3_ladrillo_Interior": {
+    "islas": 3220,
+    "cerradas": 3220,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 0,
+    "costuras": 0,
+    "soldadas_cerradas": 3220,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   },
+   "CAB_3_ladrillo_Roof": {
+    "islas": 2016,
+    "cerradas": 2012,
+    "invertidas": 0,
+    "caras_inv": 0,
+    "area_inv": 0.0,
+    "abiertas": 4,
+    "costuras": 0,
+    "soldadas_cerradas": 2012,
+    "soldadas_inv": 0,
+    "soldadas_incoherentes": 0
+   }
+  },
+  "finish": {
+   "islas": 14162,
+   "cerradas_volteadas": 598,
+   "recalculadas": 5059,
+   "cerradas_tras_recalculo": 5047,
+   "grupos_abiertos_devueltos": 7
+  }
+ }
 }
