@@ -227,7 +227,7 @@ def dormitorio(cx):
     z.p("ek.rug(3.0,2.0,7)", 5.6, 3.55, 0, solid=False)
     z.p("cl.kitchen_table(seed=3)", 5.6, 3.55, 0, 0.008)
     z.p("tray_set(21,6,1.3,0.6)", 5.6, 3.55, 0, 0.872, solid=False)
-    z.p("ut.lantern(2)", 5.95, 3.70, 0, 0.872, solid=False)
+    z.p("ut.lantern(2)", 6.12, 3.78, 0, 0.872, solid=False)
     for (u, v, a) in ((5.2, 2.78, 176), (6.1, 2.82, 190), (5.55, 4.50, -6), (6.82, 3.6, 92)):
         z.p("em.school_chair(1)" if u < 6 else "cp.folding_chair(seed=2)", u, v, a)
     z.p("sv.laundry_line(3.0,seed=3)", 6.2, 4.82, 0, 2.32, solid=False)
@@ -782,7 +782,7 @@ def bodega_gradas(cx):
 
     def q(a, r):
         return P.GC[0] + r * math.cos(math.radians(a)), P.GC[1] + r * math.sin(math.radians(a))
-    z.p("ec.bar_gate(1.24,2.02,3,leaves=1,open_deg=(76,))", P.GC[0], P.GC[1] - 13.42, 0, 0.0, solid=False, g="Fence")
+    z.p("ec.bar_gate(1.24,2.02,3,leaves=1,open_deg=(-104,))", P.GC[0], P.GC[1] - 13.42, 0, 0.0, solid=False, g="Fence")
     for k, a in enumerate((245.4, 250.0, 254.6)):
         z.crates(*q(a, 10.86), a + 90, 3, k)
     for k, a in enumerate((278.6, 285.6)):
@@ -795,8 +795,8 @@ def bodega_gradas(cx):
     z.p("st.crate_stack(seed=1)", *q(291.4, 11.2), 291.4 + 90, g="Camp")
     z.p("cp.folding_chair(seed=2)", *q(243.9, 12.75), 243.9, g="Camp")
     z.p("ut.lantern(2)", *q(262.2, 11.28), 0, 0.42, solid=False, g="Camp")
-    z.p("ut.tote(1)", *q(275.0, 11.35), 275.0 + 90, g="Camp")
-    z.p("ut.tote(2)", *q(275.0, 11.35), 275.0 + 94, 0.372, solid=False, g="Camp")
+    z.p("ut.tote(1)", *q(273.2, 11.20), 273.2 + 90, g="Camp")
+    z.p("ut.tote(2)", *q(273.2, 11.20), 273.2 + 94, 0.372, solid=False, g="Camp")
     z.p("fa.ladder(3.0,seed=1)", *q(296.8, 12.3), 20, 0.0, solid=False, g="Camp", tilt=_Rx(90) @ _T(0, 0, 0)) if False else None
     for a in (250, 270, 290):
         z.lig(*q(a, 12.6), 1.9)
@@ -1027,7 +1027,7 @@ def juegos(cx):
     vx, vy = 67.3, 21.9
     z.p("pj.volantin(1)", vx, vy, 20, solid=False)
     cx.solids.append(("juegos/volantín", [(vx + 1.24 * math.cos(PI / 6 * k), vy + 1.24 * math.sin(PI / 6 * k)) for k in range(12)], 0, 0.32))
-    for k, (a, r) in enumerate(((10, 0.62), (32, 0.70), (150, 0.66), (172, 0.62), (250, 0.68), (262, 0.95))):
+    for k, (a, r) in enumerate(((10, 0.62), (50, 0.70), (150, 0.66), (192, 0.62), (250, 0.68), (262, 0.95))):
         z.p(f"fo.jerry_can(seed={k % 2 + 1})", vx + r * math.cos(math.radians(a)), vy + r * math.sin(math.radians(a)), a + 80, 0.331, solid=False, cae=True)
     z.p("fa.bucket(seed=3)", vx + 0.66 * math.cos(1.6), vy + 0.66 * math.sin(1.6), 0, 0.331, solid=False, cae=True)
     z.p("pj.caballito(1)", 60.9, 22.6, -35)
