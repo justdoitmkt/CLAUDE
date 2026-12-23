@@ -110,3 +110,15 @@ def weed(seed=0, n=34, h=0.20, dry=0.45, spread=0.05):
                 for j in range(2):
                     mb.face([rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]], m)
     return mb
+
+
+def archivero(seed=1):
+    """Archivero de cuatro gavetas del kit con lámina gastada en vez de esmalte limpio."""
+    from .clinic_oficina import filing_cabinet
+    return remap(filing_cabinet(seed=seed), {"enamel": "locker_grey" if seed % 2 else "locker_green"})
+
+
+def armario(seed=1):
+    """Vitrina de munición del kit con el cuerpo de lámina gastada."""
+    from .store import ammo_cabinet
+    return remap(ammo_cabinet(seed=seed), {"steel": "locker_green" if seed % 2 else "locker_grey"})

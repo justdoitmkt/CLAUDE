@@ -92,7 +92,7 @@ def loose_bricks(w=2.0, l=1.4, n=26, seed=0):
         c = dm.chunk((s, s * rr.uniform(0.5, 0.9), s * rr.uniform(0.18, 0.5)), seed=seed * 31 + j, detail="mid")
         z0 = min(v.co.z for v in c.bm.verts)
         mb.join(c, _T(x, y, -z0 - 0.002) @ _Rz(rr.uniform(0, 360)))
-    return mb
+    return ep.remap(mb, {"mortar": "debris_fine", "plaster": "wall_cream", "sand": "debris_fine", "rubble": "debris_fine"})
 
 
 # -------------------------------------------------------------------------------------------------------- varilla y muñones
