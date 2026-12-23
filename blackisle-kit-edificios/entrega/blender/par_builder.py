@@ -883,6 +883,32 @@ def _aligera(o, key):
     bpy.data.meshes.remove(old)
 
 
+def cota_piso(p):
+    """Cota del piso de cada cuerpo para la suciedad al pie (p: n x 3 en coordenadas de planta)."""
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    out = np.zeros(len(p))
+    ed = (x > BX0 + 0.05) & (x < PX1 + 0.05) & (y > BY0 + 0.05) & (y < BY1 - 0.05)
+    out[ed] = np.where(z[ed] > HR - 0.02, HR, FL)
+    for (x0, x1, y0, y1) in WINGS.values():
+        a = (x > x0 + 0.05) & (x < x1 - 0.05) & (y > y0 + 0.05) & (y < y1 - 0.05)
+        out[a] = np.where(z[a] > WH - 0.02, WH, WZ)
+    c = (np.hypot(x - SX, y - SY) < SR + 0.02) & (z > SZ - 0.02)
+    out[c] = SZ
+    q = (np.hypot(x - QX, y - QY) < QA + 0.3) & (z > QZ - 0.02)
+    out[q] = QZ
+    return out
+
+
+def cota_azotea(p):
+    """Arranque del pretil (ennegrecido): el edificio y los dos cuartos; la concha y el quiosco no llevan."""
+    x, y = p[:, 0], p[:, 1]
+    out = np.full(len(p), 1e9)
+    out[(x > BX0 - 0.4) & (x < PX1 + 0.4) & (y > BY0 - 0.4) & (y < BY1 + 0.4)] = HR
+    for (x0, x1, y0, y1) in WINGS.values():
+        out[(x > x0 - 0.1) & (x < x1 + 0.1) & (y > y0 - 0.1) & (y < y1 + 0.1)] = WH
+    return out
+
+
 def pisos_colision():
     """Cajas de colisión de los pavimentos (la malla visible lleva miles de cantos que no hacen falta para caminar)."""
     mb = MB()

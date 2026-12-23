@@ -1,4 +1,4 @@
-"""caminable.py — prueba de recorrido de ESC_1: voxeliza TODA la geometría colocada (0,10 m) e inunda desde la calle con una cápsula de jugador
+"""caminable.py — prueba de recorrido de ESC_1 y PAR_1 (se elige por los nombres de la escena): voxeliza TODA la geometría colocada (0,10 m) e inunda desde la calle con una cápsula de jugador
 (radio 0,30 m, alto 1,75 m, escalón 0,45 m). Reporta qué porcentaje del piso libre de cada cuarto se alcanza y dibuja el plano por nivel.
 Uso: python tools/caminable.py escena.blend salida.png"""
 import os
@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import bpy  # noqa: E402
 import esc_builder as E  # noqa: E402
+import par_builder as P  # noqa: E402
 
 V, X0, Y0, ZB = 0.10, -9.0, -20.0, -0.3
 NX, NY, NZ = 640, 830, 118
@@ -22,6 +23,16 @@ CUARTOS = {
     2: {"dormitorio 1": (0.4, 0.4, 16.0, 7.6), "mando": (16.4, 0.4, 25.7, 7.6), "dormitorio 2": (26.1, 0.4, 35.4, 7.6), "nido": (35.9, 0.4, 45.0, 7.6), "dormitorio 3": (0.4, 10.6, 7.6, 20.0),
         "dormitorio 4": (0.4, 20.5, 7.6, 29.7), "baños PA": (0.4, 30.2, 7.6, 36.3), "aula": (37.7, 10.6, 45.0, 20.0), "municiones": (37.7, 20.5, 45.0, 29.7), "celda": (37.7, 30.2, 45.0, 36.3),
         "pasillo frente": (0.4, 8.3, 45.0, 10.0), "galería O": (8.3, 11, 10.0, 36), "galería E": (35.4, 11, 37.1, 36), "pasillo gimnasio": (0.4, 36.9, 45.0, 38.6)}}
+
+
+# PAR_1: cada espacio con su cota de piso, en coordenadas de planta
+PARQUE = {
+    "guardia": (3.2, 14.2, 10.8, 18.8, P.FL), "dormitorio": (3.2, 19.2, 10.8, 28.8, P.FL), "cocina": (3.2, 29.2, 10.8, 33.8, P.FL), "despensa": (3.2, 34.2, 10.8, 38.8, P.FL),
+    "baños": (3.2, 39.2, 10.8, 43.8, P.FL), "portal": (11.2, 14.2, 13.8, 43.8, P.FL), "quiosco": (P.QX - 3.4, P.QY - 3.4, P.QX + 3.4, P.QY + 3.4, P.QZ),
+    "escenario": (28.0, 51.0, 38.0, 57.0, P.SZ), "cuarto del jefe": (21.2, 53.7, 25.8, 58.8, P.WZ), "bodega de munición": (40.2, 53.7, 44.8, 58.8, P.WZ),
+    "bodega de las gradas": (30.5, 40.6, 35.5, 43.6, 0.055), "plaza": (14.4, 8.5, 50.0, 39.0, P.ZP), "cancha": (52.4, 28.4, 69.6, 58.6, P.ZC),
+    "juegos": (52.5, 3.0, 70.0, 25.0, 0.0), "huerto": (2.0, 46.0, 19.0, 60.0, 0.0), "norte": (20.0, 59.5, 50.0, 61.5, 0.0), "jardín sur": (2.0, 2.0, 26.0, 12.0, 0.0),
+    "contenedores y tiendas": (45.5, 40.0, 52.0, 60.0, 0.0), "espalda del edificio": (0.4, 14.0, 2.8, 44.0, 0.0)}
 
 
 def alcanza(libre, s):
@@ -47,12 +58,38 @@ def alcanza(libre, s):
     return vis
 
 
+def parque(occ, libre, vis, out):
+    from PIL import Image
+    malos = []
+    im = np.full((NX, NY, 3), 40, np.uint8)
+    im[occ[:, :, 10:20].any(2)] = (120, 120, 120)
+    im[libre[:, :, :40].any(2)] = (220, 90, 60)
+    im[vis[:, :, :40].any(2)] = (90, 200, 110)
+    for nm, (x0, y0, x1, y1, z) in PARQUE.items():
+        k0, k1 = int((z - 0.20 - ZB) / V), int((z + 0.25 - ZB) / V)
+        q = (slice(int((x0 - X0) / V), int((x1 - X0) / V)), slice(int((y0 - Y0) / V), int((y1 - Y0) / V)))
+        na, nb = int(libre[:, :, k0:k1].any(2)[q].sum()), int(vis[:, :, k0:k1].any(2)[q].sum())
+        if nb < 0.85 * na or na * V * V < 2.0:
+            malos.append(nm)
+        print(f"  {nm:24s} pisable {na * V * V:7.1f} m²  alcanzado {100 * nb / max(na, 1):5.1f} %", "" if nm not in malos else "  <<<<")
+    kr = int((P.HR - ZB) / V)
+    print("  azotea alcanzada:", int(vis[:, :, kr - 2:kr + 3].sum()), "(solo por la escalera marina)")
+    Image.fromarray(np.flipud(im.transpose(1, 0, 2))).save(out)
+    print("RECORRIDO", "OK" if not malos else f"INCOMPLETO {malos}")
+    sys.exit(1 if malos else 0)
+
+
 def main():
+    global X0, Y0, NX, NY, NZ
     src, out = sys.argv[1], sys.argv[2]
     t0 = time.time()
     bpy.ops.wm.open_mainfile(filepath=src)
+    par = any(o.name.startswith("PAR_1") for o in bpy.data.objects)
+    B, pre = (P, "PAR_1") if par else (E, "ESC_1")
+    if par:
+        X0, Y0, NX, NY, NZ = -6.0, -9.0, 840, 780, 118
     occ = np.zeros((NX, NY, NZ), bool)
-    off = np.array([E.ORG.x, E.ORG.y, E.ORG.z]) - np.array([X0, Y0, ZB])
+    off = np.array([B.ORG.x, B.ORG.y, B.ORG.z]) - np.array([X0, Y0, ZB])
 
     def mete(p):
         i = np.floor((p + off) / V).astype(np.int32)
@@ -61,7 +98,7 @@ def main():
         occ[i[:, 0], i[:, 1], i[:, 2]] = True
     pts = {}
     for o in bpy.data.objects:
-        if o.type != "MESH" or not o.name.startswith("ESC_1") or o.name.endswith("Graffiti"):
+        if o.type != "MESH" or not o.name.startswith(pre) or o.name.endswith("Graffiti"):
             continue
         me = o.data
         if me.name not in pts:                                       # nube de puntos de la malla: vértices + retícula en triángulos grandes
@@ -108,10 +145,13 @@ def main():
     libre = np.zeros_like(occ)                                       # se puede estar de pie sobre el vóxel k
     for k in range(NZ - H - 1):
         libre[:, :, k] = occ[:, :, k] & (cs[:, :, k + 1 + H] - cs[:, :, k + 1 + ST] == 0) & (cs1[:, :, k + 1 + H] - cs1[:, :, k + 1] == 0)
-    s = (int((22.7 - X0) / V), int((-17.0 - Y0) / V), kg - 1)
+    ini = (36.0, -6.5) if par else (22.7, -17.0)
+    s = (int((ini[0] - X0) / V), int((ini[1] - Y0) / V), kg - 1)
     assert libre[s], "la semilla no es pisable"
     vis = alcanza(libre, s)
     print(f"vóxeles pisables {int(libre.sum())}, alcanzados {int(vis.sum())}, {time.time() - t0:.0f} s", flush=True)
+    if par:
+        return parque(occ, libre, vis, out)
     # cada ruta a la planta alta por separado: se tapan las otras
     ESC = {"escalera O": (E.YA - 0.1, 19.0, E.YA + 1.8, 31.0), "escalera E": (E.W - E.YA - 1.8, 19.0, E.W - E.YA + 0.1, 31.0), "gimnasio": (8.2, 39.2, 37.1, 56.7),
            "esquina derrumbada": (35.7, -8.0, 56.0, 7.7)}

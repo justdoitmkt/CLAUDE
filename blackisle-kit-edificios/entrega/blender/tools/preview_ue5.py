@@ -20,11 +20,11 @@ ENT = os.path.abspath(os.path.join(HERE, "..", ".."))
 PREFIX = {"APT_A_5p": "A", "APT_B_4p": "B", "APT_C_3p": "C", "APT_D_4p": "D", "CAB_1_tablones": "CAB_1",
           "CAB_2_pilotes": "CAB_2", "CAB_3_ladrillo": "CAB_3", "MUE_1_carga": "MUE_1",
           "HOS_1_pueblo": "HOS_1", "GRA_1_tienda": "GRA_1", "COM_1_antena": "COM_1",
-          "MIL_1_almacen": "MIL_1", "MIL_2_avanzada": "MIL_2", "ESC_1_escuela": "ESC_1"}
+          "MIL_1_almacen": "MIL_1", "MIL_2_avanzada": "MIL_2", "ESC_1_escuela": "ESC_1", "PAR_1_parque": "PAR_1"}
 
 
-def _esc(v):
-    o = Vector((22.68, 28.5, 0.0))
+def _esc(v, o=(22.68, 28.5, 0.0)):
+    o = Vector(o)
     return [(k, tuple(Vector(a) - o), tuple(Vector(b) - o), ln) for k, (a, b, ln) in v.items()]
 
 
@@ -353,7 +353,7 @@ def main():
     sc.collection.objects.link(so)
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
-    if bid.startswith("ESC_"):                                # 45 M de triángulos en escena: aceleración compacta y sin deshacer
+    if bid.startswith(("ESC_", "PAR_")):                      # 45 M de triángulos en escena: aceleración compacta y sin deshacer
         sc.cycles.debug_use_compact_bvh = True
         sc.render.use_persistent_data = False
         bpy.context.preferences.edit.use_global_undo = False
@@ -385,9 +385,9 @@ def main():
     if solo is None or "exterior" in solo:
         bpy.ops.render.render(write_still=True)
         print("[preview] exterior", sc.render.filepath, flush=True)
-    if bid.startswith(("HOS_", "GRA_", "COM_", "MIL_", "ESC_")):        # en uso: luminarias encendidas (focos de la ficha)
+    if bid.startswith(("HOS_", "GRA_", "COM_", "MIL_", "ESC_", "PAR_")):        # en uso: luminarias encendidas (focos de la ficha)
         for i, p in enumerate(d.get("focos_m_blender", [])):
-            gra = bid.startswith(("GRA_", "ESC_"))
+            gra = bid.startswith(("GRA_", "ESC_", "PAR_"))
             Lf = bpy.data.lights.new(f"foco{i}", "POINT" if gra else "AREA")   # granero: foco desnudo de 100 W
             Lf.energy = 140.0 if gra else (320.0 if bid.startswith("MIL_1") else 30.0)    # almacén: luminarias de nave a 7 m
             if gra:

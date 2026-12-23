@@ -25,7 +25,7 @@ import texture_tools as tt  # noqa: E402
 
 ENT = os.path.abspath(os.path.join(BL, ".."))
 IDS = ["APT_A_5p", "APT_B_4p", "APT_C_3p", "APT_D_4p", "CAB_1_tablones", "CAB_2_pilotes", "CAB_3_ladrillo", "MUE_1_carga",
-       "HOS_1_pueblo", "GRA_1_tienda", "COM_1_antena", "MIL_1_almacen", "MIL_2_avanzada", "ESC_1_escuela"]
+       "HOS_1_pueblo", "GRA_1_tienda", "COM_1_antena", "MIL_1_almacen", "MIL_2_avanzada", "ESC_1_escuela", "PAR_1_parque"]
 # texturas de la serie de asentamientos: viajan en el ZIP "base" (con manifiesto e importador) para no rehacer el ZIP común de 100 MB
 SERIE_2 = ["wall_cream", "wall_teal", "wall_brick", "wood_gym", "locker_grey", "locker_green", "chalkboard",
            "slab_worn", "debris_fine", "wood_worn", "bark"]
@@ -54,6 +54,7 @@ FRONT = {   # rasgo que identifica la fachada principal (-y de Blender) para ori
     "COM_1_antena": "portón doble del compound y la puerta de la caseta; la torre queda al fondo a la derecha (+x, +y)",
     "MIL_1_almacen": "portón vehicular de la malla del frente y el andén con las dos cortinas; muros T al fondo y a los lados",
     "ESC_1_escuela": "pórtico de concreto con la barricada y el letrero de la escuela; el gimnasio queda al fondo (+y) y la esquina derrumbada al frente a la derecha (+x)",
+    "PAR_1_parque": "arco de entrada del parque con el portón y el nido de ametralladora; el edificio con portal queda a la izquierda (-x), la cancha a la derecha (+x) y la concha al fondo (+y)",
     "MIL_2_avanzada": "costado largo de la tienda enrollado con el mostrador y la red de camuflaje; generador al fondo (+y)",
 }
 
@@ -169,8 +170,10 @@ def manifest(kit, tiles):
                        nota="malla ciclónica del frente, portón y rollo de concertina (MIL_1); colisión en cajas dentro de Colision"),
             Carga=dict(nanite=True, colision="ninguna",
                        nota="carga: tarimas de los racks (MIL_1); armas, munición y cajas de la tienda (MIL_2); colisión en cajas dentro de Colision"),
+            Pavimento=dict(nanite=True, colision="ninguna",
+                           nota="pavimentos de obra (plaza de adoquín, cancha, andadores): se puede ocultar o borrar si el nivel trae los suyos (PAR_1); colisión en cajas dentro de Colision"),
             Grafiti=dict(nanite=False, colision="ninguna",
-                         nota="calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1)"),
+                         nota="calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1, PAR_1)"),
             Escombro=dict(nanite=False, colision="compleja como simple",
                           nota="escombro exterior suelto (sin terreno): se puede mover o borrar sin afectar al edificio"),
             Vidrio=dict(nanite=False, colision="ninguna", sombra=False, nota="todo el vidrio; material translúcido"),

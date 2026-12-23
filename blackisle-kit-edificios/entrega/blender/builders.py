@@ -35,6 +35,10 @@ def build(bid, **kw):
         import esc_builder
         kw.pop("dress_all", None)
         return esc_builder.build_esc(bid, **kw)
+    if bid.startswith("PAR_"):
+        import par_builder
+        kw.pop("dress_all", None)
+        return par_builder.build_par(bid, **kw)
     if bid.startswith("CAB_"):
         import cabin_builder
         kw.pop("dress_all", None)

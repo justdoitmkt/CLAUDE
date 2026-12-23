@@ -6,6 +6,7 @@ En qué se distingue de bake_apt/export_ue5:
   * Muros sin atlas: con 45 x 57 m un atlas daría ~70 px/m. Van con los repetibles del kit (~850 px/m) y la suciedad (AO, salitre al pie,
     chorreados, goteras del techo) en COLOR_0, sobre una malla teselada a ~25 cm.
   * Grafiti en calcas de malla (esc_graffiti.py) con su propio material enmascarado.
+Sirve también para PAR_1_parque (--id PAR_1_parque): agrega la malla Pavimento y mide la suciedad con las cotas de cada cuerpo.
 Uso: python bake_esc.py [--id ESC_1_escuela] [--only f1,f2] [--quick] [--kit carpeta] [--blend salida.blend]"""
 import json
 import math
@@ -34,7 +35,7 @@ T0 = time.time()
 
 
 def log(*a):
-    print(f"[esc {time.time() - T0:6.0f}s]", *a, flush=True)
+    print(f"[bake {time.time() - T0:6.0f}s]", *a, flush=True)
 
 
 # ------------------------------------------------------------------------------------------------------------------ malla
@@ -261,7 +262,7 @@ def fbm(p, seed, n=3):
 
 def mugre(o, org, pisos, zr):
     """Suciedad de abandono multiplicada sobre la AO por esquina: salpicadura y salitre al pie, chorreados bajo repisones y pretil, goteras en
-    los plafones y polvo pisado en los pisos."""
+    los plafones y polvo pisado en los pisos. `pisos` y `zr` son cotas fijas o funciones p -> cota (conjuntos con varios edificios)."""
     me = o.data
     nl, nf = len(me.loops), len(me.polygons)
     co = np.zeros(len(me.vertices) * 3, np.float32)
@@ -285,9 +286,10 @@ def mugre(o, org, pisos, zr):
     def aplica(k, tono):
         nonlocal m
         m *= 1 - np.clip(k, 0, 1)[:, None] * (1 - np.array(tono))
-    zf = np.zeros(nl)
-    for q in pisos:
+    zf = pisos(p) if callable(pisos) else np.zeros(nl)
+    for q in () if callable(pisos) else pisos:
         zf = np.where(z > q - 0.02, q, zf)
+    zr = zr(p) if callable(zr) else zr
     h = z - zf
     g1, g2 = fbm(p * 0.9, 11), fbm(p * np.array([3.4, 3.4, 0.45]), 21)
     aplica(pared * np.clip(1 - h / (0.35 + 0.75 * g1), 0, 1) * (0.30 + 0.55 * g1), (0.52, 0.44, 0.33))                    # al pie
@@ -385,11 +387,18 @@ def main():
         shutil.rmtree(mdir)
     os.makedirs(os.path.join(mdir, "piezas"))
     os.makedirs(os.path.join(mdir, "texturas"))
-    import esc_builder as E
+    par = bid.startswith("PAR_")
+    if par:
+        import par_builder as E
+        arma, pisos, zr = E.build_par, E.cota_piso, E.cota_azotea
+    else:
+        import esc_builder as E
+        arma, pisos, zr = E.build_esc, (0.0, E.Z1, E.Z2), E.ZR
     reset_scene()
-    res = E.build_esc(bid, inst=True, only=only.split(",") if only else None)
+    res = arma(bid, inst=True, only=only.split(",") if only else None)
     sc = bpy.context.scene
     grupos = {k: next((o for o in res[k] if "pieza" not in o), None) for k in ("Shell", "Interior", "Roof") + SUELTAS}
+    pav = next(iter(res["Skirt"]), None) if par else None       # pavimentos de obra: malla aparte, para poder quitarla si el nivel trae la suya
     lib, inst = {}, []
     for k in ("Shell", "Interior", "Roof") + SUELTAS:
         for o in res[k]:
@@ -413,8 +422,15 @@ def main():
         bm.free()
     det = ba.join([grupos[k] for k in SUELTAS if grupos[k]], f"{bid}_Detalle")
     import coplanar
-    log("coplanares:", coplanar.dedupe(est + [det], log=lambda *a: None))
-    col = colision(est, f"SM_{bid}_Colision")
+    log("coplanares:", coplanar.dedupe(est + ([pav] if pav else []) + [det], log=lambda *a: None))
+    cpav = []
+    if pav:
+        t = E.pisos_colision()
+        t.transform(Matrix.Translation(-E.ORG))
+        cpav = [t.finish(f"{bid}_pisos", sc.collection, uv_size=2.0, merge=0)]
+    col = colision(est + cpav, f"SM_{bid}_Colision")
+    for o in cpav:
+        bpy.data.objects.remove(o)
     log("colisión", ex.tris(col), "tris")
     for o in est:
         tesela(o, 0.5 if quick else 0.25)
@@ -424,18 +440,27 @@ def main():
     box_uv_bm(bm, 2.0)
     bm.to_mesh(estr.data)
     bm.free()
+    if pav:
+        tesela(pav, 0.5 if quick else 0.25)
+        bm = bmesh.new()
+        bm.from_mesh(pav.data)
+        box_uv_bm(bm, 2.0)
+        bm.to_mesh(pav.data)
+        bm.free()
+        pav.name = f"{bid}_Pavimento"
     log("veta: tablas alineadas", sum(veta(o, 7 + i) for i, o in enumerate([estr, det] + list(lib.values()))))
     # --- AO de grupos (sin las piezas: si el jugador mueve un mueble no debe quedar su sombra pintada)
     gob = res.get("Graffiti", [None])[0]
     for o in list(lib.values()) + [col] + ([gob] if gob else []):
         for c in list(o.users_collection):
             c.objects.unlink(o)
-    for o in (estr, det):
+    for o in [estr, det] + ([pav] if pav else []):
         ba.vertex_ao(o, 8 if quick else 48)
         log("AO", o.name, "incrustadas", ba.fix_vertex_ao(o, floor=0.30))
-    mugre(estr, tuple(E.ORG), (0.0, E.Z1, E.Z2), E.ZR)
+    for o in [estr] + ([pav] if pav else []):
+        mugre(o, tuple(E.ORG), pisos, zr)
     # --- AO de cada pieza, sola sobre un piso
-    for o in (estr, det):
+    for o in [estr, det] + ([pav] if pav else []):
         for c in list(o.users_collection):
             c.objects.unlink(o)
     pm = bpy.data.meshes.new("_piso")
@@ -453,13 +478,16 @@ def main():
         if i % 60 == 59:
             log(f"AO piezas {i + 1}/{len(lib)} ({(time.time() - t) / (i + 1):.1f} s c/u)")
     bpy.data.objects.remove(piso)
-    mats = ba.ue_materials([estr, det] + list(lib.values()))
+    mats = ba.ue_materials([estr, det] + ([pav] if pav else []) + list(lib.values()))
     log("materiales", mats)
     # --- vidrio aparte (translúcido: sin Nanite)
-    for o in [estr, det, col] + list(lib.values()) + ([gob] if gob else []):
+    for o in [estr, det, col] + ([pav] if pav else []) + list(lib.values()) + ([gob] if gob else []):
         sc.collection.objects.link(o)
     parts = {"Estructura": estr, "Detalle": det, "Vidrio": ba.join([g for g in (ex.split_glass(estr), ex.split_glass(det)) if g], f"SM_{bid}_Vidrio")}
     estr.name, det.name = f"SM_{bid}_Estructura", f"SM_{bid}_Detalle"
+    if pav:
+        pav.name = f"SM_{bid}_Pavimento"
+        parts["Pavimento"] = pav
     if gob:
         m = bpy.data.materials.new(f"BLK_{bid}_grafiti")
         gob.data.materials.clear()
@@ -534,7 +562,8 @@ def main():
     me = dict(x=round(float(mx[0] - mn[0]), 3), y=round(float(mx[1] - mn[1]), 3), z=round(float(mx[2] - mn[2]), 3), min=[round(float(v), 3) for v in mn],
               max=[round(float(v), 3) for v in mx])
     info["medidas_estructura_m"] = me
-    info["medidas_m"] = dict(me, nota="ejes de Blender (z arriba, metros); fachada principal hacia -y; pivote = centro de la planta a nivel del suelo. La cerca de lámina rebasa el edificio.")
+    info["medidas_m"] = dict(me, nota="ejes de Blender (z arriba, metros); fachada principal hacia -y; pivote = centro de la planta a nivel del suelo. La cerca de lámina rebasa el edificio." if not par else
+                            "ejes de Blender (z arriba, metros); entrada principal hacia -y; pivote = centro del parque (bajo el quiosco) a nivel del terreno. Lo del retén de la calle rebasa la barda.")
     und, tot = sum(d["triangulos"] for d in info["mallas"].values()) + sum(d["triangulos"] for d in info["piezas"]), 0
     tot = sum(d["triangulos"] for d in info["mallas"].values()) + sum(info["piezas"][i["p"]]["triangulos"] for i in info["instancias"])
     info["triangulos"] = dict(unicos=und, en_escena=tot)

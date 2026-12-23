@@ -72,7 +72,7 @@ def main():
             H.append((q[2] - p.z, str(hit.get("pieza", hit.name))) if ok else (9.0, ""))
         ob.location.z -= 500.0
         g = np.array([h[0] for h in H])
-        firme = np.array([h[1].startswith(("ESC_1_escuela_Int", "ESC_1_escuela_Roof")) for h in H])
+        firme = np.array([h[1].startswith(("ESC_1_escuela_Int", "ESC_1_escuela_Roof", "PAR_1_parque_Int", "PAR_1_parque_Roof", "PAR_1_parque_Skirt")) for h in H])
         con = (g < TOCA) & (g > -ARRIBA + 0.002)
         tipo, hueco = None, float(g[g > -0.004].min()) if (g > -0.004).any() else 0.0
         if not con.any():
