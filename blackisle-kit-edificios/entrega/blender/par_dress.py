@@ -211,7 +211,7 @@ def dormitorio(cx):
     z.p("st.medical_shelf(seed=1)", 0.012, 4.55, 90)
     z.p("st.medical_shelf(seed=2)", 0.012, 3.55, 90)
     z.p("cl.kitchen_table(seed=1)", 1.72, 4.35, 90)
-    for (u, v, a, s) in ((1.70, 3.85, 8, "st.first_aid_kit()"), (1.85, 4.10, -20, "st.gauze_pack(1)"), (1.62, 4.35, 30, "st.bandage_roll()"), (1.70, 4.52, 0, "st.bandage_roll()"), (1.88, 4.75, 0, "st.syringe_pack()")):
+    for (u, v, a, s) in ((1.70, 3.85, 8, "st.first_aid_kit()"), (1.85, 4.10, -20, "st.gauze_pack(1)"), (1.50, 4.66, 30, "st.bandage_roll()"), (1.70, 4.52, 0, "st.bandage_roll()"), (1.88, 4.75, 0, "st.syringe_pack()")):
         z.p(s, u, v, a, 0.862, solid=False)
     z.p("fa.bucket(seed=2)", 1.45, 5.55)
     z.raw(lambda t: (em.pipe(t, [(2.32, 4.95, 2.26), (2.32, W, 2.26)], 0.0085, "steel", seg=16), em.pipe(t, [(2.32, 5.0, 2.27), (2.32, 5.0, CEIL)], 0.004, "galvanized", seg=12),
@@ -337,7 +337,7 @@ def banos(cx):
         if k != 1:
             z.p(f"cs.toilet(seed={k % 2 + 1})", L - 0.38, 5.05 - 0.95 * (k + 0.5), -90, solid=False)
         else:
-            z.p("cs.toilet(seed=1)", L - 0.38, 5.05 - 0.95 * 1.5, -84, 0.02, solid=False, tilt=_Rx(6))
+            z.p("cs.toilet(seed=1)", L - 0.38, 5.05 - 0.95 * 1.5, -84, 0.012, solid=False, tilt=_Rx(6))
     for k in range(3):
         z.p(f"cs.sink(seed={k % 3 + 1},mirror={k != 1})", 0.012, 2.25 + 0.80 * k, 90)
     # regaderas: ahora lavadero y tendedero
@@ -347,10 +347,10 @@ def banos(cx):
                               es.disc(t, (u - 0.09, W - 0.002, 1.05), (0, -1, 0), 0.032, 0.040, "steel", seg=32, ch=0.004), es.disc(t, (u + 0.09, W - 0.002, 1.05), (0, -1, 0), 0.032, 0.040, "steel", seg=32, ch=0.004)))
     z.p("po.drum(seed=4)", 0.42, 6.05)
     z.p("fa.water_trough(1.8,1)", 1.25, 6.95, 0) if hasattr(fa, "water_trough") else None
-    z.p("fa.bucket(seed=1)", 2.30, 6.0)
+    z.p("fa.bucket(seed=1)", 2.42, 6.75)
     z.p("fa.bucket(seed=3)", 1.05, 5.75)
-    z.p("sv.laundry_line(3.0,seed=1)", 0.9, 4.72, 0, 2.30, solid=False)
-    z.raw(lambda t: [em.pipe(t, [(x, 4.72, 2.31), (x, 4.72, CEIL)], 0.0028, "galvanized", seg=10) for x in (0.9, 3.9)])
+    z.p("sv.laundry_line(3.0,seed=1)", 0.55, 6.72, 0, 2.30, solid=False)     # sobre el lavadero, sin cruzar el paso
+    z.raw(lambda t: [em.pipe(t, [(x, 6.72, 2.31), (x, 6.72, CEIL)], 0.0028, "galvanized", seg=10) for x in (0.55, 3.55)])
     z.p("cs.mop_bucket(seed=1)", 2.95, 7.30, 0)
     z.p("st.bench(1.6,seed=1)", 3.75, 6.35, -90)
     z.p("LK(3,1)", L - 0.012, 1.20, -90)
@@ -503,12 +503,13 @@ def entrada(cx):
             z.p(f"fa.pallet(seed={(k + (d < 0)) % 3})", gx + d * ca, gy + d * sa, a + 90, 0.122 * k)
     z.p("ar.machine_gun_tripod(seed=1)", gx, gy, a, 0.40, g="Cargo", solid=False, cae=True)
     z.cans([(30.15, 4.0, 10, 0), (30.17, 4.25, 4, 0), (30.16, 4.12, 7, 0.203)])
-    # retén del otro lado, abierto hacia adentro
-    z.p("fo.sandbag_ring(1.15,7,seed=4,opening_deg=95)", 40.85, 2.55, 180)
-    z.p("em.school_chair(1)", 40.85, 2.75, 10, solid=False, g="Camp")
-    z.p("ec.burn_barrel(3)", 43.1, 3.4, 0, g="Camp")
-    z.p("st.wood_crate(seed=2)", 43.0, 2.25, 12, g="Camp", tilt=BURO)
-    z.p("ut.lantern(2)", 43.0, 2.25, 0, 0.303, solid=False, g="Camp")
+    # retén del otro lado, abierto hacia adentro: fuera del adoquín, sobre el terreno
+    t = campo(cx, "reten", 0.0, "Fence")
+    t.p("fo.sandbag_ring(1.15,7,seed=4,opening_deg=95)", 41.15, 2.35, 180)
+    t.p("em.school_chair(1)", 41.15, 2.55, 10, solid=False, g="Camp")
+    t.p("ec.burn_barrel(3)", 43.4, 3.2, 0, g="Camp")
+    t.p("st.wood_crate(seed=2)", 43.3, 2.05, 12, g="Camp", tilt=BURO)
+    t.p("ut.lantern(2)", 43.3, 2.05, 0, 0.303, solid=False, g="Camp")
     f = campo(cx, "calle", 0.0, "Wire")
     f.p("fo.concertina(8.0,0.75,1)", 23.6, -1.15, 0, -0.008, solid=False)
     f.p("fo.concertina(8.0,0.75,1)", 40.6, -1.15, 0, -0.008, solid=False)
@@ -572,8 +573,8 @@ def fogata(cx):
     fx, fy = P.FX, P.FY
     z.p("pq.fuente(1)", fx, fy, 0, solid=False)
     cx.solids.append(("fogata/fuente", [(fx + 3.6 * math.cos(PI / 8 * k + PI / 16), fy + 3.6 * math.sin(PI / 8 * k + PI / 16)) for k in range(16)], 0.0, ZP + 0.54))
-    z.p("ec.fire_pit(1)", fx + 1.62, fy - 0.62, 20, -0.035, solid=False)
-    z.p("wood_pile(1.4,0.6,7)", fx - 0.2, fy - 2.05, 6, -0.03, solid=False)
+    z.p("ec.fire_pit(1)", fx + 1.62, fy - 0.62, 20, -0.006, solid=False)
+    z.p("wood_pile(1.4,0.6,7)", fx - 0.2, fy - 2.05, 6, 0.0, solid=False)
     z.p("st.wood_crate(seed=1)", fx + 0.45, fy - 1.75, 30, -0.03, solid=False, tilt=_T(0, 0, 0.33) @ BURO) if False else None
     # asientos alrededor
     for (s, a, r, g) in (("pq.banca(1,1.80)", 200, 4.75, 0), ("pq.banca(2,1.80,(3,))", 330, 4.75, 0), ("pc.asiento_camion(1)", 25, 4.70, 6), ("ec.block_bench(1.9,1)", 295, 4.55, -4), ("ec.block_bench(1.9,2)", 60, 4.6, 5), ("pc.asiento_camion(2)", 240, 4.70, -5), ("ek.sofa(6,2.0,'canvas')", 160, 4.95, 4)):
@@ -602,7 +603,7 @@ def fogata(cx):
     z.trash(fx - 1.6, fy + 4.6, 5, 4)
     # serie de focos de farol a farol
     H = 3.25
-    F = [(29.6, 11.0), (42.4, 11.0), (42.4, 22.4), (29.6, 22.4)]
+    F = [(29.6, 11.0), (42.4, 11.0), (42.4, 22.4), (28.6, 22.4)]
     for k in range(4):
         a, b = F[k], F[(k + 1) % 4]
         m = ((a[0] + b[0]) / 2 * 0.86 + fx * 0.14, (a[1] + b[1]) / 2 * 0.86 + fy * 0.14)
@@ -659,7 +660,7 @@ TIENDAS = [(19.6, 13.6, 98, 1, "canvas"), (25.9, 9.9, 124, 2, "geotextile"), (45
 
 def tiendas(cx):
     for k, (x, y, a, sd, m) in enumerate(TIENDAS):
-        ZB = ZP if not (k == 4 or k == 5) else 0.0
+        ZB = ZP if k != 4 else 0.0                          # la quinta va fuera del pavimento
         z = Zone(cx, f"tienda {k + 1}", _T(x, y, ZB) @ _Rz(a), group="Camp", obra=True)
         z.p(f"ec.patched_tent(4.0,3.0,2.2,{sd},mat='{m}')", 0, 0, 0, solid=False)
         z.p("ek.rug(2.6,1.9,%d)" % (sd % 3 + 1), 0, -0.2, 90, 0.001, solid=False) if k % 2 == 0 else None
@@ -667,7 +668,7 @@ def tiendas(cx):
             z.p(f"em.field_cot({k % 3 + 1},bag=True)", -0.78, 0.45, 2)
             z.p(f"em.field_cot({k % 3 + 2})", 0.78, 0.45, -3)
         else:
-            z.p(f"em.sleeping_bag({k + 3})", -0.72, 0.35, 4, 0.055 if k % 2 == 0 else 0.002)
+            z.p(f"em.sleeping_bag({k + 3})", -0.72, 0.35, 4, (0.038 if k == 2 else 0.028) if k % 2 == 0 else 0.002)
             z.p(f"em.field_cot({k % 3 + 1},bag=True)", 0.78, 0.45, -2)
         z.p(f"st.wood_crate(seed={k % 3 + 1})", 0.0, 1.45, 4, tilt=BURO)
         z.p(f"ut.lantern({k % 3})", 0.0, 1.45, 0, 0.303, solid=False)
@@ -782,20 +783,20 @@ def bodega_gradas(cx):
     def q(a, r):
         return P.GC[0] + r * math.cos(math.radians(a)), P.GC[1] + r * math.sin(math.radians(a))
     z.p("ec.bar_gate(1.24,2.02,3,leaves=1,open_deg=(76,))", P.GC[0], P.GC[1] - 13.42, 0, 0.0, solid=False, g="Fence")
-    for k, a in enumerate((245.4, 250.0, 254.6, 259.2, 263.8)):
+    for k, a in enumerate((245.4, 250.0, 254.6)):
         z.crates(*q(a, 10.86), a + 90, 3, k)
     for k, a in enumerate((278.6, 285.6)):
         z.p(f"fa.sack_pile(8,seed={k + 1})", *q(a, 11.0), a + 90, g="Camp")
-    for k, (a, r) in enumerate(((291.6, 11.35), (295.3, 11.45), (294.6, 12.22))):
+    for k, (a, r) in enumerate(((296.4, 11.40), (296.6, 12.05), (296.9, 12.70))):
         z.p(f"po.drum(seed={k + 2})", *q(a, r), a + 180 * k, g="Camp")
     for k in range(5):
-        z.p(f"fo.jerry_can(seed={k % 2 + 1})", *q(244.6 + 0.9 * k + 0.0, 11.85), 244.6 + 0.9 * k + 180, g="Camp")
-    z.p("cp.shelving(1.8,seed=1)" if False else "ec.block_bench(1.9,1)", *q(254, 13.05), 254 - 90, g="Camp")
-    z.p("st.crate_stack(seed=1)", *q(283.5, 13.05), 283.5 - 90, g="Camp")
-    z.p("cp.folding_chair(seed=2)", *q(262.5, 12.9), 262.5 - 70, g="Camp")
-    z.p("ut.lantern(2)", *q(254, 13.05), 0, 0.42, solid=False, g="Camp")
-    z.p("ut.tote(1)", *q(290.5, 12.95), 290.5 - 90, g="Camp")
-    z.p("ut.tote(2)", *q(290.5, 12.95), 290.5 - 86, 0.372, solid=False, g="Camp")
+        z.p(f"fo.jerry_can(seed={k % 2 + 1})", *q(244.6 + 0.9 * k + 0.0, 11.42), 244.6 + 0.9 * k + 180, g="Camp")
+    z.p("cp.shelving(1.8,seed=1)" if False else "ec.block_bench(1.9,1)", *q(262.2, 11.28), 262.2 + 90, g="Camp")
+    z.p("st.crate_stack(seed=1)", *q(291.4, 11.2), 291.4 + 90, g="Camp")
+    z.p("cp.folding_chair(seed=2)", *q(243.9, 12.75), 243.9, g="Camp")
+    z.p("ut.lantern(2)", *q(262.2, 11.28), 0, 0.42, solid=False, g="Camp")
+    z.p("ut.tote(1)", *q(275.0, 11.35), 275.0 + 90, g="Camp")
+    z.p("ut.tote(2)", *q(275.0, 11.35), 275.0 + 94, 0.372, solid=False, g="Camp")
     z.p("fa.ladder(3.0,seed=1)", *q(296.8, 12.3), 20, 0.0, solid=False, g="Camp", tilt=_Rx(90) @ _T(0, 0, 0)) if False else None
     for a in (250, 270, 290):
         z.lig(*q(a, 12.6), 1.9)
@@ -984,7 +985,7 @@ def torre(cx):
     for (dx, dy) in ((-1.3, -1.3), (1.3, -1.3), (1.3, 1.3), (-1.3, 1.3)):
         cx.solids.append(("torre/pata", [(x + dx - 0.12, y + dy - 0.12), (x + dx + 0.12, y + dy - 0.12), (x + dx + 0.12, y + dy + 0.12), (x + dx - 0.12, y + dy + 0.12)], 0, 4.5))
     t = Zone(cx, "piso de la torre", _T(x, y, ZP + pb.TZ + 0.012), group="Camp")
-    t.p("em.school_chair(2)", -0.15, 0.30, 90, solid=False)
+    t.p("em.school_chair(2)", -0.15, 0.30, 90, -0.012, solid=False)
     t.p("st.wood_crate(seed=1)", -0.55, -0.75, 6, tilt=BURO, solid=False)
     t.p("ut.lantern(1)", -0.62, -0.78, 0, 0.303, solid=False)
     t.p("ut.radio_set(1,1)", -0.42, -0.70, 80, 0.303, solid=False)
@@ -1016,7 +1017,7 @@ def juegos(cx):
     d = Zone(cx, "domo", _T(dx, dy, 0) @ _Rz(da), group="Camp")
     d.p("ek.rug(2.6,1.9,3)", 0.0, -0.1, 0, 0.001, solid=False)
     d.p("em.sleeping_bag(4)", -0.95, 0.15, 6, 0.050)
-    d.p("em.sleeping_bag(6)", 0.95, 0.15, -8, 0.050)
+    d.p("em.sleeping_bag(6)", 0.95, 0.15, -8, 0.022)
     d.p("st.wood_crate(seed=1)", 0.0, 1.25, 3, tilt=BURO)
     d.p("ut.lantern(2)", 0.05, 1.25, 0, 0.303, solid=False)
     d.p("ut.backpack(1,'paint_od')", -0.62, 1.42, 15, auto=0.4)
@@ -1083,15 +1084,15 @@ def huerto(cx):
     z.p("fa.sack_pile(8,seed=2)", 17.3, 48.6, 90)
     z.p("fa.shovel(seed=1)", 3.02, 47.75, 0, solid=False, cae=False) if False else None
     # composta en cajón de tarimas
-    z.p("fa.pallet(seed=1)", 18.9, 57.1, 0, 0.60, solid=False, tilt=_Rx(90))
-    z.p("fa.pallet(seed=2)", 18.3, 57.75, 90, 0.60, solid=False, tilt=_Rx(90))
-    z.p("fa.pallet(seed=0)", 19.5, 57.75, 90, 0.60, solid=False, tilt=_Rx(90))
+    z.p("fa.pallet(seed=1)", 18.9, 57.1, 0, 0.505, solid=False, tilt=_Rx(90))
+    z.p("fa.pallet(seed=2)", 18.3, 57.75, 90, 0.505, solid=False, tilt=_Rx(90))
+    z.p("fa.pallet(seed=0)", 19.5, 57.75, 90, 0.505, solid=False, tilt=_Rx(90))
     z.p("fa.hay_bale(1)", 18.9, 57.65, 4)
     cx.solids.append(("huerto/composta", [(18.2, 57.0), (19.6, 57.0), (19.6, 58.4), (18.2, 58.4)], 0, 1.2))
 
 
 # =========================================================================================================== lo que era del parque
-FAROLES = [(29.6, 11.0, 0, "ok"), (42.4, 11.0, 40, "roto"), (42.4, 22.4, 10, "ok"), (29.6, 22.4, 200, "ok"), (28.6, 26.4, 90, "ok"), (43.4, 36.6, 0, "chueco"), (28.6, 37.4, 30, "ok"), (16.2, 21.6, 0, "roto"), (49.4, 21.6, 0, "ok"), (16.2, 12.0, 60, "ok")]
+FAROLES = [(29.6, 11.0, 0, "ok"), (42.4, 11.0, 40, "roto"), (42.4, 22.4, 10, "ok"), (28.6, 22.4, 200, "ok"), (28.6, 26.4, 90, "ok"), (43.4, 36.6, 0, "chueco"), (28.6, 37.4, 30, "ok"), (16.2, 21.6, 0, "roto"), (49.4, 21.6, 0, "ok"), (16.2, 12.0, 60, "ok")]
 
 
 def mobiliario(cx):
@@ -1102,7 +1103,7 @@ def mobiliario(cx):
             z.lig(x, y, 3.1)
     for k, (x, y, rot) in enumerate(((29.6, 31.9, 90), (43.6, 32.2, -90), (29.9, 38.9, 0), (48.6, 25.3, -90), (24.4, 6.0, 0), (47.6, 23.6, 180))):
         z.p(f"pq.banca({k % 3 + 1},1.80{(',(3,)', '', ',(0,1)')[k % 3]})", x, y, rot)
-    for k, (x, y, e) in enumerate(((28.4, 23.6, "ok"), (43.9, 24.0, "tirado"), (17.2, 20.6, "ok"), (40.9, 39.2, "ok"), (32.0, 7.6, "ok"))):
+    for k, (x, y, e) in enumerate(((28.4, 23.6, "ok"), (43.9, 24.0, "tirado"), (17.2, 20.6, "ok"), (40.9, 38.6, "ok"), (32.0, 7.6, "ok"))):
         z.p(f"pq.bote({k % 2 + 1},'{e}')", x, y, 40 * k)
     z.p("pq.mesa_picnic(1)", 46.5, 18.7, 12)
     z.p("pq.mesa_picnic(2)", 16.9, 17.3, 82)
@@ -1115,7 +1116,7 @@ def mobiliario(cx):
     for k, (x, y) in enumerate(((7.4, 9.0), (48.0, 47.0), (62.6, 26.7), (17.0, 43.2), (52.9, 3.2), (49.0, 56.6), (19.8, 49.6))):
         g.p(f"pc.arbol_seco({k % 3 + 1})", x, y, 47 * k + 20, foot=(-0.35, 0.35, -0.35, 0.35))
     # tendedero entre dos árboles y cableado de la planta a la torre, el quiosco y la carpa
-    L = [[(48.3, 27.6, 2.3), (43.45, 36.55, 3.1), (39.95, 32.95, 4.35)], [(43.45, 36.55, 3.1), (28.65, 37.35, 3.1), (28.65, 26.45, 3.1), (29.6, 22.45, 3.1)], [(28.65, 26.45, 3.1), (24.0, 27.0, 2.25)], [(49.7, 27.6, 2.3), (52.05, 28.05, 2.55)]]
+    L = [[(48.3, 27.6, 2.3), (43.45, 36.55, 3.1), (39.95, 32.95, 4.35)], [(43.45, 36.55, 3.1), (28.65, 37.35, 3.1), (28.65, 26.45, 3.1), (28.6, 22.45, 3.1)], [(28.65, 26.45, 3.1), (24.0, 27.0, 2.25)], [(49.7, 27.6, 2.3), (52.05, 28.05, 2.55)]]
     for k, q in enumerate(L):
         z.p(f"ut.cable_run({q},{3 - (k > 0)},0.10,{k + 31})", 0, 0, 0, solid=False, g="Wire")
 

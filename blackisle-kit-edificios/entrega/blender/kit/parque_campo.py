@@ -71,7 +71,7 @@ def arbol_seco(seed=0, H=6.8, r0=0.20, rama_rota=True):
                 ca, sa = math.cos(a), math.sin(a)
                 q = R[i]
                 g = nz(ca * 5.5 * (q / 0.1) ** 0.5 + o1, sa * 5.5 * (q / 0.1) ** 0.5, L * 1.7 + o2)          # placas
-                f = 1 + 0.07 * nz(ca * 1.3 + o2, sa * 1.3, L * 1.1) - (0.16 * max(0.0, 1 - abs(g) / 0.22) ** 0.8 - 0.05) * min(1, q / 0.06) + 0.045 * nz(ca * 14 + o1, sa * 14, L * 9)
+                f = 1 + 0.07 * nz(ca * 1.3 + o2, sa * 1.3, L * 1.1) - (0.16 * max(0.0, 1 - abs(g) / 0.22) ** 0.8 - 0.05) * min(1, q / 0.06) * (0.45 if punta == "corte" and i > n - 5 else 1.0) + 0.045 * nz(ca * 14 + o1, sa * 14, L * 9)
                 if base:
                     e = math.exp(-max(0.0, P[i].z) / 0.22)
                     f += e * (0.22 + 0.75 * max(0.0, math.sin(2.5 * a + o1) * math.cos(1.5 * a + o2)) ** 0.8)
@@ -89,15 +89,28 @@ def arbol_seco(seed=0, H=6.8, r0=0.20, rama_rota=True):
                 j = (k + 1) % seg
                 t.face([tip[k], tip[j], hi[j], hi[k]], "wood")
                 t.face([hi[k], hi[j], lo], "wood")
-        elif punta == "corte":                               # muñón de poda: corte plano con anillos
-            c = P[-1]
+        elif punta == "corte":                               # muñón de poda: labio de corteza, corte de sierra con anillos y rajaduras radiales
+            c, ax = P[-1], T[-1]
+            med = sum((p - c).length for p in rings[-1]) / seg
+            raj = [float(x) for x in rr.uniform(0, 2 * PI, 4)]
             prev = [t.bm.verts.new(p) for p in rings[-1]]
-            for j, f in enumerate((0.93, 0.80, 0.62, 0.42, 0.2)):
-                cur = [t.bm.verts.new(c + (p - c) * f + T[-1] * R[-1] * (0.05 - 0.05 * (j % 2))) for p in rings[-1]]
-                for k in range(seg):
-                    t.face([prev[k], prev[(k + 1) % seg], cur[(k + 1) % seg], cur[k]], "wood")
-                prev = cur
-            t.face(prev, "wood")
+            with t.soft():
+                for j, f in enumerate((0.955, 0.90, 0.885, 0.80, 0.70, 0.60, 0.50, 0.40, 0.30, 0.20, 0.10)):
+                    cur = []
+                    for k, p in enumerate(rings[-1]):
+                        e = p - c
+                        m_ = min(1.0, j / 4)                 # los anillos de adentro ya son casi círculos
+                        rad = (e.length * (1 - m_) + med * (1 + 0.05 * nz(2 * PI * k / seg, o1, 2)) * m_) * f
+                        an = 2 * PI * k / seg
+                        h = (0.004, 0.003, -0.006, -0.006)[j] if j < 4 else -0.006 + 0.0012 * (j % 2)
+                        for w in raj:
+                            da = abs((an - w + PI) % (2 * PI) - PI)
+                            h -= 0.010 * max(0.0, 1 - da / 0.10) * max(0.0, 1 - f) ** 0.4 * (f < 0.88)
+                        cur.append(t.bm.verts.new(c + e.normalized() * rad + ax * (h + 0.10 * rad * math.cos(an))))
+                    for k in range(seg):
+                        t.face([prev[k], prev[(k + 1) % seg], cur[(k + 1) % seg], cur[k]], "wood_grey" if j < 2 else "wood")
+                    prev = cur
+                t.face(prev, "wood")
         else:
             t.poly(rings[-1], "wood_grey")
         mb.join(t)
@@ -171,9 +184,9 @@ def arbol_seco(seed=0, H=6.8, r0=0.20, rama_rota=True):
         i = int(n * rr.uniform(0.55, 0.9))
         a = rr.uniform(0, 2 * PI)
         u = V((math.cos(a), math.sin(a), 0.55)).normalized()
-        q, _ = eje(P[i] + V((u.x, u.y, 0)) * R[i] * 0.5, u, r0 * 1.35, 5, 0.02, 0.0)
+        q, _ = eje(P[i] + V((u.x, u.y, 0)) * R[i] * 0.5, u, r0 * rr.uniform(1.0, 1.3), 18, 0.02, 0.0)
         rq = r0 * rr.uniform(0.26, 0.36)
-        corteza(q, [rq * 1.35, rq * 1.15, rq * 1.03, rq, rq, rq * 0.98], 28, punta="corte")
+        corteza(q, [rq * (1 + 0.55 * math.exp(-j / 4.5) + 0.07 * max(0, j - 14) / 4) for j in range(19)], 72, punta="corte")      # collar grueso y labio de callo
     return mb
 
 

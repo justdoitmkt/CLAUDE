@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import bpy  # noqa: E402
 import esc_builder as E  # noqa: E402
-import par_builder as P  # noqa: E402
+import par_builder as PB  # noqa: E402
 
 V, X0, Y0, ZB = 0.10, -9.0, -20.0, -0.3
 NX, NY, NZ = 640, 830, 118
@@ -27,10 +27,10 @@ CUARTOS = {
 
 # PAR_1: cada espacio con su cota de piso, en coordenadas de planta
 PARQUE = {
-    "guardia": (3.2, 14.2, 10.8, 18.8, P.FL), "dormitorio": (3.2, 19.2, 10.8, 28.8, P.FL), "cocina": (3.2, 29.2, 10.8, 33.8, P.FL), "despensa": (3.2, 34.2, 10.8, 38.8, P.FL),
-    "baños": (3.2, 39.2, 10.8, 43.8, P.FL), "portal": (11.2, 14.2, 13.8, 43.8, P.FL), "quiosco": (P.QX - 3.4, P.QY - 3.4, P.QX + 3.4, P.QY + 3.4, P.QZ),
-    "escenario": (28.0, 51.0, 38.0, 57.0, P.SZ), "cuarto del jefe": (21.2, 53.7, 25.8, 58.8, P.WZ), "bodega de munición": (40.2, 53.7, 44.8, 58.8, P.WZ),
-    "bodega de las gradas": (30.5, 40.6, 35.5, 43.6, 0.055), "plaza": (14.4, 8.5, 50.0, 39.0, P.ZP), "cancha": (52.4, 28.4, 69.6, 58.6, P.ZC),
+    "guardia": (3.2, 14.2, 10.8, 18.8, PB.FL), "dormitorio": (3.2, 19.2, 10.8, 28.8, PB.FL), "cocina": (3.2, 29.2, 10.8, 33.8, PB.FL), "despensa": (3.2, 34.2, 10.8, 38.8, PB.FL),
+    "baños": (3.2, 39.2, 10.8, 43.8, PB.FL), "portal": (11.2, 14.2, 13.8, 43.8, PB.FL), "quiosco": (PB.QX - 3.4, PB.QY - 3.4, PB.QX + 3.4, PB.QY + 3.4, PB.QZ),
+    "escenario": (28.0, 51.0, 38.0, 57.0, PB.SZ), "cuarto del jefe": (21.2, 53.7, 25.8, 58.8, PB.WZ), "bodega de munición": (40.2, 53.7, 44.8, 58.8, PB.WZ),
+    "bodega de las gradas": (26.0, 40.0, 40.0, 49.0, 0.055, "arco"), "plaza": (14.4, 8.5, 50.0, 39.0, PB.ZP), "cancha": (52.4, 28.4, 69.6, 58.6, PB.ZC),
     "juegos": (52.5, 3.0, 70.0, 25.0, 0.0), "huerto": (2.0, 46.0, 19.0, 60.0, 0.0), "norte": (20.0, 59.5, 50.0, 61.5, 0.0), "jardín sur": (2.0, 2.0, 26.0, 12.0, 0.0),
     "contenedores y tiendas": (45.5, 40.0, 52.0, 60.0, 0.0), "espalda del edificio": (0.4, 14.0, 2.8, 44.0, 0.0)}
 
@@ -65,14 +65,24 @@ def parque(occ, libre, vis, out):
     im[occ[:, :, 10:20].any(2)] = (120, 120, 120)
     im[libre[:, :, :40].any(2)] = (220, 90, 60)
     im[vis[:, :, :40].any(2)] = (90, 200, 110)
-    for nm, (x0, y0, x1, y1, z) in PARQUE.items():
+    for nm, (x0, y0, x1, y1, z, *forma) in PARQUE.items():
         k0, k1 = int((z - 0.20 - ZB) / V), int((z + 0.25 - ZB) / V)
         q = (slice(int((x0 - X0) / V), int((x1 - X0) / V)), slice(int((y0 - Y0) / V), int((y1 - Y0) / V)))
-        na, nb = int(libre[:, :, k0:k1].any(2)[q].sum()), int(vis[:, :, k0:k1].any(2)[q].sum())
+        a, b = libre[:, :, k0:k1].any(2)[q], vis[:, :, k0:k1].any(2)[q]
+        if forma:                                             # bodega curva: solo lo que cae dentro del arco
+            X, Y = np.meshgrid(X0 + (np.arange(a.shape[0]) + q[0].start + 0.5) * V, Y0 + (np.arange(a.shape[1]) + q[1].start + 0.5) * V, indexing="ij")
+            R, A = np.hypot(X - PB.GC[0], Y - PB.GC[1]), np.degrees(np.arctan2(Y - PB.GC[1], X - PB.GC[0])) % 360
+            m = (R > 11.0) & (R < 13.3) & (A > PB.GH[0] + 0.5) & (A < PB.GH[1] - 0.5)
+            a, b = a & m, b & m
+        na, nb = int(a.sum()), int(b.sum())
         if nb < 0.85 * na or na * V * V < 2.0:
             malos.append(nm)
+            if os.environ.get("MAPA"):                         # '.' alcanzado, 'o' pisable sin llegar, '#' ocupado a la altura del cuerpo
+                oc = occ[:, :, k1 + 3:k1 + 14].any(2)[q]
+                for v in range(a.shape[1] - 1, -1, -1):
+                    print("   ", "".join("." if b[u, v] else "o" if a[u, v] else "#" if oc[u, v] else " " for u in range(a.shape[0])))
         print(f"  {nm:24s} pisable {na * V * V:7.1f} m²  alcanzado {100 * nb / max(na, 1):5.1f} %", "" if nm not in malos else "  <<<<")
-    kr = int((P.HR - ZB) / V)
+    kr = int((PB.HR - ZB) / V)
     print("  azotea alcanzada:", int(vis[:, :, kr - 2:kr + 3].sum()), "(solo por la escalera marina)")
     Image.fromarray(np.flipud(im.transpose(1, 0, 2))).save(out)
     print("RECORRIDO", "OK" if not malos else f"INCOMPLETO {malos}")
@@ -85,7 +95,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.open_mainfile(filepath=src)
     par = any(o.name.startswith("PAR_1") for o in bpy.data.objects)
-    B, pre = (P, "PAR_1") if par else (E, "ESC_1")
+    B, pre = (PB, "PAR_1") if par else (E, "ESC_1")
     if par:
         X0, Y0, NX, NY, NZ = -6.0, -9.0, 840, 780, 118
     occ = np.zeros((NX, NY, NZ), bool)

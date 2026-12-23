@@ -5,7 +5,7 @@ Léelo completo antes de tocar el proyecto. La especificación exacta de materia
 `manifiesto.json`; `importar_blackisle.py` la aplica desde el editor.
 
 ## 1. Qué hay que lograr
-Importar los modelos (7 edificios, el muelle de carga, el hospital, el granero con tienda, el sitio de antena, el almacén militar, el puesto de avanzada y la serie de asentamientos de saqueadores, que empieza con la escuela) y **reemplazar con ellos los edificios, cabañas,
+Importar los modelos (7 edificios, el muelle de carga, el hospital, el granero con tienda, el sitio de antena, el almacén militar, el puesto de avanzada y la serie de asentamientos de saqueadores: la escuela y el parque) y **reemplazar con ellos los edificios, cabañas,
 muelle y hospital provisionales que ya existen en el nivel**.
 El resultado tiene que verse como un edificio real y abandonado:
 - **Vidrio que se ve como vidrio:** translúcido, con reflejos y suciedad, y con las roturas que trae el modelo.
@@ -31,9 +31,10 @@ El resultado tiene que verse como un edificio real y abandonado:
 | MIL_1_almacen | Almacén militar de armamento pesado EN USO: nave de acero de 30 × 18 m con andén, racks con munición, jaula de armas; recinto de muros T, malla con navaja y torre | portón vehicular de la malla y el andén con las dos cortinas (muros T al fondo y a los lados) |
 | MIL_2_avanzada | Puesto de avanzada (PIEZA SUELTA): tienda militar que vende munición y armas, con red de camuflaje, HESCO y costales | costado largo enrollado con el mostrador y la red de camuflaje (generador al fondo, +Y) |
 | ESC_1_escuela | Escuela abandonada de dos pisos tomada por una banda de saqueadores: 45 × 57 m, armería, comedor, dormitorios, mando, gimnasio-campamento, patio y esquina derrumbada | pórtico con la barricada y PUBLIC SCHOOL en el pretil (gimnasio al fondo, +Y; esquina derrumbada al frente a la derecha, +X) |
+| PAR_1_parque | Campamento de saqueadores al aire libre en un parque abandonado: 72 × 62 m con barda, edificio de servicios con portal, quiosco de mando, concha acústica con gradas, cancha-taller con contenedores, juegos, huerto y seis tiendas | entrada con el arco CITY PARK y el nido de ametralladora (la concha queda al fondo, +Y; la cancha al oriente, +X) |
 
 Los edificios tienen **interior completo**: cuartos, puertas, escaleras dentro, escombro, basura y focos colgando. En los
-departamentos hay entrada delantera y trasera en PB. El muelle se describe aparte en §3.1, el hospital en §3.2, el granero con tienda en §3.3, el sitio de antena en §3.4, la base militar en §3.5 y la escuela de los saqueadores en §3.6.
+departamentos hay entrada delantera y trasera en PB. El muelle se describe aparte en §3.1, el hospital en §3.2, el granero con tienda en §3.3, el sitio de antena en §3.4, la base militar en §3.5, la escuela de los saqueadores en §3.6 y el parque en §3.7.
 
 ## 2. Contenido
 ```
@@ -50,7 +51,8 @@ kit_ue5/
                           SM_MIL_2_avanzada_Perimetro y _Carga en el puesto de avanzada)
                           texturas/T_<ID>_walls_main|walls_rest _BC.jpg / _N.png / _ORM.png
                           <ID>.json (ficha: triángulos, ranuras, medidas, focos)
-  modelos/ESC_1_escuela/  además: SM_ESC_1_escuela_Grafiti.glb, piezas/*.glb (cada mueble, arma o costal una sola vez) y en la
+  modelos/ESC_1_escuela/, modelos/PAR_1_parque/
+                          además: SM_<ID>_Grafiti.glb (y SM_PAR_1_parque_Pavimento.glb), piezas/*.glb (cada mueble, arma o costal una sola vez) y en la
                           ficha la lista `instancias` con la posición y el giro de cada copia
 ```
 **Descarga:** el kit llega en ZIP: `BLACKISLE_UE5_base.zip` (este archivo, manifiesto, script y texturas de la serie de
@@ -75,6 +77,7 @@ punto y con el mismo giro.
 | Perímetro | almacén militar: muros T, HESCO, torre de vigilancia, torres de luz, pluma y barreras Jersey; puesto de avanzada: HESCO y muros de costales | sí | ninguna | malla propia por tamaño; su colisión son cajas dentro de Colision |
 | Malla | almacén militar: malla ciclónica del frente (alambre redondo tejido), portón doble y rollo de concertina | sí | ninguna | malla propia por tamaño; su colisión son cajas dentro de Colision |
 | Carga | almacén militar: tarimas de cajas de munición y de proyectiles de los racks; puesto de avanzada: armas, munición, chalecos y cajas a la venta | sí | ninguna | malla propia por tamaño; se puede ocultar para vaciar los racks |
+| Pavimento | parque: plaza de tableros y adoquín hexagonal, cancha, andadores y guarniciones | sí | ninguna | se puede ocultar o borrar si el nivel trae sus propios pisos; su colisión son cajas dentro de Colision |
 | Vidrio | todo el vidrio (ventanas, puertas, esquirlas) | **no** (translúcido) | ninguna | sin proyectar sombra |
 | Colision | carcasa + interior con caras coplanares fundidas (misma forma, pocos triángulos) | no | compleja como simple | **invisible**; da la colisión de muros, pisos y escaleras |
 
@@ -207,6 +210,23 @@ alrededor de un patio y un gimnasio de estructura metálica al fondo. La cerca d
 - **Sin atlas de muros:** los muros usan texturas repetibles (~850 px/m) y la mugre va en el color por vértice de la malla. Si se pierde el color por
   vértice, el edificio se ve limpio y plano (§5).
 
+### 3.7 El campamento del parque (PAR_1_parque)
+Segundo asentamiento de la serie de saqueadores. Pivote al centro del predio (x ±36; y ±31), z = 0 terreno. Un solo nivel, al aire libre, con barda perimetral y dos
+entradas: la principal al sur (arco CITY PARK) y el portón de la cancha al oriente.
+- **Edificio de servicios** (poniente, piso a +0,21): guardia, dormitorio con enfermería, cocina con ventanilla, despensa y baños, con un portal al frente. A la azotea
+  (+3,55) se sube por la escalera marina de atrás (pon ahí un volumen de escalera o tu sistema de trepar): puesto de vigía, tinaco y paneles.
+- **Quiosco** (centro, piso a +1,27): mando con radio y mapa, rodeado de costales. **Fuente seca:** fogata principal.
+- **Concha acústica** (norte, escenario a +1,20): sala del jefe al aire libre; a los lados, el cuarto del jefe y la bodega de munición. **Gradas curvas** con una bodega
+  por debajo.
+- **Cancha** (oriente): taller, camioneta desvalijada, dos contenedores abiertos con armas y munición. **Torre de vigía**, juegos con el domo convertido en refugio, línea de
+  tiro, huerto, carpa comedor y seis tiendas.
+- **Terreno:** el modelo trae los pisos de obra (pieza Pavimento, a +0,06 la plaza y +0,08 la cancha). La tierra, la arena y el pasto los pone el mapa: los arriates, el
+  huerto y el área de juegos quedan a z = 0 y necesitan el terreno del nivel debajo.
+- **Se recorre completo:** @@RECORRIDO@@
+- **Piezas sueltas, grafiti, madera y colisión:** igual que en la escuela (§3.6). En el Outliner quedan en `BLK_PAR_1_parque/Muebles y juegos`, `Campamento`, `Barda y accesos`,
+  `Municion y viveres`, `Azotea` y `Alambre`.
+- **Peso:** @@PESO@@
+
 ## 4. Pasos
 1. **Copia la carpeta `kit_ue5` completa a disco**, fuera de `Content/` (por ejemplo junto al `.uproject`).
 2. Plugins activos: **Python Editor Script Plugin** e importador glTF (Interchange, activo por defecto en UE 5.1+).
@@ -257,8 +277,8 @@ sufijos al nombre de la ranura: el script busca el nombre del manifiesto conteni
   - Opacity = lerp(OpacidadLimpia 0,16, OpacidadSucia 0,55, suciedad).
   - Roughness = lerp(0,03, 0,38, suciedad), con suciedad = T_BLK_vidrio_suciedad (R) a UV0 × EscalaSuciedad.
   - La malla Vidrio sin Nanite y sin sombra.
-- **M_BLK_Grafiti** (solo ESC_1): Blend Mode **Masked**; BaseColor = BC.RGB; Opacity Mask = BC.A (corte 0,33); Roughness 0,72. UV0 directo al atlas
-  `T_ESC_1_escuela_grafiti_BC`.
+- **M_BLK_Grafiti** (ESC_1 y PAR_1): Blend Mode **Masked**; BaseColor = BC.RGB; Opacity Mask = BC.A (corte 0,33); Roughness 0,72. UV0 directo al atlas
+  `T_<ID>_grafiti_BC`.
 - Texturas: `_BC` sRGB; `_N` Normalmap **sin** invertir el verde (ya vienen en DirectX); `_ORM` y `vidrio_suciedad`
   Masks/lineal (sRGB desactivado).
 - El color por vértice (COLOR_0 del glTF) es imprescindible: es la oclusión de cada pieza y el color de la tela. Si al
@@ -280,7 +300,7 @@ sufijos al nombre de la ranura: el script busca el nombre del manifiesto conteni
 
 ## 7. Problemas conocidos y qué hacer
 - **El script no se ha probado dentro de Unreal** (el kit se arma en un equipo sin el motor): si una llamada falla en tu versión, el manifiesto y la
-  ficha del modelo son la especificación. Para ESC_1: cada entrada de `instancias` es `p` (índice en `piezas`), `t` (posición en m) y `r` (matriz de giro 3×3 por
+  ficha del modelo son la especificación. Para ESC_1 y PAR_1: cada entrada de `instancias` es `p` (índice en `piezas`), `t` (posición en m) y `r` (matriz de giro 3×3 por
   filas), en ejes de Blender y relativas al pivote del edificio.
 - **Barandales, ventanas y servicios no tienen colisión** (pieza Detalle). Si el jugador debe chocar con los barandales,
   activa *Use Complex As Simple* en la malla Detalle y desactívale Nanite, o pon colisiones simples a mano en balcones

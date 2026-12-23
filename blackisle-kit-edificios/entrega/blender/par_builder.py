@@ -517,7 +517,7 @@ def edificio(shell, inter, det, roof):
         for q in ops:
             DOORS.append(dict(M=M @ _T(q[0], 0, q[2]), w=q[1] - q[0], nm="paso_cocina", leaf=False))
     # medio muro de las regaderas
-    es.wall(inter, (5.55, 39.10), (5.55, 41.70), FL, 1.95, 0.12, right="tile", left="tile", edge="tile_white", axis=0.5)
+    es.wall(inter, (5.55, 39.10), (5.55, 41.20), FL, 1.95, 0.12, right="tile", left="tile", edge="tile_white", axis=0.5)
     carpinteria(det, shell)
 
 

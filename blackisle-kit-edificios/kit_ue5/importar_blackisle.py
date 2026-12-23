@@ -524,6 +524,8 @@ def colocar_piezas(bid, raiz, grupos=None):
     folder = f"{ROOT}/Modelos/{bid}/Piezas"
     nombres = dict(Furniture="Planta baja", Upper="Planta alta", Camp="Gimnasio y patio", Fence="Cerca", Cargo="Municion y viveres", Damage="Derrumbe",
                    Details="Detalles", Wire="Alambre")
+    if bid.startswith("PAR_"):                                       # el parque es de un solo nivel
+        nombres.update(Furniture="Muebles y juegos", Upper="Azotea", Camp="Campamento", Fence="Barda y accesos", Damage="Escombro")
     cache, n = {}, 0
     with unreal.ScopedSlowTask(len(f["instancias"]), f"BLACKISLE: colocando {bid}") as barra:
         barra.make_dialog(True)
@@ -592,7 +594,7 @@ def verificar():
 
 # ----------------------------------------------------------------------------------------------------------- colocación
 def colocar(bid, ubicacion=None, yaw=0.0, con_escombro=True, etiqueta=None, con_piezas=True):
-    """Pone el edificio: actor BLK_<ID>_Estructura (raíz) + Detalle, Mobiliario, Perimetro, Malla, Carga (si los trae), Vidrio,
+    """Pone el edificio: actor BLK_<ID>_Estructura (raíz) + Detalle, Mobiliario, Perimetro, Malla, Carga, Pavimento (si los trae), Vidrio,
     Escombro y Colision enganchados a él. Sin Estructura (MIL_2_avanzada) la raíz es el Detalle. Para poner el puesto de
     avanzada junto al almacén: colocar("MIL_2_avanzada", ubicacion_del_almacen + (950, 1110, 6) cm en ejes de Unreal
     (Y de Unreal = -Y de Blender), girada 90° respecto del almacén para que el mostrador mire al portón: en Blender va
