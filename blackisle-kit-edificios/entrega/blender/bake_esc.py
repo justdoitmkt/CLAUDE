@@ -360,7 +360,7 @@ def main():
     info["focos_m_blender"] = [[round(float(x), 3) for x in q] for q in res["stats"]["interior_dress"]["bulb_pos"]]
     if gob:
         info["materiales_extra"] = {f"BLK_{bid}_grafiti": dict(maestro="M_BLK_Grafiti", texturas=dict(BC=f"T_{bid}_grafiti_BC"), Rugosidad=0.72, dos_caras=False,
-                                                              nota="calcas de malla a 1,5 mm del muro; alfa enmascarado (dither) para que entre en Nanite")}
+                                                              nota="calcas de malla a 1,5 mm del muro; alfa enmascarado (dither), malla sin Nanite")}
     co = np.zeros(len(estr.data.vertices) * 3, np.float32)
     estr.data.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)

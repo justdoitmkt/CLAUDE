@@ -156,7 +156,7 @@ def manifest(kit, tiles):
                        nota="malla ciclónica del frente, portón y rollo de concertina (MIL_1); colisión en cajas dentro de Colision"),
             Carga=dict(nanite=True, colision="ninguna",
                        nota="carga: tarimas de los racks (MIL_1); armas, munición y cajas de la tienda (MIL_2); colisión en cajas dentro de Colision"),
-            Grafiti=dict(nanite=True, colision="ninguna",
+            Grafiti=dict(nanite=False, colision="ninguna",
                          nota="calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1)"),
             Escombro=dict(nanite=False, colision="compleja como simple",
                           nota="escombro exterior suelto (sin terreno): se puede mover o borrar sin afectar al edificio"),

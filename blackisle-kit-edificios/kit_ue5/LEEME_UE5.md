@@ -5,7 +5,7 @@ Léelo completo antes de tocar el proyecto. La especificación exacta de materia
 `manifiesto.json`; `importar_blackisle.py` la aplica desde el editor.
 
 ## 1. Qué hay que lograr
-Importar los 13 modelos (7 edificios, el muelle de carga, el hospital, el granero con tienda, el sitio de antena, el almacén militar y el puesto de avanzada) y **reemplazar con ellos los edificios, cabañas,
+Importar los modelos (7 edificios, el muelle de carga, el hospital, el granero con tienda, el sitio de antena, el almacén militar, el puesto de avanzada y la serie de asentamientos de saqueadores, que empieza con la escuela) y **reemplazar con ellos los edificios, cabañas,
 muelle y hospital provisionales que ya existen en el nivel**.
 El resultado tiene que verse como un edificio real y abandonado:
 - **Vidrio que se ve como vidrio:** translúcido, con reflejos y suciedad, y con las roturas que trae el modelo.
@@ -30,9 +30,10 @@ El resultado tiene que verse como un edificio real y abandonado:
 | COM_1_antena | Sitio celular actual EN USO: torre de 42 m con antenas 5G, caseta de equipos, generador, malla con púas | portón doble del compound y puerta de la caseta (la torre queda al fondo, +X +Y) |
 | MIL_1_almacen | Almacén militar de armamento pesado EN USO: nave de acero de 30 × 18 m con andén, racks con munición, jaula de armas; recinto de muros T, malla con navaja y torre | portón vehicular de la malla y el andén con las dos cortinas (muros T al fondo y a los lados) |
 | MIL_2_avanzada | Puesto de avanzada (PIEZA SUELTA): tienda militar que vende munición y armas, con red de camuflaje, HESCO y costales | costado largo enrollado con el mostrador y la red de camuflaje (generador al fondo, +Y) |
+| ESC_1_escuela | Escuela abandonada de dos pisos tomada por una banda de saqueadores: 45 × 57 m, armería, comedor, dormitorios, mando, gimnasio-campamento, patio y esquina derrumbada | pórtico con la barricada y PUBLIC SCHOOL en el pretil (gimnasio al fondo, +Y; esquina derrumbada al frente a la derecha, +X) |
 
 Los edificios tienen **interior completo**: cuartos, puertas, escaleras dentro, escombro, basura y focos colgando. En los
-departamentos hay entrada delantera y trasera en PB. El muelle se describe aparte en §3.1, el hospital en §3.2, el granero con tienda en §3.3, el sitio de antena en §3.4 y la base militar en §3.5.
+departamentos hay entrada delantera y trasera en PB. El muelle se describe aparte en §3.1, el hospital en §3.2, el granero con tienda en §3.3, el sitio de antena en §3.4, la base militar en §3.5 y la escuela de los saqueadores en §3.6.
 
 ## 2. Contenido
 ```
@@ -49,8 +50,12 @@ kit_ue5/
                           SM_MIL_2_avanzada_Perimetro y _Carga en el puesto de avanzada)
                           texturas/T_<ID>_walls_main|walls_rest _BC.jpg / _N.png / _ORM.png
                           <ID>.json (ficha: triángulos, ranuras, medidas, focos)
+  modelos/ESC_1_escuela/  además: SM_ESC_1_escuela_Grafiti.glb, piezas/*.glb (cada mueble, arma o costal una sola vez) y en la
+                          ficha la lista `instancias` con la posición y el giro de cada copia
 ```
-**Descarga:** el kit llega en ZIP (`BLACKISLE_UE5_comun.zip` y uno por modelo). Un ZIP de más de 95 MB viene en partes
+**Descarga:** el kit llega en ZIP: `BLACKISLE_UE5_base.zip` (este archivo, manifiesto, script y texturas de la serie de
+saqueadores), `BLACKISLE_UE5_comun.zip` (texturas compartidas) y uno por modelo. **Base y común van siempre.** Al bajar un modelo
+nuevo, baja también la base otra vez y reemplaza la anterior: trae el manifiesto al día. Un ZIP de más de 95 MB viene en partes
 (`BLACKISLE_UE5_comun_parte2.zip`, `..._<ID>_parte2.zip`): se descomprimen **todas** en la misma carpeta; las rutas de
 adentro ya empiezan por `kit_ue5/` y arman el árbol de arriba.
 
@@ -174,6 +179,27 @@ impactos de bala). Sin grafiti ni placas. Textos en inglés (esténciles genéri
   maniobras, fuera del frente del andén y de la rampa, con los muros T entre su testero cerrado y la malla, sin tocar la
   torre de luz (vientos y estacas incluidos).
 
+### 3.6 La escuela de los saqueadores (ESC_1_escuela)
+Primer asentamiento de la serie de saqueadores. Pivote al centro de la planta (x ±22,7; y −28,5..28,4), z = 0 terreno. Dos pisos en U
+alrededor de un patio y un gimnasio de estructura metálica al fondo. La cerca de lámina y tablas rebasa el edificio: ver `medidas_m`.
+- **Planta baja** (piso a +0,45): vestíbulo con barricada, guardia, enfermería, bodega, comedor, cocina, armería con jaula de malla
+  (cerrada con candado a propósito), taller, baños y el aula derrumbada. **Planta alta** (+4,05): cuatro dormitorios, mando con radio, bodega de
+  municiones, celda, aula saqueada, baños y el nido de tirador en la esquina abierta. **Gimnasio:** tiendas, gradas, mirador de andamio, escenario
+  del jefe y pasarela a la planta alta. **Azotea** (+7,65): puesto de vigía, tinacos, paneles y antena; se sube por la escalera marina del pasillo
+  alto (pon ahí un volumen de escalera o tu sistema de trepar).
+- **Se recorre completa:** las 30 zonas se probaron con una cápsula de 0,28 m de radio y 1,75 m de alto con escalón de 45 cm. A la planta alta se
+  llega por las dos escaleras del patio, por la pasarela del gimnasio y por los tablones de la esquina derrumbada.
+- **Piezas sueltas:** a diferencia de los otros modelos, los muebles, armas, cajas, costales, tiendas y tramos de cerca **no** están fundidos en una malla. Cada
+  pieza única se importa una vez en `Modelos/ESC_1_escuela/Piezas` y `ib.colocar("ESC_1_escuela")` pone un StaticMeshActor por copia, enganchado a la
+  Estructura y ordenado en el Outliner por zona (`BLK_ESC_1_escuela/Planta baja`, `Planta alta`, `Gimnasio y patio`, `Cerca`…). Así se puede mover, borrar o
+  convertir en recogible cualquier arma o caja. Si quieres menos actores, selecciona una carpeta y usa *Merge Actors → Instanced*
+  (`ib.colocar(..., con_piezas=False)` pone solo el edificio; `ib.colocar_piezas(bid, raiz, ("Upper",))`, solo un grupo).
+- **Colisión:** muros, pisos y escaleras en la pieza Colision; cada pieza mayor de 34 cm lleva la suya (*Complex as Simple*). Para jugar en
+  consola conviene cambiarlas por colisiones simples.
+- **Grafiti:** calcas de malla a 1,5 mm del muro con el material enmascarado `M_BLK_Grafiti`; se oculta o se borra completo con la pieza Grafiti.
+- **Sin atlas de muros:** los muros usan texturas repetibles (~850 px/m) y la mugre va en el color por vértice de la malla. Si se pierde el color por
+  vértice, el edificio se ve limpio y plano (§5).
+
 ## 4. Pasos
 1. **Copia la carpeta `kit_ue5` completa a disco**, fuera de `Content/` (por ejemplo junto al `.uproject`).
 2. Plugins activos: **Python Editor Script Plugin** e importador glTF (Interchange, activo por defecto en UE 5.1+).
@@ -182,7 +208,7 @@ impactos de bala). Sin grafiti ni placas. Textos en inglés (esténciles genéri
    ```python
    import sys; sys.path.append(r"RUTA/A/kit_ue5")
    import importar_blackisle as ib
-   ib.importar_todo()        # texturas, 4 materiales maestros, instancias y mallas de los 13 modelos, en /Game/BlackIsle
+   ib.importar_todo()        # texturas, materiales maestros, instancias y mallas de los modelos descomprimidos, en /Game/BlackIsle
    ib.verificar()            # medidas en cm contra el manifiesto, ranuras con material del kit, ejes
    ```
 4. **Reemplaza los provisionales.** Identifica en el nivel qué actor provisional corresponde a cada modelo; si no es
@@ -224,13 +250,15 @@ sufijos al nombre de la ranura: el script busca el nombre del manifiesto conteni
   - Opacity = lerp(OpacidadLimpia 0,16, OpacidadSucia 0,55, suciedad).
   - Roughness = lerp(0,03, 0,38, suciedad), con suciedad = T_BLK_vidrio_suciedad (R) a UV0 × EscalaSuciedad.
   - La malla Vidrio sin Nanite y sin sombra.
+- **M_BLK_Grafiti** (solo ESC_1): Blend Mode **Masked**; BaseColor = BC.RGB; Opacity Mask = BC.A (corte 0,33); Roughness 0,72. UV0 directo al atlas
+  `T_ESC_1_escuela_grafiti_BC`.
 - Texturas: `_BC` sRGB; `_N` Normalmap **sin** invertir el verde (ya vienen en DirectX); `_ORM` y `vidrio_suciedad`
   Masks/lineal (sRGB desactivado).
 - El color por vértice (COLOR_0 del glTF) es imprescindible: es la oclusión de cada pieza y el color de la tela. Si al
   importar se pierde (*Vertex Color Import Option* distinto de *Replace*), todo se ve plano.
 
 ## 6. Comprobaciones antes de entregar
-- [ ] `ib.verificar()` da OK en los 9. Medidas en m (x × y × z de Blender, sin escombro): ver
+- [ ] `ib.verificar()` da OK en todos los importados. Medidas en m (x × y × z de Blender, sin escombro): ver
       `manifiesto.json → modelos.<ID>.medidas_m`; la de la malla Estructura sola está en `medidas_estructura_m`.
 - [ ] Muelle: el pie de la rampa toca la arena, el agua queda 3 m bajo la cubierta (cubierta +2,5, mar −0,5) y los
       pilotes entran en el agua sin verse flotando.
@@ -239,9 +267,14 @@ sufijos al nombre de la ranura: el script busca el nombre del manifiesto conteni
 - [ ] Muros de concreto gris (no naranja ni rosados) y madera con veta y relieve.
 - [ ] Color por vértice presente: en el editor de la malla, modo *Vertex Color* muestra oscuridad en rincones.
 - [ ] El jugador entra por las puertas de PB, sube las escaleras interiores y no atraviesa muros ni pisos (pieza Colision).
+- [ ] Escuela: los muebles quedan dentro de sus cuartos y apoyados en el piso (si aparecen girados o espejados, revisa `ib.ejes()`), y la
+      mugre de los muros se ve (color por vértice).
 - [ ] No hay arena ni pasto del kit; el escombro exterior queda apoyado en el terreno (muévelo o bórralo si estorba).
 
 ## 7. Problemas conocidos y qué hacer
+- **El script no se ha probado dentro de Unreal** (el kit se arma en un equipo sin el motor): si una llamada falla en tu versión, el manifiesto y la
+  ficha del modelo son la especificación. Para ESC_1: cada entrada de `instancias` es `p` (índice en `piezas`), `t` (posición en m) y `r` (matriz de giro 3×3 por
+  filas), en ejes de Blender y relativas al pivote del edificio.
 - **Barandales, ventanas y servicios no tienen colisión** (pieza Detalle). Si el jugador debe chocar con los barandales,
   activa *Use Complex As Simple* en la malla Detalle y desactívale Nanite, o pon colisiones simples a mano en balcones
   y galerías.
@@ -259,5 +292,5 @@ sufijos al nombre de la ranura: el script busca el nombre del manifiesto conteni
 
 ## 8. Origen
 Hecho en Blender 5.2 a partir de los constructores del repositorio (`entrega/blender/`): `bake_apt.py --ue`
-(sin terreno, atlas sin arena, materiales por tipo) y `export_ue5.py`. La parte común la genera `tools/kit_ue5_comun.py`.
+(sin terreno, atlas sin arena, materiales por tipo) y `export_ue5.py`. La escuela se hornea con `bake_esc.py`. La parte común la genera `tools/kit_ue5_comun.py`.
 Detalle del proyecto, decisiones y problemas en `entrega/REPORTE.md` y `entrega/ESTADO.md`.

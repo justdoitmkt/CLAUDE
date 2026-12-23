@@ -24,6 +24,29 @@ CUARTOS = {
         "pasillo frente": (0.4, 8.3, 45.0, 10.0), "galería O": (8.3, 11, 10.0, 36), "galería E": (35.4, 11, 37.1, 36), "pasillo gimnasio": (0.4, 36.9, 45.0, 38.6)}}
 
 
+def alcanza(libre, s):
+    ST = 4
+    # componente conexa del vóxel de arranque: vecinos en 4 direcciones con desnivel de hasta ST
+    idx = np.full(libre.shape, -1, np.int32)
+    nl = int(libre.sum())
+    idx[libre] = np.arange(nl)
+    ea, eb = [], []
+    for ax in (0, 1):
+        A, B = (idx[:-1], idx[1:]) if ax == 0 else (idx[:, :-1], idx[:, 1:])
+        for q in range(-ST, ST + 1):
+            a, b = (A[:, :, :NZ - q], B[:, :, q:]) if q >= 0 else (A[:, :, -q:], B[:, :, :q])
+            m = (a >= 0) & (b >= 0)
+            ea.append(a[m])
+            eb.append(b[m])
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    ea, eb = np.concatenate(ea), np.concatenate(eb)
+    _, lab = connected_components(coo_matrix((np.ones(len(ea), np.int8), (ea, eb)), shape=(nl, nl)), directed=False)
+    vis = np.zeros_like(libre)
+    vis[libre] = lab == lab[idx[s]]
+    return vis
+
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
     t0 = time.time()
@@ -85,27 +108,22 @@ def main():
     libre = np.zeros_like(occ)                                       # se puede estar de pie sobre el vóxel k
     for k in range(NZ - H - 1):
         libre[:, :, k] = occ[:, :, k] & (cs[:, :, k + 1 + H] - cs[:, :, k + 1 + ST] == 0) & (cs1[:, :, k + 1 + H] - cs1[:, :, k + 1] == 0)
-    vis = np.zeros_like(occ)
     s = (int((22.7 - X0) / V), int((-17.0 - Y0) / V), kg - 1)
     assert libre[s], "la semilla no es pisable"
-    # componente conexa del vóxel de arranque: vecinos en 4 direcciones con desnivel de hasta ST
-    idx = np.full(occ.shape, -1, np.int32)
-    nl = int(libre.sum())
-    idx[libre] = np.arange(nl)
-    ea, eb = [], []
-    for ax in (0, 1):
-        A, B = (idx[:-1], idx[1:]) if ax == 0 else (idx[:, :-1], idx[:, 1:])
-        for q in range(-ST, ST + 1):
-            a, b = (A[:, :, :NZ - q], B[:, :, q:]) if q >= 0 else (A[:, :, -q:], B[:, :, :q])
-            m = (a >= 0) & (b >= 0)
-            ea.append(a[m])
-            eb.append(b[m])
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    ea, eb = np.concatenate(ea), np.concatenate(eb)
-    _, lab = connected_components(coo_matrix((np.ones(len(ea), np.int8), (ea, eb)), shape=(nl, nl)), directed=False)
-    vis[libre] = lab == lab[idx[s]]
-    print(f"vóxeles pisables {nl}, alcanzados {int(vis.sum())}, {time.time() - t0:.0f} s", flush=True)
+    vis = alcanza(libre, s)
+    print(f"vóxeles pisables {int(libre.sum())}, alcanzados {int(vis.sum())}, {time.time() - t0:.0f} s", flush=True)
+    # cada ruta a la planta alta por separado: se tapan las otras
+    ESC = {"escalera O": (E.YA - 0.1, 19.0, E.YA + 1.8, 31.0), "escalera E": (E.W - E.YA - 1.8, 19.0, E.W - E.YA + 0.1, 31.0), "gimnasio": (8.2, 39.2, 37.1, 56.7),
+           "esquina derrumbada": (35.7, -8.0, 56.0, 7.7)}
+    k2 = int((E.Z2 - 0.35 - ZB) / V)
+    p2 = (slice(int((20.0 - X0) / V), int((25.0 - X0) / V)), slice(int((8.6 - Y0) / V), int((9.8 - Y0) / V)), slice(k2, k2 + 7))      # pasillo alto, al centro
+    for ruta in ESC:
+        L2 = libre.copy()
+        for otra, (x0, y0, x1, y1) in ESC.items():
+            if otra != ruta:
+                q = (slice(int((x0 - X0) / V), int((x1 - X0) / V)), slice(int((y0 - Y0) / V), int((y1 - Y0) / V)), slice(int((1.4 - ZB) / V), int((3.4 - ZB) / V)))
+                L2[q] = False
+        print(f"  ruta a la planta alta por {ruta}:", "SÍ" if alcanza(L2, s)[p2].any() else "no")
     from PIL import Image
     ims, malos = [], []
     for lv, z in ((1, E.Z1), (2, E.Z2)):

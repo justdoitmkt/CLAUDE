@@ -1079,3 +1079,37 @@ Revisadas con mis ojos; en `refs_higgsfield/ESC_1_escuela/`:
   24 × 26 m. Medidas de la SEP: módulo de 3,24 m por 8,00 m de fondo, salón de 9,72 × 8,00 m, pasillo volado de 2,25 m como
   mínimo (aquí 2,50 m)
   ([Criterios normativos de secundaria](https://www.gob.mx/cms/uploads/attachment/file/118773/Criterios_Arquitecto_nicos_Secundaria_1_LR.pdf)).
+
+## ESC_1_escuela · modelado, segunda pasada y kit (2026-12-23)
+Aprobado por el usuario: "Sí, empieza a modelar la escuela con esa planta". Hecho por un solo agente, sin paralelos (R-AGENTES).
+Código: `esc_builder.py` (estructura), `esc_dress.py` (cuartos), `esc_exterior.py` (fachada, derrumbe, azotea, cerca), `esc_basura.py` (segunda
+pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_esc.py` (horneado y exportación) y las piezas nuevas de
+`kit/escuela*.py`. Los módulos compartidos de los 13 modelos cerrados no se modificaron.
+
+**Medidas verificadas contra fuentes** (la pieza usa la medida citada):
+| Pieza | Medida | Fuente |
+|---|---|---|
+| Módulo de salón | 3,24 × 8,00 m; salón 9,72 × 8,00 m | [SEP, criterios de secundaria](https://www.gob.mx/cms/uploads/attachment/file/118773/Criterios_Arquitecto_nicos_Secundaria_1_LR.pdf) |
+| Casillero de dos niveles | 12 × 12 × 60 in más patas de 6 in | [Global Industrial](https://www.globalindustrial.com/p/standard-2-tier-locker-12w-x-12d-x-66h-1-wide-steel-gray-assembled) |
+| Pupitre y silla (EN 1729, talla 6) | asiento 460 mm, mesa 760 mm | [HSB68, Lincolnshire](https://professionals.lincolnshire.gov.uk/downloads/file/994/hsb68-bs-school-chairs) |
+| Litera de campamento | colchón 30 × 75 in, ángulo de acero | [Sportsman's Guide](https://www.sportsmansguide.com/product/index/blantex-camp-bunk-30-x-75-angle-steel-bunk-beds-and-2-guardrails?a=3021295) |
+| Catre militar | 77 × 25 × 17 in | [Army Navy Outdoors](https://armynavyoutdoors.com/u-s-made-military-canvas-folding-cot/) |
+| Gradas | peralte 8 in, huella 24 in, tablón 10 in, primer asiento 17 in | [BSN Sports](https://www.bsnsports.com/catalogs_bsn/bleachers/files/assets/basic-html/page8.html), [Global Industrial](https://www.globalindustrial.com/p/5-row-gtg-aluminum-bleacher-with-mid-aisle-guard-rail-15-wide-double-footboard) |
+| Tablero y aro de básquet | 6 × 3,5 ft; aro de 18 in a 10 ft | [NBA, regla 1](https://official.nba.com/rule-no-1-court-dimensions-equipment) |
+| Andamio de albañil | 5 ft × 6 ft 4 in × 7 ft, tubo de 1,69 in | [Designing Buildings](https://www.designingbuildings.co.uk/wiki/Mason_scaffolding), [ficha 448MMA7660PS](https://www.webstaurantstore.com/documents/pdf/448mma7660ps_brochure.pdf) |
+| Estufa de tambo | puerta 10 × 11 in, tiro de 6 in | [Tractor Supply](https://www.tractorsupply.com/tsc/product/us-stove-barrel-wood-stove-kit), [Walmart](https://www.walmart.com/ip/32157528) |
+
+**Decisiones técnicas** (distintas de los 13 modelos):
+- Muros sin atlas (un atlas daría ~70 px/m en un edificio de 45 × 57 m): texturas repetibles a ~850 px/m y la mugre (salitre al pie, chorreados,
+  goteras, tierra) en color por vértice sobre malla teselada a 25 cm.
+- Piezas compartidas: cada mueble, arma o costal se exporta una vez y la ficha lista sus posiciones. En Unreal quedan como actores sueltos.
+- Grafiti en calcas de malla de la biblioteca existente (R-GRAF). La corona y la estrella de la biblioteca no se usan: se parecen a símbolos de
+  pandillas reales (R4).
+- Las piezas blandas y repetidas (costales, llantas, tiendas, sofá) se aligeran con *decimate* tras modelarse; en arcilla a 2 m no se nota.
+
+**Pruebas de coherencia** (todas sobre la escena completa):
+- Choques entre piezas, muros, columnas y giros de puerta: 0 avisos en 1 685 piezas.
+- Rendijas: 215 600 rayos desde todos los cuartos. Se encontraron y cerraron tres (losa del patio, esquinas del gimnasio y franja sobre el muro del
+  gimnasio). Solo sale luz por ventanas, patio, escotilla y derrumbe.
+- Recorrido (`tools/caminable.py`): vóxeles de 10 cm e inundación desde la calle. La primera vuelta encontró cuatro cuartos encerrados por puertas
+  entornadas (armería, taller, aula y celda); se abrieron. Resultado final: 30 de 30 zonas alcanzadas.
