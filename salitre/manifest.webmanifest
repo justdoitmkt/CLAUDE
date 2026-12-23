@@ -1,0 +1,20 @@
+{
+  "name": "SALITRE",
+  "short_name": "SALITRE",
+  "description": "Shooter de mundo abierto en el yermo de Sonora.",
+  "lang": "es-MX",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#120b05",
+  "theme_color": "#120b05",
+  "categories": ["games"],
+  "icons": [
+    { "src": "iconos/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
