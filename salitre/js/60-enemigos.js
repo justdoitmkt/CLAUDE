@@ -5,7 +5,7 @@ class Cuerpo {
   constructor(n, tinte = 0) {
     const M = Modelos.t[n]; this.n = n; if (!M.prep) Cuerpo.preparar(M);
     const TI = [[1, 1, 1], [.78, .74, .68], [.95, .8, .68], [.72, .8, .7]]; M.mats = M.mats || [];
-    if (!M.mats[tinte]) { const m = M.mat.clone(); m.color.setRGB(...TI[tinte]); M.mats[tinte] = m; }
+    if (!M.mats[tinte]) { const m = M.mat.clone(); lucir(m, ...(BRILLOS[n] || [.12, 14, 1])); m.color.setRGB(...TI[tinte]); M.mats[tinte] = m; }
     this.M = M; this.b = M.h.map((j, i) => { const b = new THREE.Bone(); b.position.copy(M.prep.p[i]); b.quaternion.copy(M.prep.l[i]); b.scale.copy(M.prep.s[i]); return b; });
     M.h.forEach((j, i) => { if (j.p >= 0) this.b[j.p].add(this.b[i]); });
     const m = this.m = new THREE.SkinnedMesh(M.g, M.mats[tinte]); m.add(this.b[0]); m.bind(new THREE.Skeleton(this.b, M.prep.inv), new THREE.Matrix4());
@@ -114,7 +114,7 @@ function matBestia(n) {
       float cab=smoothstep(.25,.6,position.z); transformed.y+=cab*(sin(fase*.5)*.03-golpe*.12); transformed.z+=cab*golpe*.22; float col=smoothstep(-.35,-.62,position.z); transformed.x+=col*sin(fase*.8)*.1;`
     : `vec3 transformed=position; float side=position.x>0.?1.:-1.; float k=smoothstep(.2,.55,abs(position.x))*step(position.z,.42)*step(position.y,.55); float f=fase+position.z*9.+(side>0.?0.:3.14159); transformed.z+=sin(f)*amp*k*.16; transformed.y+=max(0.,cos(f))*amp*k*.14;
       float c=smoothstep(.28,.9,position.y)*step(position.z,.1); transformed.z+=c*(golpe*1.05+sin(fase*.35)*.04); transformed.y-=c*golpe*.28; transformed.x+=c*sin(fase*.4)*.05; float p=smoothstep(.35,.8,position.z); transformed.z+=p*golpe*.12;`); };
-  return m;
+  const pre = m.onBeforeCompile; pre.k = 'bestia' + n; return lucir(m, ...(BRILLOS[n] || [.1, 14, 1]), pre);
 }
 
 // ───────── Navegación: campo de flujo alrededor del jugador ─────────
@@ -219,7 +219,7 @@ const Ent = {
       const e = L[i], dx = P.x - e.x, dz = P.z - e.z, d = e.d = Math.hypot(dx, dz); e.dy = P.y - e.y;
       if (d > (e.t.jefe ? 190 : 118) || (e.piso && !Sec.pisos.has(e.piso) && Math.abs(e.y - (Sec.edificio(e.x, e.z) || e).y) > 1) || (e.piso && !Sec.pisos.has(e.piso) && e.est === 'quieto')) { this.quitar(e, i); continue; }
       this.pensar(e, dt); if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
-      if (d < 42 || (this.fr + e.id) % 3 === 0) this.pose(e, d < 42 ? dt : dt * 3); else { e.c.m.position.set(e.x, e.y, e.z); }
+      this.pose(e, dt);
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], x = b.x - a.x, z = b.z - a.z, r = a.t.r + b.t.r + .12, d = x * x + z * z; if (d < r * r && d > 1e-4 && Math.abs(a.y - b.y) < 1) { const q = Math.sqrt(d), k = (r - q) / q * .5 * Math.min(1, dt * 9); if (!a.ruta) mover(a, -x * k, -z * k, a.t.r, 1.4, .4); if (!b.ruta) mover(b, x * k, z * k, b.t.r, 1.4, .4); } }
     this.hostiles = hos; this.jefe = jefe; this.visto = ve;
