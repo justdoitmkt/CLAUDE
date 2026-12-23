@@ -1170,3 +1170,32 @@ más `_parte2` y `_parte3`. El ZIP común y los de los 13 modelos cerrados no se
 - La colisión de los muebles es la malla completa (*Complex as Simple*): correcta, pero cara para consola.
 - Los costales, tiendas y sofás van con malla reducida; a menos de 1 m se puede notar en el pliegue de las costuras.
 - El fusil del sofá del escenario queda a 1 cm del cojín; dos montones de escombro del derrumbe entran 3 cm en el firme.
+
+## PAR_1_parque (campamento de saqueadores en un parque abandonado) · referencias (2026-12-23)
+Segundo asentamiento de la serie. `nano_banana_2_1` a 1k: 12 imágenes, 0 rechazos, 1,5 créditos cada una (**18**; saldo inicial 583,79).
+Ancla de la primera vista: ESC_1 hero (55a5a106) y `ref_grafiti_planta_baja_1`; las otras 11 usan PAR_1 hero. En
+`refs_higgsfield/PAR_1_parque/`, revisadas una por una:
+| Vista | job | Qué fija |
+|---|---|---|
+| hero | bc7468ff | arco CITY PARK entre pilares de ladrillo, barda con reja, fuente, quiosco, edificio con portal, concha, cancha, juegos |
+| aérea | fc7fdd07 | distribución general, tinacos y paneles solares en la azotea, refuerzo de la barda con lámina, tarimas y llantas |
+| fogata | b531d793 | fogata dentro de la fuente seca, trípode, bancas, leña bajo lona, tendedero |
+| quiosco | a2180ca9 | puesto de mando: costales, lonas, mesa de puerta sobre tambos, radios con baterías, armero, cercha radial con anillo |
+| portal | 3929abb6 | portal de columnas, cortina metálica a medio subir, barra de azulejo, varilla expuesta en la losa, catres, botas |
+| cocina | 8a2bd1a5 | barra, estufa de tambo con tiro, anaqueles, congelador, piso de damero |
+| dormitorio | 16f63168 | catres, cama de hospital, cortina de parches, estufa, mesa de curación |
+| concha | f035386a | escenario del jefe, toldo de parches, gradas curvas, borde roto con varilla |
+| cancha | d01c6a9d | dos contenedores con lona, armería, camioneta desvalijada, polipasto, tambos, torre |
+| juegos | d0b32157 | domo convertido en refugio, resbaladilla, carrusel, blancos de tiro, llantas enterradas |
+| carpa | eeec19a0 | carpa comedor: postes, costuras, parches, mesas sobre caballetes |
+| materiales | c677b14a | adoquín hexagonal, base de farol, banca, placa remachada, pilar, borde de fuente, unión soldada, varilla |
+- **No se copia de las imágenes:** los tags ilegibles (biblioteca de grafiti existente) y las letras de los contenedores.
+- **Planta propuesta** (`PAR_1_planta_propuesta.png`): 72 × 62 m con barda; unos 800 m² techados.
+- **Sin terreno propio:** el pavimento de la plaza, la cancha y los pisos sí se modelan (son obra); la arena y el pasto, no.
+- **Medidas verificadas:** quiosco según el plano municipal de El Batán, Zapopan (basamento 1,27 m, 8 escalones, barandal 0,94 m,
+  postes de 4" y 3,50 m, cornisa a 5,15 m, techo a 6,75 m, linternilla a 7,70 m; el real tiene lados de 2,90 m, unos 7 m de ancho, y aquí
+  se amplía a 9 m) ([plano](https://www.zapopan.gob.mx/wp-content/uploads/2025/01/PL-EB-DET-08.pdf)); tablero de 1,80 × 1,05 m a 1,20 m
+  de la línea de fondo y aro a 3,05 m ([FIBA 2026](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-equipment-v1-0.pdf));
+  contenedor de 20 pies de 6,06 × 2,44 × 2,59 m ([Conexwest](https://www.conexwest.com/blog/shipping-container-sizes)); domo comercial de 15 pies de diámetro
+  por 8 de alto ([AAA State of Play](https://www.aaastateofplay.com/geodome-climbers/)).
+- **Medidas por verificar antes de modelar:** columpios, resbaladilla, carrusel y gradas.
