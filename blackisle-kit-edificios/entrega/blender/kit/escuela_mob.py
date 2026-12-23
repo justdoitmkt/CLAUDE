@@ -267,7 +267,7 @@ def locker_bank(n=6, seed=0, states=None, fill=None, mat="locker_grey", base="le
                 ld = locker_door(dw, dh, seed=int(rr.integers(1e6)), mat=mat, dent=float(rr.uniform(0.1, 0.9)), pry=st == "p")
                 ang = 0.0
                 if st == "o":
-                    ang = float(rr.uniform(70, 125))
+                    ang = float(rr.uniform(70, 125)) if i else float(rr.uniform(70, 90))
                 elif st == "p":
                     ang = float(rr.uniform(4, 16))
                 M = _T(xl, -0.0008, zb) @ _T(-0.0015, -0.0022, 0) @ _Rz(-ang) @ _T(0.0015, 0.0022, 0)

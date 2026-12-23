@@ -595,12 +595,12 @@ def gym(shell, inter, det, roof, r):
 
 
 # ------------------------------------------------------------------------------------------------------------- armado
-def build_esc(bid="ESC_1_escuela", collection_root=None, dress=True, only=None):
+def build_esc(bid="ESC_1_escuela", collection_root=None, dress=True, only=None, inst=False):
     cfg = cfg_esc(bid)
     cid = cfg["id"]
     for lst in (DOORS, OPS_EXT, LIGHTS, PROXIES):
         lst.clear()
-    keys = ("Shell", "Details", "Interior", "Skirt", "Roof", "Damage", "Furniture", "Fence", "Cargo", "Wire")
+    keys = ("Shell", "Details", "Interior", "Skirt", "Roof", "Damage", "Furniture", "Upper", "Camp", "Fence", "Cargo", "Wire")
     root = collection_root or get_collection(cid)
     cols = {k: get_collection(f"{cid}_{k}", root) for k in keys}
     out = {k: [] for k in keys}
@@ -620,11 +620,28 @@ def build_esc(bid="ESC_1_escuela", collection_root=None, dress=True, only=None):
     parapets(roof, shell, det)
     portico(shell, inter)
     gym(shell, inter, det, roof, r)
+    if dress:
+        import esc_dress
+        cx = esc_dress.dress(mbs, only, inst=inst)
     C = _T(-ORG.x, -ORG.y, -ORG.z)
     for k, mb in mbs.items():
         if len(mb.bm.faces):
             mb.transform(C)
             out[k].append(mb.finish(f"{cid}_{k}", cols[k], uv_size=2.0, merge=0))
+    if dress and inst:                                        # piezas repetidas: una malla por pieza y objetos enlazados
+        import bpy
+        lib = {}
+        for n, (key, M, g) in enumerate(cx.place):
+            if key not in lib:
+                o = cx.cache[key].finish(f"{cid}_p{len(lib):03d}", cols[g], uv_size=2.0, merge=0)
+                o["pieza"] = key
+                lib[key] = o
+            else:
+                o = bpy.data.objects.new(f"{lib[key].name}_{n}", lib[key].data)
+                o["pieza"] = key
+                cols[g].objects.link(o)
+            o.matrix_world = C @ M
+            out[g].append(o)
     out["stats"] = dict(interior_dress=dict(bulb_pos=[list(C @ Vector(p)) for p in LIGHTS]), proxies=PROXIES)
     out["cfg"] = cfg
     return out
