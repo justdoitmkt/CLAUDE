@@ -824,11 +824,23 @@ GRUPOS = ("Skirt", "Shell", "Details", "Interior", "Roof", "Damage", "Furniture"
 
 
 def _aligera(o, key):
-    q, EB.ALIGERA = EB.ALIGERA, ALIGERA
-    try:
-        EB._aligera(o, key)
-    finally:
-        EB.ALIGERA = q
+    """Reduce la pieza en una escena propia: evaluar la del parque completo por cada pieza tardaba minutos."""
+    import bpy
+    k = next((v for q, v in ALIGERA.items() if str(key).startswith(q)), None)
+    if k is None:
+        return
+    sc = bpy.data.scenes.get("_aligera") or bpy.data.scenes.new("_aligera")
+    sc.collection.objects.link(o)
+    m = o.modifiers.new("dec", "DECIMATE")
+    m.ratio, m.use_collapse_triangulate = k, True
+    vl = sc.view_layers[0]
+    vl.update()
+    dg = vl.depsgraph
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
+    sc.collection.objects.unlink(o)
+    old, o.data = o.data, me
+    o.modifiers.clear()
+    bpy.data.meshes.remove(old)
 
 
 def pisos_colision():
@@ -887,11 +899,22 @@ def build_par(bid="PAR_1_parque", collection_root=None, dress=True, only=None, i
             out[k].append(mb.finish(f"{cid}_{k}", cols[k], uv_size=2.0, merge=0))
     if dress and inst:
         import bpy
-        lib = {}
+        lib, prev, pc = {}, {}, None
+        if os.environ.get("PAR_CACHE"):
+            from tools import cache_piezas as pc
+            prev = pc.previas()
+        cols_ = {k: cols[k] for k in cols}
         for n, (key, M, g) in enumerate(cx.place):
             if key not in lib:
-                o = cx.cache[key].finish(f"{cid}_p{len(lib):03d}", cols[g], uv_size=2.0, merge=0)
-                _aligera(o, key)
+                kk = pc.clave(key, vars(par_dress)) if pc and isinstance(key, str) and "(" in key else None
+                if kk in prev:
+                    o = bpy.data.objects.new(f"{cid}_p{len(lib):03d}", prev[kk])
+                    cols_[g].objects.link(o)
+                else:
+                    o = cx.cache[key].finish(f"{cid}_p{len(lib):03d}", cols_[g], uv_size=2.0, merge=0)
+                    _aligera(o, key)
+                    if kk:
+                        o.data.name = kk
                 o["pieza"] = key
                 lib[key] = o
             else:
@@ -900,6 +923,8 @@ def build_par(bid="PAR_1_parque", collection_root=None, dress=True, only=None, i
                 cols[g].objects.link(o)
             o.matrix_world = C @ M
             out[g].append(o)
+        if pc and only is None:
+            pc.guarda_previas({o.data for o in lib.values() if o.data.name.startswith("K")})
     out["stats"] = dict(interior_dress=dict(bulb_pos=[list(C @ Vector(p)) for p in LIGHTS]), proxies=PROXIES)
     out["cfg"] = cfg
     return out

@@ -3,7 +3,7 @@
 Usa el sistema de esc_dress (Ctx, Zone: choques, apoyos, instancias) con las reglas de este predio. Convención de giros: una pieza con giro 0 mira a
 -v (o al sur en las zonas a cielo abierto); 90 mira al oriente (+x), 180 al norte y -90 al poniente. Las zonas exteriores usan coordenadas de planta."""
 import math
-import re
+import os
 
 import numpy as np
 from mathutils import Matrix, Vector
@@ -68,8 +68,17 @@ class Ctx(D.Ctx):
         if isinstance(spec, MB) or hasattr(spec, "bm"):
             return spec
         if spec not in s.cache:
-            m = eval(spec, globals())
-            s.cache[spec] = m[0] if isinstance(m, tuple) else m
+            m = None
+            if os.environ.get("PAR_CACHE"):
+                from tools import cache_piezas as cp_
+                k = cp_.clave(spec, globals())
+                m = cp_.lee(k, MB)
+            if m is None:
+                m = eval(spec, globals())
+                m = m[0] if isinstance(m, tuple) else m
+                if os.environ.get("PAR_CACHE"):
+                    cp_.guarda(k, m)
+            s.cache[spec] = m
         return s.cache[spec]
 
 
@@ -145,7 +154,9 @@ def campo(cx, nm, z=0.0, group="Camp"):
 
 def tiro(z, u, v, seed, fuera, alto=3.1):
     """Estufa de tambo con su tiro por el muro del fondo: sale a 2,18 m, libra el alero y rebasa el pretil."""
-    z.p(f"ec.drum_stove({seed},[(0,0,1.18),(0,{fuera:.3f},1.18),(0,{fuera:.3f},{alto})])", u, v, 0, foot=(-0.33, 0.33, -0.36, 0.40))
+    z.p(f"ec.drum_stove({seed},[(0,0,1.18),(0,{fuera:.3f},1.18),(0,{fuera:.3f},{alto})])", u, v, 0, solid=False)
+    q = [z.M @ V((u + a, v + b, 0)) for (a, b) in ((-0.33, -0.36), (0.33, -0.36), (0.33, 0.40), (-0.33, 0.40))]
+    z.cx.solids.append((f"{z.name}/estufa", [(c.x, c.y) for c in q], q[0].z, q[0].z + 2.3))
     z.p(f"ep.pasamuro({seed % 3 + 1})", u, z.LV + 0.024, 0, FLUE, solid=False)
 
 
@@ -165,13 +176,13 @@ def guardia(cx):
     z.rack(L - 0.265, 4.40, -90, 6, 3, 2)
     z.p("LK(5,1,'ammo')", 0.012, 3.85, 90)
     z.sw(2.45, 7.42, 0, 2.2, 9, 3)                            # tras la ventana del poniente
-    z.p("em.field_cot(3,bag=True)", 0.44, 6.58, 0)
+    z.p("em.field_cot(3,bag=True)", 0.44, 6.54, 0)
     tiro(z, 4.16, 6.50, 4, 1.80)
     z.p("wood_pile(0.9,0.5,3)", L - 0.26, 5.38, -90)
     z.crates(1.35, 5.05, 90, 2, 1)
     z.cans([(2.05, 6.98, 4, 0), (2.43, 6.96, -8, 0), (2.23, 6.96, 88, 0.203), (2.95, 6.98, 12, 0)])
     z.p("co.notice_board(seed=2)", 1.55, z.LV - 0.006, 0, 1.25, solid=False)
-    z.p("co.clock(seed=1)", 0.006, 3.0, 90, 2.25)
+    z.p("co.clock(seed=1)", 0.006, 3.85, 90, 2.25)
     z.p("ar.vest(seed=1)", L - 0.004, 2.60, -90, 1.80)
     z.p("ar.vest(seed=2)", L - 0.004, 2.98, -90, 1.80)
     z.p("cp.folding_chair(seed=2)", 2.45, 2.15, 35)
@@ -181,7 +192,7 @@ def guardia(cx):
     z.p("ut.boots(2,True)", 1.02, 6.05, 30, auto=0.9)
     z.p("ut.tote(1)", 3.45, 6.05, 5, auto=0.9)
     z.p("ut.duffel(1)", 0.44, 5.25, 80, auto=0.6)
-    z.board(0.004, 1.95, 90, 1.5, 0.9, 1.15, [("GATE WATCH", 0.075, -0.62, 0.74), ("DAWN  MARLOW", 0.06, -0.62, 0.54), ("DUSK  TESS", 0.06, -0.62, 0.38), ("NIGHT  OTIS", 0.06, -0.62, 0.22)], seed=2)
+    z.board(L - 0.004, 5.58, -90, 1.3, 0.9, 1.15, [("GATE WATCH", 0.070, -0.55, 0.74), ("DAWN  MARLOW", 0.055, -0.55, 0.54), ("DUSK  TESS", 0.055, -0.55, 0.38), ("NIGHT  OTIS", 0.055, -0.55, 0.22)], seed=2)
     z.tubes((1.4,), (2.2, 5.6), 0.0)
     z.bulb(3.1, 4.0)
     z.trash(2.7, 5.3, 5, 3)
@@ -194,7 +205,7 @@ def dormitorio(cx):
     L, W = z.LU, z.LV
     # enfermería al fondo a la izquierda, tras una cortina
     z.p("cl.hospital_bed(seed=1)", 0.66, 6.45)
-    z.p("cl.iv_stand(seed=1)", 1.42, 7.10)
+    z.p("cl.iv_stand(seed=1)", 1.56, 7.10)
     z.p("st.medical_shelf(seed=1)", 0.012, 4.55, 90)
     z.p("st.medical_shelf(seed=2)", 0.012, 3.55, 90)
     z.p("cl.kitchen_table(seed=1)", 1.72, 4.35, 90)
@@ -206,16 +217,16 @@ def dormitorio(cx):
     # catres y literas con la cabecera al poniente
     z.p("em.field_cot(1,bag=True)", 2.95, 6.62, 2)
     z.p("em.field_cot(2)", 3.86, 6.58, -3)
-    tiro(z, 4.60, 5.25, 5, 3.05)
-    z.p("wood_pile(1.1,0.55,5)", 5.42, 7.38, 0)
-    for k, (u, b) in enumerate(((6.60, "('blanket','bag')"), (8.02, "('blanket','bare')"), (9.32, "('bag','blanket')"))):
+    tiro(z, 4.60, 4.72, 5, 3.58)
+    z.p("wood_pile(1.1,0.55,5)", 5.42, 7.29, 0)
+    for k, (u, b) in enumerate(((6.60, "('blanket','bag')"), (8.02, "('blanket','bare')"), (9.11, "('bag','blanket')"))):
         z.p(f"em.bunk_bed({k + 2},bedding={b})", u, 6.62, 180)
     z.p("LK(9,2)", L - 0.012, 3.65, -90)
     z.p("ek.rug(3.0,2.0,7)", 5.6, 3.55, 0, solid=False)
     z.p("cl.kitchen_table(seed=3)", 5.6, 3.55, 0, 0.008)
     z.p("tray_set(21,6,1.3,0.6)", 5.6, 3.55, 0, 0.872, solid=False)
     z.p("ut.lantern(2)", 5.95, 3.70, 0, 0.872, solid=False)
-    for (u, v, a) in ((5.2, 2.78, 176), (6.1, 2.82, 190), (5.45, 4.30, -6), (6.62, 3.6, 92)):
+    for (u, v, a) in ((5.2, 2.78, 176), (6.1, 2.82, 190), (5.55, 4.50, -6), (6.82, 3.6, 92)):
         z.p("em.school_chair(1)" if u < 6 else "cp.folding_chair(seed=2)", u, v, a)
     z.p("sv.laundry_line(3.0,seed=3)", 6.2, 4.82, 0, 2.32, solid=False)
     z.raw(lambda t: [em.pipe(t, [(x, 4.82, 2.33), (x, 4.82, CEIL)], 0.0028, "galvanized", seg=10) for x in (6.2, 9.2)])
@@ -226,12 +237,12 @@ def dormitorio(cx):
     z.p("ek.bookcase(4,1.2,0.34,1.9,4,0.0,5)", 8.9, 0.20, 180)
     z.p("ut.boots(1)", 7.35, 5.42, 170, auto=0.9)
     z.p("ut.boots(0)", 2.95, 5.35, 190, auto=0.9)
-    z.p("ut.boots(2,True)", 3.70, 5.36, 175, auto=0.9)
+    z.p("ut.boots(2,True)", 4.02, 5.36, 175, auto=0.9)
     z.p("ut.boots(1)", 8.55, 5.40, 160, auto=0.9)
-    z.p("ut.backpack(1,'paint_od')", 7.32, 7.35, 10, auto=0.7)
-    z.p("ut.backpack(0,'canvas')", 8.70, 7.30, -14, auto=0.7)
-    z.p("st.wood_crate(seed=2)", 3.40, 7.40, 4, tilt=BURO)
-    z.p("ut.lantern(1)", 3.40, 7.40, 0, 0.303, solid=False)
+    z.p("ut.backpack(1,'paint_od')", 6.35, 5.36, 170, auto=0.7)
+    z.p("ut.backpack(0,'canvas')", 9.20, 5.36, 194, auto=0.7)
+    z.p("st.wood_crate(seed=2)", 3.36, 5.28, 4, tilt=BURO)
+    z.p("ut.lantern(1)", 3.36, 5.28, 0, 0.303, solid=False)
     z.p("ar.vest(seed=3)", L - 0.004, 5.35, -90, 1.80)
     z.tubes((1.4, 4.0, 7.2), (2.2, 5.6), 0.15)
     z.bulb(5.6, 3.55)
@@ -248,7 +259,7 @@ def cocina(cx):
     L, W = z.LU, z.LV
     z.p("cs.stove(seed=1)", 0.36, 3.05, 90)
     z.p("cs.stove(seed=2)", 0.36, 3.86, 90)
-    z.p("ce.cylinder_rack(2,seed=2,medical=False)", 0.24, 4.62, 90)
+    z.p("ce.cylinder_rack(2,seed=2,medical=False)", 0.29, 4.69, 90)
     z.p("ut.wall_shelf(1.2,3,2)", 0.004, 3.45, 90, 1.55)
     z.p("st.chest_freezer(seed=1)", 0.42, 5.85, 90)
     z.p("cs.sink(seed=3,mirror=False)", 2.15, W - 0.012, 0)
@@ -303,7 +314,7 @@ def despensa(cx):
     z.p("st.carton(0.40,0.30,0.28,seed=2)", 2.62, 2.84, -8, 0.302, solid=False)
     z.p("po.drum(seed=2)", 0.40, 6.75)
     for k in range(3):
-        z.p("st.jug()", 1.05 + 0.18 * k, 6.62 + 0.05 * (k % 2), 40 * k)
+        z.p("st.jug()", 1.05 + 0.27 * k, 6.62 + 0.05 * (k % 2), 40 * k)
     z.board(0.004, 2.46, 90, 0.72, 0.9, 1.30, [("COUNT", 0.075, -0.28, 0.70), ("CANS 214", 0.052, -0.30, 0.52), ("RICE 9", 0.052, -0.30, 0.38), ("SALT 2", 0.052, -0.30, 0.24)], seed=8)
     z.p("cs.trash_bin(seed=1)", 1.85, 0.30, 0)
     z.p("ut.tote(1)", 2.75, 0.42, 0, auto=0.9)
@@ -360,7 +371,7 @@ def portal(cx):
     z.p("po.drum(seed=3)", 13.52, 19.95)
     z.p("ec.tin_alarm((-1.2,0,0.40),(1.2,0,0.40),6,2)", 12.45, 14.55, 0, solid=False)
     z.p("co.potted_plant(1)", 13.45, 21.4)
-    z.p("co.potted_plant(1)", 11.36, 22.0, 140)
+    z.p("co.potted_plant(1)", 11.36, 21.6, 140)
     z.p("er.loose_bricks(1.4,1.0,16,3)", 12.75, 26.3, 20, solid=False)
     z.p("er.plaster_crumbs(1.7,0.8,40,1)", 12.4, 26.5, 80, solid=False)
     z.p("er.plaster_crumbs(1.2,0.5,26,2)", 12.6, 25.7, 10, solid=False)
@@ -373,7 +384,7 @@ def portal(cx):
     z.p("st.bottle_crate(seed=1)", 11.30, 35.95, 90)
     z.p("st.bottle_crate(seed=2)", 11.31, 35.96, 86, 0.252)
     z.p("fa.feed_sack(seed=1)", 11.38, 36.65, 80)
-    z.p("fa.feed_sack(seed=2)", 11.36, 37.25, 95)
+    z.p("fa.feed_sack(seed=2)", 11.36, 37.48, 95)
     z.p("po.drum(seed=5)", 13.50, 35.2)
     z.p("po.drum(seed=2)", 13.52, 37.9)
     z.p("cs.mop_bucket(seed=2)", 11.32, 38.55, 0)
@@ -467,7 +478,6 @@ def quiosco(cx):
     z.trash(37.2, 30.2, 3, 2)
     e = campo(cx, "al pie del quiosco", ZP)
     e.sw(31.05, 27.85, -45 + 90 + 180, 2.4, 6, 9)
-    e.p("fo.tactical_generator(seed=2)", 41.75, 29.35, 90) if not hasattr(P, "SIN_GEN") else None
     e.p("st.crate_stack(seed=1)", 31.1, 33.6, 100)
     e.p("fa.pallet(seed=2)", 41.6, 33.4, 85)
     e.p("mu.shell_pallet(seed=1)", 41.55, 33.3, 85, 0.122, solid=False, g="Cargo")
@@ -729,7 +739,7 @@ def ala_jefe(cx):
     z.p("ek.sofa(5,2.0,'fabric')", 2.35, W - 0.50, 0) if False else None
     z.p("ar.vest(seed=3)", 2.75, 0.004, 180, 1.80)
     z.p("ut.boots(1)", 2.10, 4.30, 160, auto=0.6)
-    z.p("ut.duffel(1)", 0.42, 3.05 + 0.1, 84, auto=0.6)
+    z.p("ut.duffel(1)", 2.75, 0.48, 6, auto=0.6)
     z.bulb(2.3, 2.6, 0.62)
     z.trash(2.6, 1.9, 3, 2)
     z.p("ut.lantern(1)", 0.32, 2.45, 0, 0.68, solid=False)
@@ -754,7 +764,7 @@ def ala_municion(cx):
         z.p(f"mu.cardboard_ammo_box(seed={k % 3})", 2.12 + 0.085 * (k % 3), 3.42 + 0.122 * (k // 3), 90 + (k * 37 % 5) - 2, 0.862, solid=False)
     for k in range(5):
         z.p("ar.magazine(seed=1)", 2.12 + 0.095 * k, 2.78, (k * 29 % 9) - 4, 0.874, solid=False, tilt=_Rx(90))
-    z.cans([(1.42, 2.25, 85, 0), (1.42, 2.02, 92, 0), (1.42, 2.14, 88, 0.203), (3.25, 4.35, 0, 0), (3.25, 4.15, 6, 0)])
+    z.cans([(1.42, 2.36, 85, 0), (1.42, 2.02, 92, 0), (1.42, 2.19, 88, 0.203), (3.25, 4.35, 0, 0), (3.25, 4.15, 6, 0)])
     z.p("ar.hard_case(seed=1)", 1.75, 0.95, 90, 0.0)
     z.p("ar.hard_case(seed=2)", 1.74, 0.95, 86, 0.17, solid=False)
     z.board(1.30, 0.004, 180, 1.5, 0.9, 1.15, [("AMMO LEDGER", 0.075, -0.62, 0.74), ("RIFLE  1420", 0.06, -0.62, 0.54), ("SHOT  310", 0.06, -0.62, 0.38), ("NO SMOKING", 0.07, -0.62, 0.16)], seed=9)
@@ -770,12 +780,12 @@ def bodega_gradas(cx):
     def q(a, r):
         return P.GC[0] + r * math.cos(math.radians(a)), P.GC[1] + r * math.sin(math.radians(a))
     z.p("ec.bar_gate(1.24,2.02,3,leaves=1,open_deg=(76,))", P.GC[0], P.GC[1] - 13.42, 0, 0.0, solid=False, g="Fence")
-    for k, a in enumerate((246.0, 250.0, 254.0, 258.0, 262.0)):
+    for k, a in enumerate((245.4, 250.0, 254.6, 259.2, 263.8)):
         z.crates(*q(a, 10.86), a + 90, 3, k)
-    for k, a in enumerate((277.5, 281.5)):
-        z.p(f"fa.sack_pile(8,seed={k + 1})", *q(a + 1.2 * k, 11.0), a + 1.2 * k + 90, g="Camp")
-    for k, a in enumerate((288.0, 291.2, 294.4)):
-        z.p(f"po.drum(seed={k + 2})", *q(a, 11.55), 30 * k, g="Camp")
+    for k, a in enumerate((278.6, 285.6)):
+        z.p(f"fa.sack_pile(8,seed={k + 1})", *q(a, 11.0), a + 90, g="Camp")
+    for k, (a, r) in enumerate(((291.6, 11.35), (295.3, 11.45), (294.6, 12.22))):
+        z.p(f"po.drum(seed={k + 2})", *q(a, r), a + 180 * k, g="Camp")
     for k in range(5):
         z.p(f"fo.jerry_can(seed={k % 2 + 1})", *q(244.6 + 0.9 * k + 0.0, 11.85), 244.6 + 0.9 * k + 180, g="Camp")
     z.p("cp.shelving(1.8,seed=1)" if False else "ec.block_bench(1.9,1)", *q(254, 13.05), 254 - 90, g="Camp")
@@ -816,3 +826,314 @@ def gradas(cx):
     zona(3).p("tire_stack(1,2)", *q(300, P.GR0 + P.GDR * 3.45), 0)
     for (k, a) in ((0, 262), (2, 274), (4, 286), (3, 249)):
         zona(k).trash(*q(a, P.GR0 + P.GDR * (k + 0.5)), 2, 2)
+
+
+# =========================================================================================================== cancha: taller y arsenal
+CT_ARM, CT_MUN = (60.40, 55.80), (67.10, 54.70)              # esquinas de los contenedores
+CF = 0.1705                                                  # piso de triplay del contenedor
+
+
+def _vallas():
+    """Tramos de la malla: (x, y, giro, largo, inicio, fin)."""
+    out = []
+
+    def lado(x, y, rot, Ls, ini, fin):
+        c, q = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+        for k, L in enumerate(Ls):
+            out.append((x, y, rot, L, ini if k == 0 else "l", fin if k == len(Ls) - 1 else ""))
+            x, y = x + c * L, y + q * L
+    lado(52.0, 28.0, 0, [3.0] * 6, "t", "c")
+    lado(70.0, 28.0, 90, [3.0], "t", "t")
+    lado(70.0, 36.0, 90, [2.875] * 8, "t", "c")
+    lado(70.0, 59.0, 180, [3.0] * 6, "t", "c")
+    lado(52.0, 59.0, -90, [2.875] * 7, "t", "t")
+    lado(52.0, 35.2, -90, [2.4] * 3, "t", "c")
+    return out
+
+
+def valla_cancha(cx):
+    z = campo(cx, "valla", 0.0, "Fence")
+    for k, (x, y, rot, L, a, b) in enumerate(_vallas()):
+        z.p(f"pb.valla({L},'{a}','{b}',{1})", x, y, rot, solid=False)
+        c, q = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+        cx.solids.append(("valla", [(x - q * 0.06, y + c * 0.06), (x + c * L - q * 0.06, y + q * L + c * 0.06), (x + c * L + q * 0.06, y + q * L - c * 0.06), (x + q * 0.06, y - c * 0.06)], 0, 2.4))
+    # portón de carga de la cancha, abierto hacia adentro
+    z.p("ec.bar_gate(4.76,2.35,3,2,(74,8))", 70.0, 33.5, -90, 0, solid=False)
+    # barricada en la entrada: deja un paso en zigzag
+    b = campo(cx, "entrada de la cancha", 0.0, "Fence")
+    b.sw(51.05, 39.75, 90, 2.4, 7, 41)
+    b.p("ec.scrap_wall(3.0,1.5,3,True,front='boards')", 50.9, 33.1, -90)
+    b.p("ec.burn_barrel(1)", 50.7, 35.0, g="Camp")
+
+
+def contenedores(cx):
+    z = campo(cx, "contenedor", ZC, "Cargo")
+    z.p("po.container(3,True,'container')", *CT_ARM, 0, solid=False)
+    z.p("po.container(5,True,'locker_green')", *CT_MUN, -90, solid=False)
+    x, y = CT_ARM
+    OBRA.append(_caja("contenedor armería", x, y, x + 6.06, y + 2.44, 0, 2.7))
+    a, b = CT_MUN
+    OBRA.append(_caja("contenedor munición", a, b - 6.06, a + 2.44, b, 0, 2.7))
+    # lona entre los dos techos
+    zt = ZC + 2.62
+    z.raw(lambda t: ec.tarp(t, [(65.2, 55.95, zt), (68.9, 54.5, zt), (68.9, 58.35, 2.75), (65.2, 58.1, zt)], 0.30, "canvas", 6, guys=((64.9, 55.95, zt), (68.9, 53.9, zt), (69.75, 58.75, 2.36), (64.9, 58.15, zt)), patches=2), "Camp")
+
+    # armería: se entra por el oriente
+    q = Zone(cx, "armería", _T(x + 5.93, y + 0.05, ZC + CF) @ _Rz(90), 2.338, 5.72, "Cargo", techo=2.36)
+    for k, v in enumerate((1.30, 2.15, 3.00)):
+        q.rack(0.285, v, 90, 6, (5, 4, 6)[k], k)
+    q.p("LK(5,1,'ammo')", 2.338 - 0.045, 1.55, -90, g="Furniture")
+    q.p("cl.kitchen_table(seed=2)", 2.338 - 0.50, 3.35, 90, g="Furniture")
+    for k in range(4):
+        q.p("ar.magazine(seed=1)", 1.72 + 0.095 * k, 3.05, (k * 29 % 9) - 4, 0.874, solid=False, tilt=_Rx(90))
+    q.p("ar.pistol(seed=1)", 1.85, 3.55, 70, 0.878, solid=False, tilt=_Rx(90))
+    q.p("ar.pistol(seed=2)", 1.90, 3.82, 110, 0.878, solid=False, tilt=_Rx(90))
+    q.p("ut.pegboard(2.0,1.2,2)", 1.17, 5.68, 0, 1.05, solid=False) if hasattr(ut, "pegboard") else None
+    q.crates(0.62, 5.35, 0, 2, 0)
+    q.crates(1.60, 5.35, 0, 3, 1)
+    q.p("ar.hard_case(seed=1)", 0.42, 4.25, 90)
+    q.p("ar.hard_case(seed=2)", 0.42, 4.25, 86, 0.17, solid=False)
+    q.p("ar.vest(seed=1)", 2.338 - 0.046, 4.45, -90, 1.80, solid=False)
+    q.p("ar.vest(seed=2)", 2.338 - 0.046, 4.90, -90, 1.80, solid=False)
+    q.bulb(1.17, 1.5, 0.35)
+    q.bulb(1.17, 3.9, 0.35)
+    q.trash(1.15, 2.6, 3, 1)
+
+    # munición: se entra por el sur y lleva una reja soldada por dentro
+    m = Zone(cx, "munición", _T(a + 0.05, b - 5.93, ZC + CF), 2.338, 5.72, "Cargo", techo=2.36)
+    m.p("ec.bar_gate(2.10,2.12,5,leaves=1,open_deg=(82,))", 1.17, 0.55, 180, 0.0, solid=False, g="Fence")
+    for k, v in enumerate((2.20, 3.05, 3.90, 4.75, 5.35)):
+        m.crates(0.42, v, 90, (5, 4, 6, 5, 4)[k], k) if k < 4 else None
+    m.p("mu.crate_pallet(6,seed=1)", 1.72, 4.90, 90)
+    m.p("mu.shell_pallet(seed=1)", 2.02, 3.55, -90)
+    m.p("mu.shell_pallet(seed=2)", 2.02, 2.75, -90)
+    m.cans([(2.12, 2.04, 88, 0), (2.12, 1.70, 94, 0), (2.12, 1.87, 90, 0.203), (0.30, 5.45, 0, 0), (0.62, 5.45, 5, 0)])
+    m.p("cp.extinguisher_station(seed=1)", 0.046, 1.35, 90, solid=False, g="Furniture")
+    m.bulb(1.17, 2.0, 0.35)
+    m.bulb(1.17, 4.4, 0.35)
+
+    # patio de maniobras frente a los contenedores
+    c = campo(cx, "frente de contenedores", ZC, "Camp")
+    c.p("fa.pallet(seed=1)", 62.4, 54.4, 4)
+    c.p("mu.crate_pallet(6,seed=2)", 64.3, 54.35, -5, g="Cargo")
+    c.crates(62.3, 54.45, 6, 0, 0)
+    c.p("ar.hard_case(seed=1)", 62.25, 54.4, 12, 0.122, solid=False, g="Cargo")
+    c.p("fo.floodlight_tripod(seed=1)", 60.1, 54.6, 200)
+    c.sw(63.4, 52.35, 0, 2.4, 6, 44)
+    c.sw(66.1, 50.8, 90, 2.4, 6, 45)
+    c.p("cp.folding_chair(seed=2)", 65.0, 53.3, 30)
+    c.p("cp.folding_table(1.8,seed=1)", 64.6, 47.6, 86)
+    c.p("ut.radio_set(1,1)", 64.6, 47.2, 90, 0.742, solid=False)
+    c.p("papers(5,5,0.5,0.35)", 64.6, 47.9, 86, 0.742, solid=False)
+    c.p("em.school_chair(0)", 65.45, 47.6, 92)
+    c.p("tire_stack(4,1)", 69.05, 45.8)
+    c.p("tire_stack(3,2)", 69.05, 44.9)
+    c.p("tire_stack(4,3)", 69.1, 43.95)
+
+
+def taller(cx):
+    z = campo(cx, "taller", ZC, "Camp")
+    z.p("pt.camioneta(1)", 56.9, 37.9, 7)
+    z.p("pt.motor_en_tripie(1)", 60.6, 36.2, 12)
+    z.p("pt.gabinete(1)", 59.7, 39.4, -60)
+    z.p("tire_stack(2,3)", 59.5, 42.0)
+    z.p("tire_stack(3,1)", 58.7, 42.4)
+    z.p("fa.bucket(seed=1)", 61.9, 37.1)
+    # techo de red sobre los bancos de trabajo
+    z.p("fo.camo_net(5,4,2)", 56.6, 47.6, 90, 0.0, solid=False)
+    z.p("fa.workbench(seed=2)", 52.98, 46.6, 90)
+    z.p("cp.workbench(seed=1)", 52.92, 48.8, 90)
+    z.p("cp.shelving(1.8,seed=2)", 52.50, 51.0, 90)
+    z.p("ce.cylinder_rack(2,seed=2,medical=False)", 52.60, 52.4, 90)
+    z.p("ec.door_table(2,'trestle')", 56.4, 47.4, 84)
+    z.p("ek.car_battery(3)", 56.35, 46.85, 80, 0.776, solid=False)
+    z.p("ek.car_battery(3)", 56.40, 47.15, 95, 0.776, solid=False)
+    z.p("ut.radio_set(2,3)", 56.45, 47.85, 80, 0.776, solid=False)
+    z.p("cp.folding_chair(seed=2)", 57.35, 47.3, 84)
+    z.p("st.wood_crate(seed=1)", 55.2, 49.6, 20)
+    z.p("fo.jerry_can(seed=1)", 54.3, 45.0, 30)
+    z.p("fo.jerry_can(seed=2)", 54.6, 44.8, 15)
+    z.p("po.drum(seed=5)", 53.0, 44.3)
+    z.p("po.drum(seed=2)", 53.65, 44.0)
+    z.trash(56.0, 45.1, 5, 4)
+    z.trash(59.3, 37.5, 4, 3)
+    # combustible y planta junto al portón
+    z.p("pb.tambo_bomba(1)", 61.2, 29.75, 0)
+    for k, (x, y) in enumerate(((62.0, 29.55), (62.66, 29.58), (63.32, 29.52), (62.33, 30.22))):
+        z.p(f"po.drum(seed={k + 1})", x, y, 90 * k + 2)
+    for k in range(6):
+        z.p(f"fo.jerry_can(seed={k % 2 + 1})", 64.25 + 0.24 * (k % 3), 29.45 + 0.46 * (k // 3), 90 + (k * 7 % 9) - 4)
+    z.p("fa.pallet(seed=2)", 66.1, 29.75, 90)
+    z.sw(60.0, 30.2, 90, 2.4, 5, 47)
+    z.p("fo.light_tower(seed=1)", 55.0, 56.9, 0)
+    z.p("plank_pile(2.6,9,5)", 59.3, 45.4, 93)
+    z.p("ec.scrap_wall(3.0,1.5,2,True,front='none')", 58.6, 32.2, 14) if len(P.TRAMOS) < 0 else None
+    # canasta que sigue en pie y juego de costal
+    z.p("pj.tablero_poste(1)", 58.0, 29.05, 180)
+    z.p("fa.wheelbarrow(seed=1)", 54.0, 41.9, 60)
+    z.p("wood_pile(1.6,0.75,1)", 52.75, 42.0, 90)
+
+
+# =========================================================================================================== torre de vigía y planta de luz
+def torre(cx):
+    z = campo(cx, "torre", ZP, "Fence")
+    x, y = 48.55, 32.9
+    z.p("pb.torre_vigia(1)", x, y, 90, solid=False)
+    for (dx, dy) in ((-1.3, -1.3), (1.3, -1.3), (1.3, 1.3), (-1.3, 1.3)):
+        cx.solids.append(("torre/pata", [(x + dx - 0.12, y + dy - 0.12), (x + dx + 0.12, y + dy - 0.12), (x + dx + 0.12, y + dy + 0.12), (x + dx - 0.12, y + dy + 0.12)], 0, 4.5))
+    t = Zone(cx, "piso de la torre", _T(x, y, ZP + pb.TZ + 0.012), group="Camp")
+    t.p("em.school_chair(2)", -0.15, 0.30, 90, solid=False)
+    t.p("st.wood_crate(seed=1)", -0.55, -0.75, 6, tilt=BURO, solid=False)
+    t.p("ut.lantern(1)", -0.62, -0.78, 0, 0.303, solid=False)
+    t.p("ut.radio_set(1,1)", -0.42, -0.70, 80, 0.303, solid=False)
+    t.cans([(0.45, -0.72, 90, 0), (0.45, 0.72, 86, 0)], solid=False)
+    t.p("ar.rifle(seed=302,kind='dmr')", 1.10, 0.10, 90, 0.62, solid=False, g="Cargo", cae=True)
+    z.p("fo.tactical_generator(seed=2)", 48.3, 26.9, 180, g="Camp")
+    z.p("fo.jerry_can(seed=2)", 47.2, 26.46, 80, g="Camp")
+    z.p("fo.jerry_can(seed=1)", 47.2, 26.95, 95, g="Camp")
+    z.p("po.drum(seed=3)", 49.55, 26.95, g="Camp")
+    z.raw(lambda t_: ([ec.wood(t_, (xx, yy, 0), (xx, yy, h), 0.089, 0.089, "wood_grey", up=(0, 1, 0), seed=int(xx * 7 + yy)) for (xx, yy, h) in ((47.0, 26.25, 1.95), (49.7, 26.25, 1.95), (47.0, 27.6, 2.25), (49.7, 27.6, 2.25))],
+                       [ec.wood(t_, (46.75, yy, h + 0.045), (49.95, yy, h + 0.045), 0.089, 0.045, "wood_grey", seed=int(yy)) for (yy, h) in ((26.25, 1.95), (27.6, 2.25))],
+                       [es.sheet(t_, _T(46.95 + 0.76 * k, 26.02, 2.003) @ _Rx(-90 + math.degrees(math.atan2(0.30, 1.35))), 0.82, 0.0, 1.85, ("roof_metal", "galvanized", "roof_metal_light", "roof_metal")[k], bend=0.006, seed=k + 5, screws=(0.24, 1.58)) for k in range(4)]), "Camp")
+    z.p("tire_stack(3,2)", 50.65, 29.6, g="Camp") if False else None
+    z.sw(47.3, 29.3, 0, 2.4, 6, 51)
+
+
+# =========================================================================================================== juegos infantiles
+def juegos(cx):
+    z = campo(cx, "juegos", 0.0, "Camp")
+    z.p("pj.resbaladilla(1)", 54.6, 18.6, 0, solid=True)
+    z.p("pj.columpio(1,2,asientos=((0,0,'ok'),(0,1,'colgado')))", 57.0, 12.2, 0, solid=False)
+    cx.solids.append(("juegos/columpio", [(53.4, 11.0), (54.2, 11.0), (54.2, 13.4), (53.4, 13.4)], 0, 2.4))
+    cx.solids.append(("juegos/columpio", [(59.8, 11.0), (60.6, 11.0), (60.6, 13.4), (59.8, 13.4)], 0, 2.4))
+    z.p("pj.tasajo(2,2.0)", 57.25, 12.2, 0, 2.375, solid=False)
+    dx, dy, da = 63.6, 17.0, -48
+    z.p("pj.domo(1)", dx, dy, da, solid=False)
+    z.p("pj.domo_forro(1)", dx, dy, da, solid=False)
+    cx.solids.append(("juegos/domo", [(dx + 2.42 * math.cos(PI / 6 * k), dy + 2.42 * math.sin(PI / 6 * k)) for k in range(12)], 1.2, 2.3))
+    d = Zone(cx, "domo", _T(dx, dy, 0) @ _Rz(da), group="Camp")
+    d.p("ek.rug(2.6,1.9,3)", 0.0, -0.1, 0, 0.001, solid=False)
+    d.p("em.sleeping_bag(4)", -0.95, 0.15, 6, 0.050)
+    d.p("em.sleeping_bag(6)", 0.95, 0.15, -8, 0.050)
+    d.p("st.wood_crate(seed=1)", 0.0, 1.25, 3, tilt=BURO)
+    d.p("ut.lantern(2)", 0.05, 1.25, 0, 0.303, solid=False)
+    d.p("ut.backpack(1,'paint_od')", -0.62, 1.42, 15, auto=0.4)
+    d.p("ut.duffel(1)", 0.62, 1.45, 20, auto=0.4)
+    d.lig(0, 0, 1.2)
+    # volantín cargado de garrafas
+    vx, vy = 67.3, 21.9
+    z.p("pj.volantin(1)", vx, vy, 20, solid=False)
+    cx.solids.append(("juegos/volantín", [(vx + 1.24 * math.cos(PI / 6 * k), vy + 1.24 * math.sin(PI / 6 * k)) for k in range(12)], 0, 0.32))
+    for k, (a, r) in enumerate(((10, 0.62), (32, 0.70), (150, 0.66), (172, 0.62), (250, 0.68), (262, 0.95))):
+        z.p(f"fo.jerry_can(seed={k % 2 + 1})", vx + r * math.cos(math.radians(a)), vy + r * math.sin(math.radians(a)), a + 80, 0.331, solid=False, cae=True)
+    z.p("fa.bucket(seed=3)", vx + 0.66 * math.cos(1.6), vy + 0.66 * math.sin(1.6), 0, 0.331, solid=False, cae=True)
+    z.p("pj.caballito(1)", 60.9, 22.6, -35)
+    z.p("pj.caballito(2)", 59.2, 23.4, 20)
+    # línea de tiro: se dispara hacia el oriente contra costales y llantas
+    z.p("pj.tiro_blanco(1)", 67.0, 6.0, -90)
+    for k in range(3):
+        z.sw(68.35, 4.25 + 2.46 * k, 90, 2.4, 9, 60 + k)
+    for k in range(5):
+        z.p(f"tire_stack({(5, 4, 5, 3, 4)[k]},{k})", 69.25, 4.5 + 1.05 * k)
+    z.p("ec.door_table(1,'trestle')", 55.3, 6.0, 88)
+    z.gun(55.3, 5.75, 4, 0.776, "carbine", 301)
+    z.cans([(55.15, 6.55, 20, 0.776)], solid=False)
+    z.p("ar.magazine(seed=1)", 55.35, 6.25, 15, 0.788, solid=False, tilt=_Rx(90))
+    z.p("cp.folding_chair(seed=2)", 54.45, 5.7, -86)
+    z.sw(56.5, 6.0, 90, 2.4, 4, 63)
+    z.p("cs.trash_bin(seed=2)", 54.6, 8.1)
+    # arenero bordeado con llantas a medio enterrar
+    t = hb._tire_flat(seed=3)
+    cx.cache["llanta parada"] = t
+    B = [(52.2, 25.4 + 0.0), (53.05, 25.5), (53.9, 25.45), (54.75, 25.55), (55.6, 25.5), (56.45, 25.45), (57.3, 25.55), (58.15, 25.5), (59.0, 25.55), (60.7, 25.5), (61.55, 25.55), (62.4, 25.5), (63.25, 25.5), (64.1, 25.55), (64.95, 25.45), (65.8, 25.5), (66.65, 25.55), (67.5, 25.5)]
+    r = rng(12)
+    for k, (x, y) in enumerate(B):
+        if k == 5:
+            continue
+        cx.put("llanta parada", t, z.M @ _T(x, y, -0.03 - float(r.uniform(0.0, 0.08))) @ _Rz(float(r.uniform(-9, 9))) @ _Rx(90), "Camp")
+    z.p("pq.banca(3,1.80,(1,))", 61.2, 9.6, 178)
+    z.p("wood_pile(1.4,0.6,7)", 52.6, 15.4, 90)
+    z.p("heavy_bag(1)", 57.0, 12.2) if False else None
+    z.trash(63.0, 13.4, 6, 4)
+    z.trash(56.0, 9.4, 6, 5)
+
+
+# =========================================================================================================== huerto y agua
+def huerto(cx):
+    z = campo(cx, "huerto", 0.0, "Camp")
+    F = [("jitomate", "tablas"), ("maiz", "lamina"), ("col", "block"), ("calabaza", "tablas")]
+    for j, y in enumerate((49.0, 51.6, 54.2, 56.8)):
+        for i, x in enumerate((5.7, 9.75)):
+            c, k = F[(j + i * 2) % 4][0], F[(j * 3 + i) % 4][1]
+            z.p(f"pc.cama_huerto({(j * 2 + i) % 3 + 1},'{c}','{k}')", x, y, 0)
+    z.p("sv.water_tank(1,'high','service')", 14.6, 57.0, 0)
+    z.p("sv.water_tank(1,'high','service')", 14.6, 53.6, 0)
+    z.p("fa.water_trough(1.8,1)", 14.6, 50.9, 0)
+    for k in range(4):
+        z.p(f"po.drum(seed={k + 2})", 16.9 + 0.02 * k, 52.4 + 0.72 * k, 50 * k)
+    z.p("fa.bucket(seed=1)", 13.2, 51.2)
+    z.p("fa.bucket(seed=2)", 13.0, 50.7)
+    z.p("fa.wheelbarrow(seed=1)", 12.7, 47.9, 70)
+    z.p("st.jug()", 15.9, 50.6)
+    z.p("st.jug()", 16.1, 50.8)
+    for (a, b, rot) in (((2.9, 47.6), 4.0, 0), ((7.15, 47.6), 4.0, 0)):
+        z.p(f"fa.pen_fence({b},1.3,1)", a[0], a[1], rot)
+    z.p("fa.sack_pile(8,seed=2)", 17.3, 48.6, 90)
+    z.p("fa.shovel(seed=1)", 3.02, 47.75, 0, solid=False, cae=False) if False else None
+    # composta en cajón de tarimas
+    z.p("fa.pallet(seed=1)", 18.9, 57.1, 0, 0.60, solid=False, tilt=_Rx(90))
+    z.p("fa.pallet(seed=2)", 18.3, 57.75, 90, 0.60, solid=False, tilt=_Rx(90))
+    z.p("fa.pallet(seed=0)", 19.5, 57.75, 90, 0.60, solid=False, tilt=_Rx(90))
+    z.p("fa.hay_bale(1)", 18.9, 57.65, 4)
+    cx.solids.append(("huerto/composta", [(18.2, 57.0), (19.6, 57.0), (19.6, 58.4), (18.2, 58.4)], 0, 1.2))
+
+
+# =========================================================================================================== lo que era del parque
+FAROLES = [(29.6, 11.0, 0, "ok"), (42.4, 11.0, 40, "roto"), (42.4, 22.4, 10, "ok"), (29.6, 22.4, 200, "ok"), (28.6, 26.4, 90, "ok"), (43.4, 36.6, 0, "chueco"), (28.6, 37.4, 30, "ok"), (16.2, 21.6, 0, "roto"), (49.4, 21.6, 0, "ok"), (16.2, 12.0, 60, "ok")]
+
+
+def mobiliario(cx):
+    z = campo(cx, "mobiliario", ZP, "Furniture")
+    for k, (x, y, a, e) in enumerate(FAROLES):
+        z.p(f"pq.farol({k % 2 + 1},'{e}')", x, y, a)
+        if e == "ok":
+            z.lig(x, y, 3.1)
+    for k, (x, y, rot) in enumerate(((29.6, 31.9, 90), (43.6, 32.2, -90), (29.9, 38.9, 0), (48.6, 25.3, -90), (24.4, 6.0, 0), (47.6, 23.6, 180))):
+        z.p(f"pq.banca({k % 3 + 1},1.80{(',(3,)', '', ',(0,1)')[k % 3]})", x, y, rot)
+    for k, (x, y, e) in enumerate(((28.4, 23.6, "ok"), (43.9, 24.0, "tirado"), (17.2, 20.6, "ok"), (40.9, 39.2, "ok"), (32.0, 7.6, "ok"))):
+        z.p(f"pq.bote({k % 2 + 1},'{e}')", x, y, 40 * k)
+    z.p("pq.mesa_picnic(1)", 46.5, 18.7, 12)
+    z.p("pq.mesa_picnic(2)", 16.9, 17.3, 82)
+    z.p("tray_set(62,5,1.4,0.4)", 46.5, 18.7, 12, 0.770, solid=False)
+    # árboles: en los arriates y en el terreno suelto
+    g = campo(cx, "árboles", 0.0, "Furniture")
+    for k, (i, j) in enumerate(P.ARRIATES):
+        x0, y0, x1, y1 = P.arriate(i, j)
+        g.p(f"pc.arbol_seco({k % 3 + 1})", (x0 + x1) / 2, (y0 + y1) / 2, 73 * k, foot=(-0.35, 0.35, -0.35, 0.35))
+    for k, (x, y) in enumerate(((7.4, 9.0), (48.0, 47.0), (62.6, 26.7), (17.0, 43.2), (52.9, 3.2), (49.0, 56.6), (19.8, 49.6))):
+        g.p(f"pc.arbol_seco({k % 3 + 1})", x, y, 47 * k + 20, foot=(-0.35, 0.35, -0.35, 0.35))
+    # tendedero entre dos árboles y cableado de la planta a la torre, el quiosco y la carpa
+    L = [[(48.3, 27.6, 2.3), (43.45, 36.55, 3.1), (39.95, 32.95, 4.35)], [(43.45, 36.55, 3.1), (28.65, 37.35, 3.1), (28.65, 26.45, 3.1), (29.6, 22.45, 3.1)], [(28.65, 26.45, 3.1), (24.0, 27.0, 2.25)], [(49.7, 27.6, 2.3), (52.05, 28.05, 2.55)]]
+    for k, q in enumerate(L):
+        z.p(f"ut.cable_run({q},{3 - (k > 0)},0.10,{k + 31})", 0, 0, 0, solid=False, g="Wire")
+
+
+ALL = [guardia, dormitorio, cocina, despensa, banos, portal, azotea, quiosco, entrada, perimetro, fogata, comedor, tiendas, escenario, ala_jefe, ala_municion, bodega_gradas, gradas, valla_cancha, contenedores, taller, torre, juegos, huerto, mobiliario]
+
+
+def dress(mbs, only=None, log=print, inst=False):
+    import time
+    cx = Ctx(mbs, inst)
+    for f in ALL:
+        if only and f.__name__ not in only:
+            continue
+        t, n = time.time(), cx.n
+        f(cx)
+        if time.time() - t > 4:
+            log(f"   {f.__name__}: {cx.n - n} piezas, {time.time() - t:.1f} s")
+    for d, w in cx.bajas:
+        log(f"   BAJA {d * 1000:4.0f} mm  {w}")
+    for w in cx.warn:
+        log("  !", w)
+    log(f"  vestido: {cx.n} piezas, {len(cx.warn)} avisos")
+    return cx
