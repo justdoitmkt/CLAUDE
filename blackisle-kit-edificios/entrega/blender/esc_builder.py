@@ -106,18 +106,31 @@ def slabs(inter, roof):
     yard = (YA, W - YA, YA, YP)
     es.slab(inter, TW, W - TW, TW, YG, Z1, Z1, top="terrazzo", bottom="concrete", edge="concrete", holes=[yard])
     es.slab(inter, YA, W - YA, YA, YP, ZY, ZY, top="concrete", bottom="concrete", edge="concrete")
-    fx = [x for x in np.arange(11 * B, W, 0.13)]
-    fy = [y for y in np.arange(0.3, F - 0.3, 0.13)]
+    fx = [x for x in np.arange(12 * B - 0.3, W - 0.3, 0.08)]
+    fy = [y for y in np.arange(0.3, 6.4, 0.08)]
     es.slab(inter, 0.25, W - 0.25, 0.25, YG, Z2, SL, top="terrazzo", bottom="wall_cream", edge="concrete", holes=[yard], cut=hole_slab, cut_xs=fx,
-            cut_ys=fy, seed=5, jitter=0.045)
+            cut_ys=fy, seed=5, jitter=0.028)
     e = 0.35
     hatch = (*HATCH,)
     es.slab(roof, -e, W + e, -e, YG, ZR, SL, top="concrete", bottom="wall_cream", edge="concrete", holes=[(YA - 0.30, W - YA + 0.30, YA - 0.30 + 0.60, YP - 0.30), hatch],
-            cut=lambda x, y: hole_roof(x, y), cut_xs=[x for x in np.arange(11 * B - 0.4, W + e, 0.14)], cut_ys=[y for y in np.arange(-e, F - 1.0, 0.14)],
-            seed=6, jitter=0.05)
+            cut=lambda x, y: hole_roof(x, y), cut_xs=[x for x in np.arange(12 * B, W + e, 0.08)], cut_ys=[y for y in np.arange(-e, 5.2, 0.08)],
+            seed=6, jitter=0.028)
 
 
-HATCH = (7 * B - 0.45, 7 * B + 0.45, F + 0.95, F + 1.85)      # registro de azotea en el pasillo alto
+HATCH = (7.5 * B - 0.45, 7.5 * B + 0.45, F + 0.80, F + 1.70)  # registro de azotea en el pasillo alto, entre dos trabes
+
+
+# columnas con el recubrimiento reventado por la corrosión: (esquina (±x, ±y), arranque, largo, profundidad)
+SPALL_F = {2: [((1, -1), 0.35, 1.05, 0.085)], 4: [((-1, -1), 4.10, 0.80, 0.070)], 9: [((-1, -1), 0.15, 0.75, 0.080), ((1, -1), 2.05, 0.90, 0.070)],
+           11: [((1, -1), 0.55, 1.35, 0.095)], 12: [((1, -1), 4.35, 1.60, 0.100), ((-1, -1), 0.20, 0.70, 0.070)]}
+SPALL_S = {("e", 4.0): [((1, -1), 2.60, 1.70, 0.100)], ("e", 13.74): [((1, 1), 0.25, 1.10, 0.080)], ("e", 26.70): [((1, -1), 3.95, 0.90, 0.075)],
+           ("w", 10.33): [((-1, 1), 0.20, 1.25, 0.085)], ("w", 20.22): [((-1, -1), 0.50, 0.85, 0.075)], ("w", 29.94): [((-1, 1), 4.20, 1.00, 0.080)]}
+
+
+def _spalled(mb, cx, cy, w, d, sp):
+    from kit import damage as dm
+    dm.spalled_box(mb, (cx - w / 2, cy - d / 2, 0.0), (cx + w / 2, cy + d / 2, ZR - SL),
+                   [dict(axis="z", sides=q[0], start=q[1], length=q[2], depth=q[3], seed=int(cx * 7 + cy * 11 + k)) for k, q in enumerate(sp)], mat="concrete", bevel=0.018)
 
 
 def columns(shell, inter):
@@ -129,12 +142,20 @@ def columns(shell, inter):
         if i in (0, 14):
             continue
         top = [(Z2 + 0.9, "concrete")] if i == 13 else ext
-        es.pillar(shell, x, 0.15, 0.30, 0.40, 0.0, top)
+        if i in SPALL_F:
+            _spalled(shell, x, 0.15, 0.30, 0.40, SPALL_F[i])
+        else:
+            es.pillar(shell, x, 0.15, 0.30, 0.40, 0.0, top)
     for (cx, cy) in ((0.15, 0.15), (W - 0.15, 0.15), (0.15, YG - 0.15), (W - 0.15, YG - 0.15)):
-        es.pillar(shell, cx, cy, 0.40, 0.40, 0.0, ext)
+        es.pillar(shell, cx, cy, 0.40, 0.40, 0.0, [(Z2 + 2.05, "concrete")] if (cx > 1 and cy < 1) else ext)
     for y in [4.0, F] + YJ:
         for x in (0.15, W - 0.15):
-            es.pillar(shell, x, y, 0.40, 0.30, 0.0, ext)
+            k = ("w" if x < 1 else "e", round(y, 2))
+            sp = next((v for (sd, yy), v in SPALL_S.items() if sd == k[0] and abs(yy - y) < 0.05), None)
+            if sp:
+                _spalled(shell, x, y, 0.40, 0.30, sp)
+            else:
+                es.pillar(shell, x, y, 0.40, 0.30, 0.0, ext)
     for x in (XI[1], XI[2], XI[12], XI[13]):
         es.pillar(shell, x, YG - 0.15, 0.30, 0.40, 0.0, ext)
     for i in range(1, 14):                                    # línea salón-pasillo
@@ -251,9 +272,22 @@ def ext_bay(shell, lv, a, b, code, inner, cut=None, bare=None):
     kw = {}
     if cut is not None:
         g = lambda u, v: cut(u, v + z0)
-        br = lambda u, v: any(g(u + du, v + dv) for du, dv in ((0, 0), (0.22, 0), (-0.22, 0), (0, 0.20), (0.15, 0.15), (-0.15, 0.15), (0, -0.12)))
-        kw = dict(cut=br, cut_us=np.arange(0.1, L_, 0.10), cut_vs=np.arange(0.1, hh, 0.10), jitter=0.035, frac_mat="mortar", seed=int(a[0] * 7 + a[1] * 13 + lv))
+        def br(u, v):                                         # el aplanado se cae en manchones de ancho irregular junto a la grieta
+            k = 0.30 + 0.85 * max(0.0, 0.5 + 0.9 * _nz(u * 1.9 + a[0], v * 2.3 + a[1], 2.2))
+            return any(g(u + du * k, v + dv * k) for du, dv in ((0, 0), (0.22, 0), (-0.22, 0), (0, 0.20), (0.15, 0.15), (-0.15, 0.15), (0, -0.12)))
+        kw = dict(cut=br, cut_us=np.arange(0.06, L_, 0.06), cut_vs=np.arange(0.06, hh, 0.06), jitter=0.020, frac_mat="mortar", seed=int(a[0] * 7 + a[1] * 13 + lv))
+    elif bare is not None:                                    # desconchón: se cayó el aplanado y queda el tabique a la vista
+        bb = lambda u, v: bare(u, v) and all(u < o[0] - 0.13 or u > o[1] + 0.13 or v < o[2] - 0.13 or v > o[3] + 0.13 for o in ops)
+        U, V = np.arange(0.12, L_ - 0.05, 0.06), np.arange(0.06, hh - 0.08, 0.06)
+        hit = [(u, v) for u in U for v in V if bb(u, v)]
+        if hit:
+            (ua, ub), (va, vb) = [(min(h[i] for h in hit) - 0.13, max(h[i] for h in hit) + 0.13) for i in (0, 1)]
+            kw = dict(cut=bb, cut_us=[u for u in U if ua < u < ub], cut_vs=[v for v in V if va < v < vb], jitter=0.018, frac_mat="mortar", seed=int(a[0] * 7 + a[1] * 13 + lv))
+        else:
+            bare = None
     M = es.wall(shell, a, b, z0, hh, TW, ops, right="ext", left=es.fin(inner, dz), edge="plaster", axis=0.0, **kw)
+    if bare is not None and cut is None:
+        es.brick_edge(shell, M, L_, hh, TW, lambda u, v: False, bb, seed=int(a[0] * 3 + a[1] * 5 + lv))
     if cut is not None:
         es.brick_edge(shell, M, L_, hh, TW, g, kw["cut"], seed=int(a[0] * 3 + a[1] * 5 + lv))
     for o in ops:
@@ -261,7 +295,29 @@ def ext_bay(shell, lv, a, b, code, inner, cut=None, bare=None):
     return M
 
 
+def _bare(n, L_, lv):
+    """Manchón de aplanado caído del módulo n: humedad al pie, grieta bajo el repisón o golpe suelto; None si el paño está sano."""
+    r = rng(9000 + n)
+    if r.random() > (0.86 if lv == 1 else 0.58):
+        return None
+    B_ = []
+    if lv == 1 and r.random() < 0.75:                         # al pie, por salitre
+        B_.append((r.uniform(0.2, L_ - 0.2), r.uniform(0.0, 0.25), r.uniform(0.55, 1.35), r.uniform(0.45, 0.95)))
+    if r.random() < 0.7 or not B_:
+        B_.append((r.uniform(0.2, L_ - 0.2), r.uniform(0.35, 1.0) if lv == 2 else r.uniform(0.7, 1.35), r.uniform(0.35, 0.95), r.uniform(0.24, 0.52)))
+    if r.random() < 0.45:                                     # arriba, junto a la trabe
+        B_.append((r.choice([0.25, L_ - 0.25]), 2.85 + (0.4 if lv == 1 else 0.0), r.uniform(0.25, 0.5), r.uniform(0.25, 0.55)))
+    s = r.uniform(0, 50)
+    return lambda u, v: any(math.hypot((u - a) / c, (v - b) / d) < 1.0 + 0.55 * _nz(u * 2.1 + s, v * 2.4, s) + 0.16 * _nz(u * 7.3, v * 8.1 + s, s) for (a, b, c, d) in B_)
+
+
 def exterior(shell):
+    n = [0]
+    ext0 = globals()["ext_bay"]
+
+    def ext_bay(shell, lv, a, b, code, inner, cut=None):      # numera los paños para repartir los desconchones
+        n[0] += 1
+        return ext0(shell, lv, a, b, code, inner, cut, None if cut is not None else _bare(n[0], (Vector(b) - Vector(a)).length, lv))
     for lv in (1, 2):
         for i, c in enumerate(EXT_F[lv]):
             x0, x1 = XI[i] + (0.35 if i == 0 else 0.15), XI[i + 1] - (0.35 if i == 13 else 0.15)
@@ -487,9 +543,9 @@ def gym(shell, inter, det, roof, r):
     gal = [(Z1 + 1.2, "wall_brick"), (Z2 - 0.02, "wall_cream"), (Z2 + 1.2, "wall_brick"), (es.INF, "wall_cream")]
     # hastial hacia el patio (lo comparten las galerías): puerta doble abajo y paso a la pasarela arriba
     a, b = GX0, GX1
-    ops = [(x0 - a, x1 - a, Z1, Z1 + 2.70) for (x0, x1) in GYM_DOORS] + [(GYM_DOORS[0][0] - a, GYM_DOORS[0][1] - a, Z2, Z2 + 2.30)]
+    ops = [(x0 - a, x1 - a, Z1 - 0.03, Z1 + 2.70) for (x0, x1) in GYM_DOORS] + [(GYM_DOORS[0][0] - a, GYM_DOORS[0][1] - a, Z2, Z2 + 2.30)]
     Mf = es.wall(inter, (a, YG), (b, YG), 0.0, top, t, ops, right=gal, left=fin_i, axis=0.0)
-    Mb = es.wall(shell, (b, YE), (a, YE), 0.0, top, t, [(3.0, 4.6, Z1, Z1 + 2.2)], right="ext", left=fin_i, edge="plaster", axis=0.0)
+    Mb = es.wall(shell, (b, YE), (a, YE), 0.0, top, t, [(3.0, 4.6, Z1 - 0.03, Z1 + 2.2)], right="ext", left=fin_i, edge="plaster", axis=0.0)
     ex = []
     for (p, q, side) in (((a, YE - t), (a, YG + t), "w"), ((b, YG + t), (b, YE - t), "e")):
         LL = abs(q[1] - p[1])

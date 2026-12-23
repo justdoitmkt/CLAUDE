@@ -22,7 +22,9 @@ from kit import damage as dm  # noqa: F401
 from kit import escuela as es
 from kit import escuela_campo as ec
 from kit import escuela_mando as ek  # noqa: F401
+from kit import circulation as cc  # noqa: F401
 from kit import escuela_mob as em
+from kit import escuela_ruina as er  # noqa: F401
 from kit import escuela_utileria as ut
 from kit import farm as fa  # noqa: F401
 from kit import fortif as fo  # noqa: F401
@@ -604,7 +606,7 @@ def vestibulo(cx):
     z.p("ar.machine_gun_tripod(seed=1)", 5.0, 4.50, 90, 0.368, g="Cargo", solid=False)
     z.cans([(4.05, 4.95, 3, 0), (4.05, 4.70, -4, 0), (4.05, 4.82, 5, 0.203), (5.9, 4.9, 80, 0)])
     z.p("fo.sandbag_wall(1.8,7,seed=6)", 9.90, 5.10, 0, g="Fence")
-    z.p("ec.scrap_wall(2.7,2.45,3)", 4.80, 7.22, 180, g="Fence")
+    z.p("ec.scrap_wall(2.7,2.45,3,front='boards')", 4.80, 7.22, 180, g="Fence")
     z.p("ec.bar_gate(2.86,2.55,2,open_deg=(0,64),chain=False)", 8.02, 7.70, 180, g="Fence", solid=False)
     z.p("LK(9,4)", 0.012, 2.10, 90)
     z.p("LK(9,1)", 0.012, 5.05, 90)
@@ -1294,6 +1296,8 @@ def gimnasio(cx):
     z = Zone(cx, "gim", _T(0, 0, E.Z1), group="Camp")
     cxm = E.W / 2
     z.p("ec.stage(11.0,4.4,0.95,3,3.7)", cxm, 52.15, 0, solid=False)
+    z.p("er.gallery(3.6,1.55,3.6,-1)", 6.5 * E.B, E.YG + 0.20, 0, solid=False)    # balcón del vano alto, con su escalera
+    cx.solids.append(("gim/escalera", [(16.1, E.YG + 0.92), (19.3, E.YG + 0.92), (19.3, E.YG + 1.76), (16.1, E.YG + 1.76)], E.Z1, E.Z2))
     cx.solids.append(("gim/escenario", [(cxm - 5.5, 52.15), (cxm + 5.5, 52.15), (cxm + 5.5, 56.6), (cxm - 5.5, 56.6)], E.Z1, E.Z1 + 0.9))
     s = Zone(cx, "escenario", _T(0, 0, E.Z1 + 0.952), group="Camp")
     s.p("ek.rug(3.0,2.0,7)", cxm, 53.9, 0, solid=False)
@@ -1315,7 +1319,7 @@ def gimnasio(cx):
         z.p(f"em.sleeping_bag({sd},1.7,0.60)" if k in (0, 4) else f"FB({sd})", 11.75 - 0.16 - 0.61 * k, y, 0, zz + 0.003, solid=False)
     z.p("ec.basket(1)", 8.52, 47.9, 90, solid=False)
     z.p("ec.basket(2,1.2,0.9)", 36.84, 47.9, -90, solid=False)
-    for k, y in enumerate((41.9, 45.0, 48.1)):
+    for k, y in enumerate((42.45, 45.4, 48.35)):
         z.p(f"ec.patched_tent(2.5,1.9,1.45,{k + 1})", 15.6, y, 90)
         if k != 1:
             z.p(f"em.sleeping_bag({k + 5})", 15.5, y - 0.35, 90, 0.004, solid=False)
@@ -1473,8 +1477,10 @@ ALL = [enfermeria, guardia, vestibulo, herramienta, colapsada, comedor, cocina, 
 
 def dress(mbs, only=None, log=print, inst=False):
     import time
+    import esc_exterior as ex
+    globals()["ex"] = ex
     cx = Ctx(mbs, inst)
-    for f in ALL:
+    for f in ALL + ex.ALL:
         if only and getattr(f, "tag", f.__name__) not in only:
             continue
         t, n = time.time(), cx.n

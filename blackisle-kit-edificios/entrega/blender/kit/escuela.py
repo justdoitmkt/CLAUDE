@@ -782,8 +782,9 @@ def solid_stair(width, n1, n2, rise, run, landing, base=0.0, soffit=0.16, mat="c
 # ---------------------------------------------------------------------------------------------------------- tabique y lámina
 def brick_edge(mb, M, L, H, t, gone, bare, seed=0, tone="brick"):
     """Hiladas de tabique rojo (24 x 12 x 6 cm, junta de 10 mm, a soga cuatrapeada) a la vista en el canto de un muro roto.
-    gone(u, v) -> True donde ya no hay muro; bare(u, v) -> True donde además se cayó el aplanado. Se colocan los tabiques cuyo centro
-    cae en `bare` y no en `gone`: enteros, corridos hacia afuera o partidos según lo que los sostiene."""
+    gone(u, v) -> True donde ya no hay muro; bare(u, v) -> True donde además se cayó el aplanado. La grieta parte casi todos los tabiques
+    del borde por donde pasa; unos cuantos se zafaron enteros y otros siguen saliendo de su hilada."""
+    from .escuela_ruina import brick
     rr = rng(seed)
     hx, hz = 0.25, 0.07
     n = 0
@@ -791,31 +792,46 @@ def brick_edge(mb, M, L, H, t, gone, bare, seed=0, tone="brick"):
         v = (j + 0.5) * hz
         off = 0.125 if j % 2 else 0.0
         for i in range(-1, int(L / hx) + 1):
-            u0, u1 = i * hx + off + 0.005, (i + 1) * hx + off - 0.005
-            u0, u1 = max(u0, 0.004), min(u1, L - 0.004)
+            u0, u1 = max(i * hx + off + 0.005, 0.004), min((i + 1) * hx + off - 0.005, L - 0.004)
+            if u1 - u0 < 0.004:
+                continue
+            S = np.linspace(u0 - 0.012, u1 + 0.012, 13)
+            g = [bool(gone(u, v)) for u in S]
+            if all(g) or not any(bare(u, q) for u in S for q in (v - 0.034, v, v + 0.034)):
+                continue
+            if u1 - u0 < 0.05:                                # retacado de mezcla contra la columna
+                if not any(g):
+                    bx(mb, (u0 - 0.006, t / 2 - 0.055, v - 0.032), (u1 + 0.006, t / 2 + 0.055, v + 0.0405), "mortar", r=0.002, seg=1, m=M)
+                continue
+            if v > hz and gone((u0 + u1) / 2, v - hz):        # sin apoyo abajo: se cayó
+                continue
+            cut = [False, False]
+            q = rr.random()
+            if g[0] != g[-1]:
+                k = next(m for m in range(1, 13) if g[m] != g[m - 1])
+                x = float(S[k]) + rr.normal(0, 0.012)
+                if q < 0.72:                                  # partido por la grieta
+                    if g[0]:
+                        u0, cut[0] = max(u0, x), True
+                    else:
+                        u1, cut[1] = min(u1, x), True
+                elif q < 0.86:
+                    continue
+            elif g[0] and q < 0.8:
+                continue
             if u1 - u0 < 0.05:
                 continue
             uc = (u0 + u1) / 2
-            if not bare(uc, v) or gone(uc, v):
-                continue
-            below = j == 0 or not gone(uc, v - hz)
-            if not below:
-                continue
-            a, b = gone(u0, v), gone(u1, v)                   # extremo al aire: tabique partido
-            if a and rr.random() < 0.6:
-                u0 += rr.uniform(0.04, 0.12)
-            if b and rr.random() < 0.6:
-                u1 -= rr.uniform(0.04, 0.12)
-            if u1 - u0 < 0.05:
-                continue
-            loose = gone(uc, v + hz)
-            tw = rr.normal(0, 5.0 if loose else 0.8)
-            dy = rr.normal(0, 0.012 if loose else 0.002)
+            loose = gone(uc, v + hz) or cut[0] or cut[1]
+            free = gone(uc, v + hz)
+            m = M @ _T(uc, t / 2 + rr.normal(0, 0.010 if free else 0.002), v - 0.03) @ _Rz(rr.normal(0, 4.5 if free else 0.8))
+            brick(mb, m, L=u1 - u0, cut=cut, seed=seed * 131 + j * 61 + i, mat=tone)
             w = 0.12
-            m = M @ _T((u0 + u1) / 2, t / 2 + dy, v - 0.03) @ _Rz(tw)
-            bx(mb, (-(u1 - u0) / 2, -w / 2, 0.0), ((u1 - u0) / 2, w / 2, 0.06), tone, r=0.005, seg=1, m=m)
-            if not loose:                                     # tendel de mezcla sobre la hilada
-                bx(mb, (-(u1 - u0) / 2 - 0.004, -w / 2 + 0.006, 0.0597), ((u1 - u0) / 2 + 0.004, w / 2 - 0.006, 0.0703), "mortar", r=0.003, seg=1, m=m)
+            if not free:                                      # tendel de mezcla sobre la hilada
+                e = 0.012 if loose else -0.004
+                bx(mb, (-(u1 - u0) / 2 + e, -w / 2 + 0.006, 0.0597), ((u1 - u0) / 2 - e, w / 2 - 0.006, 0.0703), "mortar", r=0.003, seg=1, m=m)
+            if not cut[1] and u1 < L - 0.02 and not gone(u1 + 0.02, v) and not gone(u1 + 0.14, v):   # junta vertical llena: no se ve al otro lado
+                bx(mb, ((u1 - u0) / 2 - 0.003, -w / 2 + 0.007, -0.002), ((u1 - u0) / 2 + 0.013, w / 2 - 0.007, 0.0605), "mortar", r=0.002, seg=1, m=m)
             n += 1
     return n
 

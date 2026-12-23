@@ -846,9 +846,11 @@ def bar_gate(w=2.4, h=2.3, seed=0, leaves=2, open_deg=(0, 0), plate=0.95, mat="m
     return mb
 
 
-def scrap_wall(L=3.0, h=2.2, seed=0, posts=True, mat="roof_metal"):
+def scrap_wall(L=3.0, h=2.2, seed=0, posts=True, mat="roof_metal", front="pallet"):
     """Barricada de lámina: polines clavados, dos largueros, hojas de lámina ondulada de distinta altura traslapadas y torcidas, una
-    tarima y un letrero de refuerzo por el frente, puntales atrás. Frente a -Y."""
+    refuerzo por el frente, puntales atrás. Frente a -Y.
+    front: pallet (tarima recargada) | none | boards (tablas clavadas cruzadas) | plate (placa oxidada atornillada) | door (hoja de puerta
+    acostada) | low (lámina acostada al pie) | bare (medio tramo sin lámina, con tablas espaciadas)."""
     rr = rng(seed)
     mb = MB()
     n = max(2, int(round(L / 1.5)) + 1)
@@ -861,18 +863,52 @@ def scrap_wall(L=3.0, h=2.2, seed=0, posts=True, mat="roof_metal"):
     for z in (0.35, h * 0.72):
         wood(mb, (-L / 2, -0.010, z), (L / 2, -0.010, z + rr.uniform(-0.04, 0.04)), 0.089, 0.038, "wood_grey", up=(0, -1, 0), seed=seed + int(z * 100))
     x, k = -L / 2 - 0.05, 0
-    while x < L / 2 - 0.15:
+    xe = L / 2 - 0.15 if front != "bare" else -0.15
+    while x < xe:
         w = min(rr.uniform(0.68, 0.86), L / 2 + 0.08 - x)
         H = h * rr.uniform(0.86, 1.08)
         rot = rr.uniform(-2.2, 2.2)
         sheet(mb, _T(x, -0.044 - 0.012 * (k % 2), 0.0) @ _Ry(rot), w, 0.02 + rr.uniform(0, 0.05), H, mat if rr.random() < 0.7 else "metal_rust", bend=0.022, seed=seed + 11 * k, screws=(0.35, h * 0.72), nz=16)
         x += w - rr.uniform(0.06, 0.11)
         k += 1
-    from .farm import pallet
-    p = pallet(seed=seed + 2)
-    ys = [v.co.z for v in p.bm.verts]
-    mb.join(p, _T(rr.uniform(-L / 4, L / 4), -0.085, 0.51) @ _Rx(83) @ _T(0, 0, -max(ys) * 0))
-    p.bm.free()
+
+    def tabla(a, b, w=0.18, y=-0.082, sd=0, m="wood_grey"):
+        wood(mb, (a[0], y, a[1]), (b[0], y, b[1]), w, 0.024, m, up=(0, -1, 0), seed=seed + 200 + sd, jag1=0.10 if rr.random() < 0.3 else 0.0)
+        d = (Vector((b[0], 0, b[1])) - Vector((a[0], 0, a[1])))
+        for f in (0.05, 0.5, 0.93):
+            for o in (-0.22, 0.22):
+                cl.nail(mb, (a[0] + d.x * f, y - 0.012, a[1] + d.z * f + o * w), (0, -1, 0), r=0.0046, mat="metal_rust", seg=12, pop=0.0)
+    if front == "pallet":
+        from .farm import pallet
+        p = pallet(seed=seed + 2)
+        mb.join(p, _T(rr.uniform(-L / 4, L / 4), -0.085, 0.51) @ _Rx(83))
+        p.bm.free()
+    elif front == "boards":
+        a = rr.uniform(-0.9, 0.0)
+        tabla((a, 0.45), (a + 1.25, h * 0.80), sd=1)
+        tabla((a + 1.20, 0.42), (a + 0.05, h * 0.78), y=-0.107, sd=2, m="wood")
+        tabla((-L / 2 + 0.1, h * 0.52), (a + 0.35, h * 0.50), 0.14, -0.132, sd=3)
+    elif front == "plate":
+        w, z0, a = rr.uniform(0.9, 1.15), rr.uniform(0.35, 0.6), rr.uniform(-1.2, 0.2)
+        M = _T(a, -0.078, z0) @ _Ry(rr.uniform(-4, 4))
+        bx(mb, (0, -0.004, 0), (w, 0.0, 0.92), "metal_rust", r=0.0015, seg=1, m=M)
+        for u in (0.05, w / 2, w - 0.05):
+            for v in (0.05, 0.87):
+                hexbolt(mb, M @ Vector((u, -0.004, v)), (0, -1, 0), 0.016)
+    elif front == "door":
+        panel_door_leaf(mb, _T(-1.05 + rr.uniform(-0.2, 0.2), -0.135, 0.92) @ _Rx(-7) @ _Ry(90), 0.90, 2.05, seed=seed)
+        for x in (-0.75, 0.75):
+            wood(mb, (x, -0.175, 0.30), (x, -0.075, 1.25), 0.085, 0.022, "wood", up=(0, -1, 0), seed=seed + 300 + int(x > 0))
+    elif front == "low":
+        sheet(mb, _T(L * 0.42, -0.098, 0.03) @ _Ry(-90 + rr.uniform(-1.5, 1.5)), 0.82, 0.0, L * 0.84, "metal_rust" if seed % 2 else "galvanized", bend=0.018, seed=seed + 77, nz=22, screws=(0.4, L * 0.6))
+    elif front == "bare":
+        z = 0.12
+        q = 0
+        while z < h - 0.05:
+            w = float(rr.choice([0.14, 0.18, 0.225]))
+            tabla((-0.35 + rr.uniform(-0.15, 0.1), z + w / 2), (L / 2 + rr.uniform(0.0, 0.10), z + w / 2 + rr.uniform(-0.05, 0.05)), w, -0.070 if q % 2 else -0.0455, sd=20 + q, m="wood_grey" if rr.random() < 0.7 else "wood")
+            z += w + rr.uniform(0.03, 0.11)
+            q += 1
     return mb
 
 
