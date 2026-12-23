@@ -122,7 +122,7 @@ def hexbolt(mb, p, axis, d=0.010, mat="metal_rust", washer=True):
 
 # ---------------------------------------------------------------------------------------------------------- muros y losas
 FIN = {   # acabado de una cara: [(altura superior sobre el piso, material)]
-    "ext": [(INF, "plaster")], "concrete": [(INF, "concrete")], "block": [(INF, "block")],
+    "ext": [(1.45, "wall_brick"), (INF, "wall_cream")], "concrete": [(INF, "concrete")], "block": [(INF, "block")],
     "room": [(1.20, "wall_teal"), (INF, "wall_cream")], "gal": [(1.20, "wall_brick"), (INF, "wall_cream")],
     "cream": [(INF, "wall_cream")], "tile": [(1.80, "tile_white"), (INF, "wall_cream")], "gym": [(1.80, "wall_teal"), (INF, "wall_cream")],
 }
@@ -140,12 +140,14 @@ def _fin(spec, v):
     return "wall_cream"
 
 
-def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concrete", jitter=0.0, seed=0, arris=0.0, reveal=None):
+def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concrete", jitter=0.0, seed=0, arris=0.0, reveal=None, skin=None):
     """Placa de espesor t sobre la rejilla us x vs (celdas donde keep(cu, cv)). Local: u = X, v = Z, y = 0 (cara `front`) .. t (`back`).
     front/back: función(cu, cv) -> material. edge: material de los cantos rectos.
     frac(u, v) -> True marca los vértices del borde roto: se desordenan (`jitter`) y su canto lleva dos hileras intermedias
     con entrantes y salientes (material frac_mat): concreto o tabique quebrado en lugar de un corte limpio.
-    arris: radio con que se bolean las aristas de los vanos (reveal(u, v) -> True en el borde de un vano)."""
+    arris: radio con que se bolean las aristas de los vanos (reveal(u, v) -> True en el borde de un vano).
+    skin(cu, cv) -> True: ahí no falta el muro, solo se cayó el aplanado de la cara `front` (24 mm): canto del aplanado, fondo de mezcla y
+    cara `back` intacta."""
     r = np.random.default_rng(seed)
     w = MB()
     us, vs = [round(float(x), 5) for x in us], [round(float(x), 5) for x in vs]
@@ -190,6 +192,9 @@ def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concr
 
     def k_at(i, j):
         return int(0 <= i < nu and 0 <= j < nv and bool(K[i, j]))
+
+    def sk_at(i, j):
+        return bool(skin is not None and 0 <= i < nu and 0 <= j < nv and not K[i, j] and skin((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2))
     cols, fr = {}, {}
 
     def on_border(i, j):
@@ -227,7 +232,10 @@ def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concr
             u += r.uniform(-jitter, jitter)
             v += r.uniform(-jitter, jitter)
         pts = [(u, 0.0, v)]
-        if broken:
+        if skin is not None and any(sk_at(a, b) for a in (i - 1, i) for b in (j - 1, j)):
+            d = 0.010 if broken else 0.0
+            pts += [(u + r.uniform(-d, d), 0.012, v + r.uniform(-d, d)), (u, 0.024 + r.uniform(-0.0015, 0.0015), v)]
+        elif broken:
             gx = (k_at(i, j) + k_at(i, j - 1)) - (k_at(i - 1, j) + k_at(i - 1, j - 1))
             gy = (k_at(i, j) + k_at(i - 1, j)) - (k_at(i, j - 1) + k_at(i - 1, j - 1))
             n = Vector((-gx, 0, -gy))
@@ -242,9 +250,17 @@ def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concr
     rev, faces = set(), []
     for i in range(nu):
         for j in range(nv):
+            cu, cv = (us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2
+            if sk_at(i, j):
+                a, b, c, d = col(i, j), col(i + 1, j), col(i + 1, j + 1), col(i, j + 1)
+                w.face([a[2], b[2], c[2], d[2]], frac_mat)
+                w.face([a[-1], d[-1], c[-1], b[-1]], back(cu, cv))
+                for (di, dj, A, B) in ((0, -1, a, b), (1, 0, b, c), (0, 1, c, d), (-1, 0, d, a)):
+                    if not k_at(i + di, j + dj) and not sk_at(i + di, j + dj):       # el manchón llega al piso o a la columna
+                        w.face([A[2], A[-1], B[-1], B[2]], frac_mat)
+                continue
             if not K[i, j]:
                 continue
-            cu, cv = (us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2
             a, b, c, d = col(i, j), col(i + 1, j), col(i + 1, j + 1), col(i, j + 1)
             w.face([a[0], b[0], c[0], d[0]], front(cu, cv))
             w.face([a[-1], d[-1], c[-1], b[-1]], back(cu, cv))
@@ -254,6 +270,13 @@ def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concr
                     continue
                 A, B = cols[p], cols[q]
                 mt = frac_mat if (fr[p] and fr[q]) else edge
+                if sk_at(i + di, j + dj):                    # solo el canto del aplanado
+                    for s in range(2):
+                        w.face([A[s], A[s + 1], B[s + 1], B[s]], edge if s == 0 else frac_mat)
+                    continue
+                if len(A) == 4 and len(B) == 4 and skin is not None:
+                    w.face([A[0], A[-1], B[-1], B[0]], mt)
+                    continue
                 if len(A) == 4 and len(B) == 4:
                     for s in range(3):
                         w.face([A[s], A[s + 1], B[s + 1], B[s]], mt)
@@ -275,7 +298,7 @@ def grid_solid(us, vs, keep, t, M, front, back, edge, frac=None, frac_mat="concr
 
 
 def wall(mb, p0, p1, z0, H, t=0.15, ops=(), right="room", left="room", edge="wall_cream", arris=0.008, axis=0.5, cut=None, cut_us=(),
-         cut_vs=(), frac_mat="brick", seed=0, jitter=0.05):
+         cut_vs=(), frac_mat="brick", seed=0, jitter=0.05, skin=None):
     """Muro recto de p0 a p1 (x, y), desplante z0, alto H. Caminando de p0 a p1, `right` es el acabado de la cara derecha y `left`
     el de la izquierda (nombre de FIN). axis: fracción del espesor a la derecha del eje. ops: [(u0, u1, v0, v1)].
     cut(u, v) -> True quita material (muro derrumbado): el borde sale quebrado, con la rejilla fina cut_us / cut_vs.
@@ -303,7 +326,7 @@ def wall(mb, p0, p1, z0, H, t=0.15, ops=(), right="room", left="room", edge="wal
     keep = (lambda u, v: not hole(u, v)) if cut is None else (lambda u, v: not hole(u, v) and not cut(u, v))
     fr = None if cut is None else (lambda u, v: not on_op(u, v))
     w = grid_solid(us, vs, keep, t, M, lambda u, v: _fin(right, v), lambda u, v: _fin(left, v), edge, frac=fr, frac_mat=frac_mat,
-                   jitter=jitter, seed=seed, arris=arris if ops else 0.0, reveal=on_op)
+                   jitter=jitter, seed=seed, arris=arris if ops else 0.0, reveal=on_op, skin=(lambda u, v: not hole(u, v)) if skin else None)
     mb.join(w)
     w.bm.free()
     return M
@@ -833,6 +856,55 @@ def brick_edge(mb, M, L, H, t, gone, bare, seed=0, tone="brick"):
             if not cut[1] and u1 < L - 0.02 and not gone(u1 + 0.02, v) and not gone(u1 + 0.14, v):   # junta vertical llena: no se ve al otro lado
                 bx(mb, ((u1 - u0) / 2 - 0.003, -w / 2 + 0.007, -0.002), ((u1 - u0) / 2 + 0.013, w / 2 - 0.007, 0.0605), "mortar", r=0.002, seg=1, m=m)
             n += 1
+    return n
+
+
+def brick_face(mb, M, L, H, bare, seed=0, mat="brick"):
+    """Cara de las hiladas (24 x 6 cm, junta de 10 mm) bajo un desconchón hecho con wall(skin=True): cada tabique asoma 8-9 mm de la mezcla
+    (a 24 mm de la cara), con canto gastado, leve giro propio y alguna esquina rota o cara saltada."""
+    r = np.random.default_rng(seed)
+    hx, hz = 0.25, 0.07
+    t = MB()
+    n = 0
+    for j in range(int(H / hz)):
+        v = (j + 0.5) * hz
+        off = 0.125 if j % 2 else 0.0
+        for i in range(-1, int(L / hx) + 1):
+            u0, u1 = max(i * hx + off + 0.005, 0.003), min((i + 1) * hx + off - 0.005, L - 0.003)
+            if u1 - u0 < 0.03 or not any(bare(u, q) for u in np.linspace(u0 - 0.04, u1 + 0.04, 9) for q in (v - 0.06, v, v + 0.06)):
+                continue
+            w, h = (u1 - u0) / 2, 0.030
+            uc, dy = (u0 + u1) / 2, r.normal(0, 0.0012)
+            ty, tz, rz = r.normal(0, 0.006), r.normal(0, 0.012), r.normal(0, 0.006)
+            chip = int(r.integers(0, 4)) if r.random() < 0.22 else -1       # esquina rota
+            spall = r.random() < 0.10                                        # cara saltada: el tabique quedó hundido y áspero
+            out = []                                                         # 12 puntos: esquinas partidas en dos y un punto a media soga
+            for q, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+                c = r.uniform(0.014, 0.034) if q == chip else r.uniform(0.0025, 0.0055)
+                e = [(sx * (w - c), sz * h), (sx * w, sz * (h - min(c, 0.022)))]
+                out += e if sx * sz < 0 else e[::-1]
+                if q in (0, 2):
+                    out.append((-sx * w * r.uniform(0.1, 0.4), sz * (h - abs(r.normal(0, 0.0012)))))
+            # orden antihorario visto desde afuera
+            out.sort(key=lambda p: math.atan2(p[1] / h, p[0] / w))
+
+            def ring(ins, y):
+                R_ = []
+                for (x, z) in out:
+                    x2, z2 = x * (1 - ins / w), z * (1 - ins / h)
+                    yy = y + dy + ty * x2 + tz * z2 + (r.normal(0, 0.0016) if spall and ins > 0.004 else 0.0)
+                    R_.append(t.bm.verts.new(M @ Vector((uc + x2 - rz * z2, yy, v + z2 + rz * x2))))
+                return R_
+            f = 0.0045 if spall else 0.0
+            R3 = [ring(0.0, 0.0255), ring(0.0004, 0.0180 + f), ring(0.0022, 0.0155 + f), ring(0.0060, 0.0150 + f), ring(0.0140, 0.0150 + f + (0.0015 if spall else 0))]
+            k = len(out)
+            for A, B in zip(R3, R3[1:]):
+                for q in range(k):
+                    t.face([A[q], A[(q + 1) % k], B[(q + 1) % k], B[q]], mat)
+            t.face(R3[-1], mat)
+            n += 1
+    mb.join(t)
+    t.bm.free()
     return n
 
 

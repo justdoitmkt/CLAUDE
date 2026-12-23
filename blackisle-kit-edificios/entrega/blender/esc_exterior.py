@@ -112,6 +112,14 @@ def fachada(cx):
         spec = _tapia(kind, u1 - u0, v1 - v0)
         cx.put(spec, cx.mk(spec), o["M"] @ _T((u0 + u1) / 2, -0.001, v0 + (0.10 if kind[0] in "trl" else 0.0)), "Fence")
         cx.n += 1
+    for k, q in enumerate(E.BARE):                            # cascotes de aplanado al pie de cada desconchón
+        c = q["M"] @ Vector(((q["u0"] + q["u1"]) / 2, 0, 0))
+        out = q["M"].to_3x3() @ Vector((0, -1, 0))
+        n = q["lv"] == 1
+        if (not n and k % 2) or (abs(c.y) < 0.3 and PX[0] - 0.6 < c.x < PX[4] + 0.6) or (c.y > E.YG - 0.5 and not n):
+            continue
+        z.p(f"er.plaster_crumbs({1.7 if n else 1.2},{0.5 if n else 0.8},{40 if n else 26},{k % 3 + (0 if n else 3)},'{'wall_brick' if n else 'wall_cream'}')",
+            c.x + out.x * 0.02, c.y + out.y * 0.02, math.degrees(math.atan2(out.x, -out.y)), 0.0, solid=False, g="Damage")
     # letras de la escuela sobre el pretil, encima del pórtico
     z.p("er.sign_letters('PUBLIC SCHOOL',0.72,0.04,0.17,(8,),(10,))", 7 * B, 0.0, 0, ZR + 0.34, solid=False, g="Shell")
     # bajadas pluviales con su gárgola

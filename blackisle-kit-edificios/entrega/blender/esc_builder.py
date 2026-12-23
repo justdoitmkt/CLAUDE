@@ -7,6 +7,7 @@ Coordenadas de trabajo ("planta"): x 0..W, y 0 = paño de la fachada principal, 
 Estructura: marcos de concreto aparente cada 3,24 m, muros de tabique aplanado entre columnas, losas de 14 cm.
 """
 import math
+import os
 
 import numpy as np
 from mathutils import Matrix, Vector
@@ -53,6 +54,9 @@ COR_W = {1: "DVVVD" + "VVD", 2: "DVV" + "VVD" + "D-"}
 COR_E = {1: "DVV" + "VVD" + "D-", 2: "DVV" + "VVD" + "D-"}
 
 DOORS, OPS_EXT, LIGHTS, PROXIES = [], [], [], []
+
+
+BARE = []                                    # desconchones de fachada (para los cascotes al pie)
 
 
 def cfg_esc(bid="ESC_1_escuela"):
@@ -128,26 +132,36 @@ SPALL_S = {("e", 4.0): [((1, -1), 2.60, 1.70, 0.100)], ("e", 13.74): [((1, 1), 0
 
 
 def _spalled(mb, cx, cy, w, d, sp):
+    import bmesh
     from kit import damage as dm
-    dm.spalled_box(mb, (cx - w / 2, cy - d / 2, 0.0), (cx + w / 2, cy + d / 2, ZR - SL),
+    t = MB()
+    dm.spalled_box(t, (cx - w / 2, cy - d / 2, 0.0), (cx + w / 2, cy + d / 2, ZR - SL),
                    [dict(axis="z", sides=q[0], start=q[1], length=q[2], depth=q[3], seed=int(cx * 7 + cy * 11 + k)) for k, q in enumerate(sp)], mat="concrete", bevel=0.018)
+    bmesh.ops.bisect_plane(t.bm, geom=t.bm.verts[:] + t.bm.edges[:] + t.bm.faces[:], plane_co=(0, 0, 1.45), plane_no=(0, 0, 1), dist=1e-5)
+    k = t.mi("wall_brick")
+    for f in t.bm.faces:                                      # guardapolvo pintado: solo las caras sanas, no lo reventado
+        c = f.calc_center_median()
+        if c.z < 1.45 and min(abs(abs(c.x - cx) - w / 2), abs(abs(c.y - cy) - d / 2)) < 0.006 and abs(f.normal.z) < 0.1:
+            f.material_index = k
+    mb.join(t)
+    t.bm.free()
 
 
 def columns(shell, inter):
     """Columnas de 30 x 40 en fachada (salientes 5 cm) y de 30 x 30 en pasillos y patio, pintadas a dos tonos."""
     st_in = [(Z1 + 1.2, "wall_teal"), (Z2 - SL, "wall_cream"), (Z2 + 1.2, "wall_teal"), (ZR - SL, "wall_cream")]
     st_gal = [(Z1 + 1.2, "wall_brick"), (Z2 - SL, "wall_cream"), (Z2 + 1.2, "wall_brick"), (ZR - SL, "wall_cream")]
-    ext = [(ZR - SL, "concrete")]
+    ext = [(1.45, "wall_brick"), (ZR - SL, "concrete")]
     for i, x in enumerate(XI):                                # fachada principal (la 13 llega solo al primer piso)
         if i in (0, 14):
             continue
-        top = [(Z2 + 0.9, "concrete")] if i == 13 else ext
+        top = [(1.45, "wall_brick"), (Z2 + 0.9, "concrete")] if i == 13 else ext
         if i in SPALL_F:
             _spalled(shell, x, 0.15, 0.30, 0.40, SPALL_F[i])
         else:
             es.pillar(shell, x, 0.15, 0.30, 0.40, 0.0, top)
     for (cx, cy) in ((0.15, 0.15), (W - 0.15, 0.15), (0.15, YG - 0.15), (W - 0.15, YG - 0.15)):
-        es.pillar(shell, cx, cy, 0.40, 0.40, 0.0, [(Z2 + 2.05, "concrete")] if (cx > 1 and cy < 1) else ext)
+        es.pillar(shell, cx, cy, 0.40, 0.40, 0.0, [(1.45, "wall_brick"), (Z2 + 2.05, "concrete")] if (cx > 1 and cy < 1) else ext)
     for y in [4.0, F] + YJ:
         for x in (0.15, W - 0.15):
             k = ("w" if x < 1 else "e", round(y, 2))
@@ -282,12 +296,13 @@ def ext_bay(shell, lv, a, b, code, inner, cut=None, bare=None):
         hit = [(u, v) for u in U for v in V if bb(u, v)]
         if hit:
             (ua, ub), (va, vb) = [(min(h[i] for h in hit) - 0.13, max(h[i] for h in hit) + 0.13) for i in (0, 1)]
-            kw = dict(cut=bb, cut_us=[u for u in U if ua < u < ub], cut_vs=[v for v in V if va < v < vb], jitter=0.018, frac_mat="mortar", seed=int(a[0] * 7 + a[1] * 13 + lv))
+            kw = dict(cut=bb, cut_us=[u for u in U if ua < u < ub], cut_vs=[v for v in V if va < v < vb], jitter=0.018, frac_mat="mortar", skin=True, seed=int(a[0] * 7 + a[1] * 13 + lv))
         else:
             bare = None
-    M = es.wall(shell, a, b, z0, hh, TW, ops, right="ext", left=es.fin(inner, dz), edge="plaster", axis=0.0, **kw)
+    M = es.wall(shell, a, b, z0, hh, TW, ops, right="ext" if lv == 1 else "cream", left=es.fin(inner, dz), edge="wall_cream", axis=0.0, **kw)
     if bare is not None and cut is None:
-        es.brick_edge(shell, M, L_, hh, TW, lambda u, v: False, bb, seed=int(a[0] * 3 + a[1] * 5 + lv))
+        BARE.append(dict(M=M, lv=lv, u0=ua, u1=ub, v0=va))
+        es.brick_face(shell, M, L_, hh, bb, seed=int(a[0] * 3 + a[1] * 5 + lv))
     if cut is not None:
         es.brick_edge(shell, M, L_, hh, TW, g, kw["cut"], seed=int(a[0] * 3 + a[1] * 5 + lv))
     for o in ops:
@@ -408,13 +423,15 @@ def partitions(inter):
 
 
 def windows(det, r):
-    """Herrería de los vanos exteriores; las puertas de servicio son de lámina."""
+    """Herrería de los vanos exteriores; las puertas de servicio son de lámina. Donde hay tapia la ventila va cerrada."""
+    from esc_exterior import TAP, _lado
     for o in OPS_EXT:
         u0, u1, v0, v1 = o["op"]
         M, w, h = o["M"] @ _T(u0, 0, v0), u1 - u0, v1 - v0
         sd = int(r.integers(1e6))
         if o["code"] in ("W", "w"):
-            det.join(es.steel_window(w, h, 6 if w > 2 else 3, 4, seed=sd, broken=0.62 if o["lv"] == 2 else 0.8, grille=True), M)
+            det.join(es.steel_window(w, h, 6 if w > 2 else 3, 4, seed=sd, broken=0.62 if o["lv"] == 2 else 0.8, grille=True,
+                                     vent_open=None if TAP.get((o["lv"], _lado(o)[0]), {}).get(_lado(o)[1], ".") == "." else 0.0), M)
         elif o["code"] == "H":
             det.join(es.steel_window(w, h, 3, 2, seed=sd, broken=0.5, grille=True, vent=False), M)
         elif o["code"] == "P":
@@ -517,7 +534,7 @@ def portico(shell, inter):
             _beam(shell, a, b, z + 0.08, w=0.12, h=0.085, mat="concrete")
     xs = [PX0 + 0.20, 6 * B, 7 * B, 8 * B, PX1 - 0.20]
     for x in xs:
-        es.pillar(shell, x, PY + 0.20, 0.30, 0.30, 0.0, [(Z1 + 1.0, "wall_brick"), (zt - 0.46, "concrete")])
+        es.pillar(shell, x, PY + 0.20, 0.30, 0.30, 0.0, [(Z1 + 1.0, "wall_brick"), (zt - 0.17, "concrete")])
         _beam(shell, (x, PY + 0.35), (x, -0.05), zt - 0.16, h=0.30, mat="concrete")
     for a, b in zip(xs[:-1], xs[1:]):
         _beam(shell, (a + 0.15, PY + 0.20), (b - 0.15, PY + 0.20), zt - 0.16, h=0.30, mat="concrete")
@@ -545,7 +562,7 @@ def gym(shell, inter, det, roof, r):
     a, b = GX0, GX1
     ops = [(x0 - a, x1 - a, Z1 - 0.03, Z1 + 2.70) for (x0, x1) in GYM_DOORS] + [(GYM_DOORS[0][0] - a, GYM_DOORS[0][1] - a, Z2, Z2 + 2.30)]
     Mf = es.wall(inter, (a, YG), (b, YG), 0.0, top, t, ops, right=gal, left=fin_i, axis=0.0)
-    Mb = es.wall(shell, (b, YE), (a, YE), 0.0, top, t, [(3.0, 4.6, Z1 - 0.03, Z1 + 2.2)], right="ext", left=fin_i, edge="plaster", axis=0.0)
+    Mb = es.wall(shell, (b, YE), (a, YE), 0.0, top, t, [(3.0, 4.6, Z1 - 0.03, Z1 + 2.2)], right="ext", left=fin_i, edge="wall_cream", axis=0.0)
     ex = []
     for (p, q, side) in (((a, YE - t), (a, YG + t), "w"), ((b, YG + t), (b, YE - t), "e")):
         LL = abs(q[1] - p[1])
@@ -554,7 +571,7 @@ def gym(shell, inter, det, roof, r):
             y0, y1 = GF[k] + 0.55, GF[k + 1] - 0.55
             u0, u1 = (p[1] - y1, p[1] - y0) if side == "w" else (y0 - p[1], y1 - p[1])
             o.append((max(u0, 0.1), min(u1, LL - 0.1), 4.70, 5.95))
-        M = es.wall(shell, p, q, 0.0, top, t, o, right="ext", left=fin_i, edge="plaster", axis=0.0)
+        M = es.wall(shell, p, q, 0.0, top, t, o, right="ext", left=fin_i, edge="wall_cream", axis=0.0)
         ex += [(M, x) for x in o]
     for (M, (u0, u1, v0, v1)) in ex:
         det.join(es.steel_window(u1 - u0, v1 - v0, 8, 3, seed=int(r.integers(1e6)), broken=0.55, sheet=0.12, vent=False, grille=False, depth=t), M @ _T(u0, 0, v0))
@@ -651,10 +668,33 @@ def gym(shell, inter, det, roof, r):
 
 
 # ------------------------------------------------------------------------------------------------------------- armado
+ALIGERA = {   # piezas blandas u orgánicas muy tupidas: fracción de triángulos que se conserva (el contorno no cambia a 1 m)
+    "fo.sandbag_": 0.42, "tire_stack": 0.50, "ec.patched_tent": 0.45, "ek.sofa": 0.50, "em.sleeping_bag": 0.50, "wood_pile": 0.55, "ek.rug": 0.5,
+    "er.rubble": 0.60, "er.slab_panel": 0.55, "fo.camo_net": 0.70, "ut.backpack": 0.7, "ut.boots": 0.7, "mu.crate_pallet": 0.8}
+
+
+def _aligera(o, key):
+    import bpy
+    k = next((v for q, v in ALIGERA.items() if str(key).startswith(q)), None)
+    if k is None:
+        return
+    m = o.modifiers.new("dec", "DECIMATE")
+    m.ratio, m.use_collapse_triangulate = k, True
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
+    old, o.data = o.data, me
+    o.modifiers.clear()
+    bpy.data.meshes.remove(old)
+
+
+def esc_graffiti_atlas():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "texturas", "graffiti", "G_ESC_1_atlas.json")
+
+
 def build_esc(bid="ESC_1_escuela", collection_root=None, dress=True, only=None, inst=False):
     cfg = cfg_esc(bid)
     cid = cfg["id"]
-    for lst in (DOORS, OPS_EXT, LIGHTS, PROXIES):
+    for lst in (DOORS, OPS_EXT, LIGHTS, PROXIES, BARE):
         lst.clear()
     keys = ("Shell", "Details", "Interior", "Skirt", "Roof", "Damage", "Furniture", "Upper", "Camp", "Fence", "Cargo", "Wire")
     root = collection_root or get_collection(cid)
@@ -679,6 +719,12 @@ def build_esc(bid="ESC_1_escuela", collection_root=None, dress=True, only=None, 
     if dress:
         import esc_dress
         cx = esc_dress.dress(mbs, only, inst=inst)
+        if inst and os.path.exists(esc_graffiti_atlas()):
+            import esc_graffiti
+            gob, _ = esc_graffiti.decals(cx, mbs)
+            gob.matrix_world = _T(-ORG.x, -ORG.y, -ORG.z)
+            cols["Shell"].objects.link(gob)
+            out["Graffiti"] = [gob]
     C = _T(-ORG.x, -ORG.y, -ORG.z)
     for k, mb in mbs.items():
         if len(mb.bm.faces):
@@ -690,6 +736,7 @@ def build_esc(bid="ESC_1_escuela", collection_root=None, dress=True, only=None, 
         for n, (key, M, g) in enumerate(cx.place):
             if key not in lib:
                 o = cx.cache[key].finish(f"{cid}_p{len(lib):03d}", cols[g], uv_size=2.0, merge=0)
+                _aligera(o, key)
                 o["pieza"] = key
                 lib[key] = o
             else:

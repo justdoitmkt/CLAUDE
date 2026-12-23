@@ -335,7 +335,7 @@ def hatch_open(w=0.90, d=0.90, h=0.32, ang=108, seed=0):
     prof = [(0.0, -0.01), (0.0, h - 0.020), (0.0, h - 0.014), (0.004, h - 0.004), (0.014, h), (0.020, h), (t - 0.024, h), (t - 0.018, h), (t - 0.005, h - 0.005),
             (t, h - 0.018), (t, h - 0.024), (t, 0.0), (t + 0.05, -0.01)]        # brocal colado de una pieza, con chaflán al pie
     rings = [[(x, y, z) for (x, y) in es.rr_pts(w + 2 * o, d + 2 * o, 0.006 + 0.10 * max(0.0, o), 4, 0, 0)] for (o, z) in prof]
-    es.loft(mb, rings, "concrete")
+    es.loft(mb, rings, "concrete", cap0=False, cap1=False)
     for (x0, x1, y0, y1) in ((-w / 2 - 0.045, w / 2 + 0.045, -d / 2 - 0.045, -d / 2 - 0.004), (-w / 2 - 0.045, w / 2 + 0.045, d / 2 + 0.004, d / 2 + 0.045), (-w / 2 - 0.045, -w / 2 - 0.004, -d / 2, d / 2), (w / 2 + 0.004, w / 2 + 0.045, -d / 2, d / 2)):
         bx(mb, (x0, y0, h - 0.001), (x1, y1, h + 0.005), "metal_rust", r=0.0015, seg=1)
     H = _T(0, d / 2 + 0.075, h + 0.020) @ _Rx(-ang)
@@ -541,4 +541,38 @@ def _tear():
         mb.face(top, "steel")
         for i in range(n):
             mb.face([low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]], "steel")
+    return mb
+
+
+def plaster_crumbs(w=1.6, d=0.5, n=34, seed=0, paint="wall_brick"):
+    """Cascotes al pie de un desconchón: lajas de aplanado de 12-20 mm con su pintura por una cara, pedacería de tabique y polvo grueso.
+    Se amontonan contra el muro (y = 0) y ralean hacia afuera (-y)."""
+    rr = rng(seed)
+    mb = MB()
+    top = []
+    for k in range(3 * n):
+        big = k < n * 0.30
+        R_ = rr.uniform(0.05, 0.13) if big else (rr.uniform(0.014, 0.05) if k < n else rr.uniform(0.005, 0.014))
+        y = -abs(rr.normal(0, d * 0.42)) - R_ * 0.7
+        x = rr.normal(0, w * 0.27)
+        t = rr.uniform(0.012, 0.020) if k < n else R_ * rr.uniform(0.6, 1.3)
+        m = int(rr.integers(15, 21)) if big else int(rr.integers(8, 12)) if k < n else 6
+        A = [2 * math.pi * (i + rr.uniform(-0.3, 0.3)) / m for i in range(m)]
+        ph, c3, el = rr.uniform(0, 6.28), rr.uniform(0.08, 0.24), rr.uniform(0.55, 0.95)      # contorno: lóbulos grandes + quiebres finos
+        P = [(R_ * q * math.cos(a), R_ * q * el * math.sin(a)) for a in A
+             for q in (0.82 + c3 * math.sin(2 * a + ph) + 0.10 * math.sin(3 * a + 2 * ph) + rr.normal(0, 0.055),)]
+        z = max([0.0] + [h * 0.8 for (a, b, r_, h) in top if math.hypot(a - x, b - y) < r_ * 0.8])
+        s_ = 7 if z == 0 else 14
+        M = _T(x, y, z + 0.002 + R_ * 0.10) @ _Rz(rr.uniform(0, 360)) @ _Rx(rr.normal(0, s_)) @ _Ry(rr.normal(0, s_))
+        up = rr.random() < 0.55
+        e = min(0.003, t * 0.2)
+        jig = [(1 + rr.normal(0, 0.05), 1 + rr.normal(0, 0.05)) for _ in P]
+        rings = [[(px * 0.75, py * 0.75, 0.0) for px, py in P], [(px * 0.95, py * 0.95, 0.0) for px, py in P],
+                 [(px * a, py * b, e) for (px, py), (a, b) in zip(P, jig)], [(px * b, py * a, t - e) for (px, py), (a, b) in zip(P, jig)],
+                 [(px * 0.96, py * 0.96, t) for px, py in P], [(px * 0.75, py * 0.75, t + 0.0004) for px, py in P]]
+        c1, c2 = ("mortar", paint) if up else (paint, "mortar")
+        es.loft(mb, rings, [c1, c1, "mortar", c2, c2], m=M)
+        top.append((x, y, R_, z + t + R_ * 0.12))
+    for k in range(3):
+        brick(mb, _T(rr.normal(0, w * 0.25), -rr.uniform(0.10, d), 0.001) @ _Rz(rr.uniform(0, 360)), L=rr.uniform(0.07, 0.15), cut=(True, k == 0), seed=seed * 17 + k)
     return mb
