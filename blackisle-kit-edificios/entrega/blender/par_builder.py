@@ -561,6 +561,46 @@ def cascaron(mb, inter):
             dm._rebar(mb, pts, 0.0048, seg=10)
 
 
+def nervaduras(mb):
+    """Refuerzos del trasdós: cuatro costillas sobre meridianos, anillo de remate y zoclo, colados con el cascarón."""
+    R = SR + ST
+    P = lambda a, e, r, s=0.0: (SX + r * math.cos(e) * math.cos(a) - s * math.sin(a), SY + r * math.cos(e) * math.sin(a) + s * math.cos(a), SZ + r * math.sin(e))  # noqa: E731
+    for a in (36.0, 63.0, 117.0, 144.0):
+        a = math.radians(a)
+        S = [(-0.115, -0.03), (-0.110, 0.085), (-0.095, 0.105), (0.095, 0.105), (0.110, 0.085), (0.115, -0.03)]
+        es.loft(mb, [[P(a, math.radians(e), R + d + 0.004 * _nz(e * 0.11 + a, s * 9, 2.0), s) for (s, d) in S] for e in np.arange(0.0, 79.1, 1.0)], "concrete")
+    S = [(-0.13, -0.03), (-0.125, 0.115), (-0.11, 0.135), (0.11, 0.135), (0.125, 0.115), (0.13, -0.03)]
+    es.loft(mb, [[P(math.radians(a), math.radians(79.5) + s / R, R + d) for (s, d) in reversed(S)] for a in np.arange(0.5, 179.6, 3.0)], "concrete")
+    for (a0, a1) in ((1.0, 83.8), (96.2, 179.0)):
+        es.loft(mb, [[P(math.radians(a), max(0.0, h / R), R + d) for (h, d) in ((0.0, -0.03), (0.0, 0.070), (0.30, 0.070), (0.335, 0.050), (0.36, -0.03))] for a in np.linspace(a0, a1, 60)], "concrete")
+
+
+def molduras(shell, inter):
+    """Zoclo, pilastras, faja con goterón y marquesina de los dos cuartos de la concha."""
+    for nm, (x0, x1, y0, y1) in WINGS.items():
+        west = nm == "jefe"
+        do = (1.35, 2.35) if west else (2.35, 3.55)
+        L_ = y1 - y0
+        xw = x0 if west else x1
+        s = -1 if west else 1
+        Mo = Matrix(((0, -s, 0, xw), (s, 0, 0, y0 if s > 0 else y1), (0, 0, 1, 0), (0, 0, 0, 1)))         # costado libre: x a lo largo, -y hacia afuera
+        C = [(_T(x0, y0, 0), x1 - x0, [do], []), (Mo, L_, [], [(L_ / 2 - 0.65, L_ / 2 + 0.65, WZ + 1.35, WZ + 2.25)]), (_T(x1, y1, 0) @ _Rz(180), x1 - x0, [], [])]
+        for M, L2, puertas, vent in C:
+            cor = [0.0] + [v for d in puertas for v in (d[0] - 0.10, d[1] + 0.10)] + [L2]
+            for a, b in zip(cor[::2], cor[1::2]):
+                bx(shell, (a - (0.035 if a == 0 else 0), -0.035, 0.0), (b + (0.035 if b == L2 else 0), 0.02, 0.40), "concrete", r=0.010, m=M)
+            for u in (0.0, L2 - 0.32):
+                bx(shell, (u - (0.024 if u == 0 else 0), -0.024, 0.38), (u + 0.32 + (0.024 if u else 0), 0.02, WH - 0.16), "concrete", r=0.008, m=M)
+            es.loft(shell, [[(x, y, z) for (y, z) in ((0.02, WH - 0.18), (-0.060, WH - 0.18), (-0.060, WH - 0.160), (-0.048, WH - 0.160), (-0.048, WH - 0.150), (-0.072, WH - 0.150), (-0.075, WH - 0.146), (-0.075, WH + 0.076),
+                                                      (-0.066, WH + 0.088), (0.02, WH + 0.105))] for x in (-0.075, L2 + 0.075)], "concrete", M)
+            for (a, b, c, d) in vent:                         # marco colado de la ventana
+                for q in ((a - 0.11, c - 0.02, a - 0.005, d + 0.11), (b + 0.005, c - 0.02, b + 0.11, d + 0.11), (a - 0.005, d + 0.005, b + 0.005, d + 0.11)):
+                    bx(shell, (q[0], -0.028, q[1]), (q[2], 0.02, q[3]), "concrete", r=0.007, m=M)
+            for d in puertas:
+                es.loft(shell, [[(x, y, z) for (y, z) in ((0.02, 2.46), (-0.035, 2.46), (-0.70, 2.49), (-0.70, 2.475), (-0.735, 2.475), (-0.74, 2.48), (-0.74, 2.565), (-0.735, 2.572), (0.02, 2.62))] for x in (d[0] - 0.28, d[1] + 0.28)], "concrete", M)
+    del inter
+
+
 def arco_concha(mb):
     """Arco de boca: nervadura de 55 x 52 cm con aristas boleadas; reventada donde falta el cascarón."""
     rr = rng(12)
@@ -860,9 +900,11 @@ def obra(mbs):
     edificio(shell, inter, det, roof)
     cascaron(shell, inter)
     arco_concha(shell)
+    nervaduras(shell)
     escenario(inter)
     gradas(inter)
     alas(shell, inter, det, roof)
+    molduras(shell, inter)
     quiosco_base(inter, shell)
     barda(shell)
 
@@ -886,7 +928,7 @@ def build_par(bid="PAR_1_parque", collection_root=None, dress=True, only=None, i
     if dress:
         import par_dress
         cx = par_dress.dress(mbs, only, inst=inst)
-        if inst and os.path.exists(atlas()):
+        if inst and estructura and not only:
             import par_graffiti
             gob = par_graffiti.decals(cx, mbs)
             gob.matrix_world = _T(-ORG.x, -ORG.y, -ORG.z)
@@ -928,8 +970,3 @@ def build_par(bid="PAR_1_parque", collection_root=None, dress=True, only=None, i
     out["stats"] = dict(interior_dress=dict(bulb_pos=[list(C @ Vector(p)) for p in LIGHTS]), proxies=PROXIES)
     out["cfg"] = cfg
     return out
-
-
-def atlas():
-    import os
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "texturas", "graffiti", "G_PAR_1_atlas.json")

@@ -17,6 +17,8 @@ from kit import parque as pq
 from kit import parque_base as pb
 from kit import parque_campo as pc  # noqa: F401
 from kit import parque_juegos as pj  # noqa: F401
+from kit import parque_piel as pp  # noqa: F401
+import esc_basura as eb  # noqa: F401
 from kit import parque_troca as pt  # noqa: F401
 from kit.escuela import _Rx, _Ry, _Rz, _T
 
@@ -1123,8 +1125,9 @@ ALL = [guardia, dormitorio, cocina, despensa, banos, portal, azotea, quiosco, en
 
 def dress(mbs, only=None, log=print, inst=False):
     import time
+    from par_detalle import PASE
     cx = Ctx(mbs, inst)
-    for f in ALL:
+    for f in ALL + PASE:
         if only and f.__name__ not in only:
             continue
         t, n = time.time(), cx.n
