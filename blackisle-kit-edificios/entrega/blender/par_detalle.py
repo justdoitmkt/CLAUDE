@@ -110,11 +110,10 @@ def instalaciones(cx):
         if M:
             O.pon(f"pp.rejilla(0.42,0.30,{k % 3})", M, "Shell", "rejillas")
     # letreros del parque
-    L = [((("RESTROOMS", 0.13),), 1.10, 0.26, "sign_green", P.BX1 + 0.6, 40.9, FL + 2.30, 90), ((("SNACK BAR", 0.17),), 1.50, 0.30, "sign_red", P.BX1 + 0.6, 30.8, FL + 2.45, 90),
+    L = [((("RESTROOMS", 0.13),), 1.10, 0.26, "sign_green", P.BX1 + 0.6, 40.9, FL + 2.30, 90), ((("SNACK BAR", 0.15),), 1.50, 0.26, "sign_red", P.PX1 + 0.6, 31.5, P.HP - P.PBM + 0.02, 90),
          ((("PARK OFFICE", 0.10),), 1.00, 0.22, "sign_green", P.BX1 + 0.6, 15.30, FL + 2.24, 90), ((("STORAGE", 0.075), ("STAFF ONLY", 0.05)), 0.60, 0.24, "sign_white", P.BX1 + 0.6, 36.05, FL + 1.75, 90),
-         ((("NO SMOKING", 0.055),), 0.52, 0.14, "sign_white", P.BX1 + 0.6, 32.24, FL + 1.55, 90),
-         ((("DRESSING ROOM", 0.075),), 0.90, 0.18, "sign_green", 21.72, 52.9, 1.80, 0), ((("STAGE EQUIPMENT", 0.07), ("KEEP CLEAR", 0.05)), 0.95, 0.24, "sign_white", 41.15, 52.9, 1.75, 0),
-         ((("CAPACITY 180", 0.055),), 0.60, 0.14, "sign_white", 27.6, 49.6, 0.62, 0)]
+         ((("NO SMOKING", 0.055),), 0.52, 0.14, "sign_white", 41.15, 52.9, 1.50, 0),
+         ((("DRESSING ROOM", 0.075),), 0.90, 0.18, "sign_green", 21.72, 52.9, 1.80, 0), ((("STAGE EQUIPMENT", 0.07), ("KEEP CLEAR", 0.05)), 0.95, 0.24, "sign_white", 41.15, 52.9, 1.75, 0)]
     for (lin, w, h, bg, x, y, z, a) in L:
         M = O.muro(x, y, z + h / 2, a, w, h, tol=0.03)
         if M:
@@ -185,7 +184,7 @@ def rincones(cx):
     for k, (x, y, g) in enumerate(((7.4, 27.8, 100), (4.6, 28.6, 5), (6.0, 37.0, 60), (9.0, 32.0, 15), (4.8, 42.0, 85))):
         a.p(f"er.felt_patch(2.4,1.0,{k % 3})", x, y, g, 0.0, solid=False)
     a.p("ut.cable_run([(7.2,23.4,0.03),(7.8,20.0,0.02),(8.3,17.2,0.02),(8.05,15.6,0.03)],3,0.0,41,hook=False)", 0, 0, 0, solid=False)
-    a.p("tire_stack(1,2)", 5.2, 24.9)
+    a.p("tire_stack(1,2)", 8.9, 36.6)
     a.p("fa.pallet(seed=2)", 6.6, 33.8, 14)
     a.p("plank_pile(2.6,9,2)", 5.0, 30.6, 84)
     a.trash(6.8, 40.6, 5, 5)
