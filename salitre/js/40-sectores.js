@@ -1,0 +1,276 @@
+'use strict';
+// ───────── Sectores: terreno, calles, decorado, colisiones y horizonte ─────────
+const RADS = 4;             // radio de sectores cargados
+let mod = {};               // cambios persistentes del mundo: id → estado
+
+class Rejilla { // 16×16 celdas de 4 m por sector
+  constructor(cx, cz) { this.x = cx * CH; this.z = cz * CH; this.c = new Array(256); }
+  mete(b) {
+    const a = lim((b.x0 - this.x) / 4 | 0, 0, 15), c = lim((b.x1 - this.x) / 4 | 0, 0, 15), d = lim((b.z0 - this.z) / 4 | 0, 0, 15), e = lim((b.z1 - this.z) / 4 | 0, 0, 15);
+    for (let j = d; j <= e; j++) for (let i = a; i <= c; i++) (this.c[i + j * 16] || (this.c[i + j * 16] = [])).push(b);
+  }
+}
+
+// Modelos instanciados (autos, cactus…): una llamada de dibujo por tipo
+const Inst = {
+  t: {}, sucio: true,
+  alta(n, geo, mat, max) { const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); G.escena.add(m); this.t[n] = { m, max }; },
+  hay(n) { return !!this.t[n]; },
+  rehacer() {
+    if (!this.sucio) return; this.sucio = false; const o = new THREE.Object3D(), n = {}; o.rotation.order = 'YXZ';
+    for (const k in this.t) n[k] = 0;
+    for (const s of Sec.m.values()) for (const e of s.mods) { const t = this.t[e.n]; if (!t || n[e.n] >= t.max) continue; const i = n[e.n]++; o.position.set(e.x, e.y, e.z); o.rotation.set(e.rx || 0, e.a, e.rz || 0); o.scale.setScalar(e.s || 1); o.updateMatrix(); t.m.setMatrixAt(i, o.matrix); const c = e.c || [1, 1, 1]; t.m.instanceColor.setXYZ(i, c[0], c[1], c[2]); }
+    for (const k in this.t) { const m = this.t[k].m; m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+  }
+};
+
+// ── Piezas de decorado ──
+function roca(M, x, y, z, r, sem, col = [.8, .62, .47]) {
+  const q = Azar(sem), n = 7, f = 4, s0 = M.v, ex = q.ran(.8, 1.4), ez = q.ran(.8, 1.4), h = q.ran(.6, 1.1);
+  for (let j = 0; j <= f; j++) { const p = j / f * Math.PI * .62, ry = Math.cos(p - .35) , rr = Math.sin(p + .28); for (let i = 0; i <= n; i++) { const a = i / n * TAU, k = r * (.8 + .4 * h01(i % n, j, sem)); const nx = Math.cos(a) * rr, nz = Math.sin(a) * rr, w = k * rr; M.ver(x + Math.cos(a) * w * ex, y - r * .25 + ry * k * h, z + Math.sin(a) * w * ez, nx, Math.max(.1, ry), nz, i / n * 2, j / f * 1.4, T.ROCA, col[0], col[1], col[2]); } }
+  for (let j = 0; j < f; j++) for (let i = 0; i < n; i++) { const a = s0 + j * (n + 1) + i, b = a + n + 1; M.tri(a, a + 1, b); M.tri(a + 1, b + 1, b); }
+}
+function arbusto(M, x, y, z, r, sem, col) { const q = Azar(sem); for (let i = 0; i < 7; i++) { const a = q() * TAU, e = q.ran(.3, 1.1), l = r * q.ran(.6, 1); M.tubo([x, y, z], [x + Math.cos(a) * l * Math.sin(e), y + l * Math.cos(e) * 1.1, z + Math.sin(a) * l * Math.sin(e)], .015, .1 * r, 3, T.BLANCO, col, true); } }
+function saguaro(M, x, y, z, h, sem) {
+  const q = Azar(sem), c = [.2, .27, .13], g = .2 + h * .035; M.tubo([x, y - .2, z], [x, y + h, z], g, g * .85, 8, T.BLANCO, c);
+  for (let i = 0; i < q.ent(0, 3); i++) { const a = q() * TAU, b = h * q.ran(.35, .6), l = g + q.ran(.4, .7), dx = Math.cos(a), dz = Math.sin(a), t = b + h * q.ran(.2, .35); M.tubo([x, y + b, z], [x + dx * l, y + b + .15, z + dz * l], g * .55, g * .6, 6, T.BLANCO, c, false); M.tubo([x + dx * l, y + b, z + dz * l], [x + dx * l, y + t, z + dz * l], g * .62, g * .5, 7, T.BLANCO, c); }
+}
+function nopal(M, x, y, z, sem) { const q = Azar(sem), c = [.24, .36, .16]; for (let i = 0; i < 7; i++) { const a = q() * Math.PI, u = q.ran(-.5, .5), h = i < 3 ? 0 : q.ran(.35, .7); M.cajaG(x + Math.cos(a) * u, y + h, z + Math.sin(a) * u, .42, .5, .09, a, T.BLANCO, c, 0, .7); } }
+function arbolSeco(M, x, y, z, h, sem) { const q = Azar(sem), c = [.3, .22, .15]; const ra = (a, d, l, r, n) => { const b = [a[0] + d[0] * l, a[1] + d[1] * l, a[2] + d[2] * l]; M.tubo(a, b, r, r * .6, 5, T.TABLA, c, false); if (n) for (let i = 0; i < 2 + (n > 1); i++) { const e = [d[0] + q.ran(-.8, .8), d[1] * .8 + q.ran(-.1, .5), d[2] + q.ran(-.8, .8)], L = Math.hypot(...e); ra(b, e.map(v => v / L), l * q.ran(.5, .75), r * .55, n - 1); } }; ra([x, y - .2, z], [q.ran(-.15, .15), 1, q.ran(-.15, .15)], h * .45, .17, 2); }
+function palma(M, x, y, z, h, sem) { const q = Azar(sem), dx = q.ran(-.08, .08), dz = q.ran(-.08, .08); M.tubo([x, y - .1, z], [x + dx * h, y + h, z + dz * h], .2, .15, 6, T.TABLA, [.5, .4, .3], false); const X = x + dx * h, Y = y + h, Z = z + dz * h; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + q(), l = q.ran(1.5, 2.2), c = Math.cos(a), s = Math.sin(a), w = .22, col = i % 3 ? [.33, .32, .14] : [.42, .3, .15]; const p = [X, Y, Z], m = [X + c * l * .55, Y + .3, Z + s * l * .55], f = [X + c * l, Y - q.ran(.3, 1), Z + s * l]; const L = (u, k) => [u[0] - s * k, u[1], u[2] + c * k]; for (const [u, v, k0, k1] of [[p, m, .06, w], [m, f, w, .03]]) { M.cua(L(u, k0), L(u, -k0), L(v, -k1), L(v, k1), [0, 1, 0], 0, 0, 1, 1, T.BLANCO, col); M.cua(L(u, -k0), L(u, k0), L(v, k1), L(v, -k1), [0, -1, 0], 0, 0, 1, 1, T.BLANCO, col.map(v => v * .6)); } } }
+// Auto genérico de los cincuenta, hecho de cajas (también respaldo si no hay modelo)
+function autoMalla(M, x, y, z, a, col, os = 1) {
+  const c = Math.cos(a), s = Math.sin(a), P = (u, v) => [x + u * c + v * s, z - u * s + v * c], k = col.map(v => v * os), n = [.09, .08, .08];
+  const b = (u, h, v, w, H, d, t, q, e = 0) => { const [X, Z] = P(u, v); M.cajaG(X, y + h, Z, w, H, d, a, t, q, 0, .8, e); };
+  b(0, .32, 0, 1.75, .5, 4.4, T.METAL, k); b(0, .82, 1.5, 1.6, .1, 1.3, T.METAL, k); b(0, .82, -1.6, 1.6, .08, 1.1, T.METAL, k); b(0, .82, -.15, 1.55, .55, 1.9, T.BLANCO, n); b(0, 1.36, -.15, 1.4, .07, 1.7, T.METAL, k); b(0, .42, 2.24, 1.8, .16, .1, T.METAL, [.6 * os, .58 * os, .54 * os]); b(0, .42, -2.24, 1.8, .16, .1, T.METAL, [.6 * os, .58 * os, .54 * os]);
+  for (const u of [-.8, .8]) for (const v of [-1.4, 1.35]) { const [X, Z] = P(u - .1 * Math.sign(u), v), [X2, Z2] = P(u + .06 * Math.sign(u), v); M.tubo([X, y + .33, Z], [X2, y + .33, Z2], .33, .33, 9, T.BLANCO, n); }
+}
+function poste(M, x, y, z, h) { M.tubo([x, y - .3, z], [x, y + h, z], .14, .1, 6, T.TABLA, [.36, .28, .2]); M.caja(x - 1.1, y + h - .8, z - .06, x + 1.1, y + h - .66, z + .06, T.TABLA, [.34, .27, .2], 63, 1); }
+function cable(M, a, b) { const n = 6; let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [mez(a[0], b[0], t), mez(a[1], b[1], t) - Math.sin(t * Math.PI) * 1.2, mez(a[2], b[2], t)]; M.tubo(p, q, .02, .02, 3, T.BLANCO, [.03, .03, .03], false); p = q; } }
+function faro(M, x, y, z, a) { M.tubo([x, y, z], [x, y + 5.2, z], .09, .06, 6, T.METAL, [.35, .34, .32], false); const c = Math.cos(a), s = Math.sin(a); M.tubo([x, y + 5.2, z], [x + c * 1.3, y + 5.5, z + s * 1.3], .05, .05, 5, T.METAL, [.35, .34, .32], false); M.cajaG(x + c * 1.4, y + 5.38, z + s * 1.4, .7, .14, .28, -a, T.METAL, [.4, .38, .35]); }
+function costales(M, col, x, y, z, l, a) { const c = Math.cos(a), s = Math.sin(a); for (let f = 0; f < 3; f++) for (let i = 0; i < l; i++) { const u = (i - (l - 1) / 2 + (f % 2) * .5) * .62; M.cajaG(x + u * c, y + f * .27, z - u * s, .6, .28, .4, a, T.LONA, [.62, .5, .34], 0, .8); } const w = l * .31, X = Math.abs(w * c) + .2, Z = Math.abs(w * s) + .2; if (Math.abs(Math.sin(2 * a)) < .1) col.push(caj(x - X, y, z - Z, x + X, y + .8, z + Z, 'cosa', T.LONA)); else for (let i = 0; i < l; i++) { const u = (i - (l - 1) / 2) * .62; col.push(caj(x + u * c - .3, y, z - u * s - .3, x + u * c + .3, y + .8, z - u * s + .3, 'cosa', T.LONA)); } }
+function cajon(M, col, x, y, z, w, h, d, k = T.TABLA, c = [.62, .5, .32]) { M.caja(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, k, c, 63 & ~8, 1.1, .8); col.push(caj(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, 'cosa', k)); }
+function espectacular(M, col, x, y, z, a, r) { const c = Math.cos(a), s = Math.sin(a); for (const u of [-2.4, 2.4]) { M.tubo([x + u * c, y - .5, z - u * s], [x + u * c, y + 6.6, z - u * s], .14, .12, 6, T.METAL, [.45, .38, .3], false); col.push(caj(x + u * c - .15, y, z - u * s - .15, x + u * c + .15, y + 6, z - u * s + .15, 'cosa', T.METAL)); } M.cajaG(x, y + 3.4, z, 6.4, 3.2, .14, a, T.TABLA, [.45, .38, .3], 2); const i = r.ent(0, 23), v1 = 1 - (i % 8) / 8, v0 = v1 - .125, k = T.ROT1 + (i >> 3), p = (u, h, o) => [x + u * c + o * s, y + h, z - u * s + o * c]; for (const q of [1, -1]) M.cua(p(-3 * q, 4.2, .09 * q), p(3 * q, 4.2, .09 * q), p(3 * q, 5.8, .09 * q), p(-3 * q, 5.8, .09 * q), [s * q, 0, c * q], 0, v0, 1, v1, k, [.95, .85, .7]); }
+
+const Sec = {
+  m: new Map(), cola: [], jx: 1e9, jz: 1e9, buf: null, pisos: new Map(),
+  en(x, z) { return this.m.get(Mundo.k(Math.floor(x / CH), Math.floor(z / CH))); },
+  limpiar() { for (const s of this.m.values()) this.quitar(s); this.m.clear(); this.cola.length = 0; this.jx = 1e9; for (const k of [...this.pisos.keys()]) this.quitarPiso(k); },
+  quitar(s) { for (const k of ['mesh', 'rell']) if (s[k]) { G.escena.remove(s[k]); s[k].geometry.dispose(); s[k] = null; } },
+
+  // Elige qué cargar según distancia
+  planear(x, z) {
+    const cx = Math.floor(x / CH), cz = Math.floor(z / CH); this.cx = cx; this.cz = cz; const q = this.cola; q.length = 0;
+    for (const [k, s] of this.m) if (Math.max(Math.abs(s.cx - cx), Math.abs(s.cz - cz)) > RADS + 1) { this.quitar(s); this.m.delete(k); Inst.sucio = true; }
+    for (let j = -RADS; j <= RADS; j++) for (let i = -RADS; i <= RADS; i++) {
+      const X = cx + i, Z = cz + j, k = Mundo.k(X, Z), s = this.m.get(k), dx = Math.max(X * CH - x, 0, x - X * CH - CH), dz = Math.max(Z * CH - z, 0, z - Z * CH - CH), d = Math.hypot(dx, dz);
+      const n = d < (s && s.n === 0 ? 105 : 78) ? 0 : 1;
+      if (!s || s.n > n || (s.n < n)) q.push({ X, Z, n, d: d + (s ? 40 : 0) + (s && s.n < n ? 200 : 0) });
+    }
+    q.sort((a, b) => b.d - a.d);
+  },
+  paso(x, z) { // un trabajo por cuadro
+    if (Math.hypot(x - this.jx, z - this.jz) > 12) { this.jx = x; this.jz = z; this.planear(x, z); }
+    const t = this.cola.pop(); if (!t) return false; this.cargar(t.X, t.Z, t.n); return true;
+  },
+  cargar(cx, cz, n) {
+    const k = Mundo.k(cx, cz), v = this.m.get(k), s = { cx, cz, n, p: Mundo.plan(cx, cz), objs: [], mods: [], luces: [], rej: new Rejilla(cx, cz), alt: v ? v.alt : null, ents: v ? v.ents : null };
+    s.rejs = [s.rej]; const M = G.A.cero(), F = G.Cc.cero(), col = []; const rr = []; this.base = s;
+    if (s.p.ciudad) sueloCiudad(M, s, col, n); else sueloDesierto(M, s, col, n);
+    for (const e of s.p.eds) { if (n === 0) { cascaron(M, e, col, { M: F, r: rr }); e.fij = 1; for (const pu of e.D.puertas) if (pu.ext) this.cajaPuerta(pu, col); for (const ve of e.D.vents) this.cajaVent(ve, col); } else { cascaronLejos(M, e); col.push(caj(e.x, e.y - 1, e.z, e.X1, e.y + e.pisos * e.H, e.Z1, 'muro', e.muro)); } }
+    for (const c of col) s.rej.mete(c);
+    const g = M.geo(); if (g) { s.mesh = new THREE.Mesh(g, G.mat); s.mesh.receiveShadow = true; s.mesh.castShadow = n === 0; s.mesh.matrixAutoUpdate = false; }
+    if (n === 0) { const h = F.geo(); if (h) { s.rell = new THREE.Mesh(h, G.mat); s.rell.matrixAutoUpdate = false; s.ri = {}; s.idx0 = h.index.array.slice(); for (const [id, a, c] of rr) (s.ri[id] || (s.ri[id] = [])).push(a, c); } }
+    if (v) this.quitar(v); this.m.set(k, s); if (s.mesh) G.escena.add(s.mesh); if (s.rell) G.escena.add(s.rell);
+    if (v && v.n === 0 && n === 1) for (const e of s.p.eds) for (let f = 0; f < e.pisos; f++) this.quitarPiso(e.id + ':' + f);
+    if (n === 0) for (const e of s.p.eds) for (let f = 0; f < e.pisos; f++) { const p = this.pisos.get(e.id + ':' + f); if (p) { s.rejs.push(p.rej); this.tapa(s, e, f, false); } }
+    Inst.sucio = true; if (typeof Ent !== "undefined") Ent.sectorListo(s);
+  },
+  tapa(s, e, f, si) { const r = s.ri && s.ri[e.id + ':' + f]; if (!r) return; const ix = s.rell.geometry.index; for (let i = 0; i < r.length; i += 2) for (let j = 0; j < r[i + 1]; j++) ix.array[r[i] + j] = si ? s.idx0[r[i] + j] : 0; ix.needsUpdate = true; },
+  cajaPuerta(p, col) { const a = p.an / 2, g = .07; p.caja = p.eje ? caj(p.x - g, p.y, p.z - a, p.x + g, p.y + p.al, p.z + a, 'puerta', p) : caj(p.x - a, p.y, p.z - g, p.x + a, p.y + p.al, p.z + g, 'puerta', p); const m = mod[p.id]; p.ab = m && (m.a || m.r) ? 1 : 0; p.ang = p.ab; p.rota = !!(m && m.r); p.cerr = p.llave && !(m && (m.u || m.a || m.r)); p.vida = p.vida ?? (p.dura ? 260 : 90); p.tab = m && m.b || 0; p.caja.off = !!p.ab; col.push(p.caja); },
+  cajaVent(v, col) { const a = v.an / 2, g = .05, y0 = v.y + v.s, y1 = v.y + v.al; v.caja = v.eje ? caj(v.x - g, y0, v.z - a, v.x + g, y1, v.z + a, 'vent', v) : caj(v.x - a, y0, v.z - g, v.x + a, y1, v.z + g, 'vent', v); const m = mod[v.id]; v.rota = m ? !!m.r : h01(v.x * 7 | 0, v.z * 7 | 0, v.f) < .38; v.tab = m && m.b || 0; col.push(v.caja); },
+
+  // Interiores: pisos cercanos al jugador
+  interiores(x, y, z) {
+    const quiero = this._q || (this._q = new Map()); quiero.clear(); const c = Math.floor(x / CH), d = Math.floor(z / CH);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const s = this.m.get(Mundo.k(c + i, d + j)); if (!s || s.n) continue; for (const e of s.p.eds) { const q = Math.hypot(Math.max(e.x - x, 0, x - e.X1), Math.max(e.z - z, 0, z - e.Z1)); if (q > 30) continue; const fp = Math.floor((y - e.y + .6) / e.H); for (let f = Math.max(0, fp - 1); f <= Math.min(e.pisos - 1, fp + 1); f++) quiero.set(e.id + ':' + f, { s, e, f, q: q + Math.abs(f - fp) * 6 }); } }
+    let mejor = null; for (const [k, v] of quiero) if (!this.pisos.has(k) && (!mejor || v.q < mejor.q)) mejor = Object.assign(v, { k });
+    for (const [k, p] of this.pisos) if (!quiero.has(k)) { const q = Math.hypot(Math.max(p.e.x - x, 0, x - p.e.X1), Math.max(p.e.z - z, 0, z - p.e.Z1)); if (q > 40 || Math.abs((y - p.e.y) / p.e.H - p.f) > 2.6) { this.quitarPiso(k); } }
+    if (mejor) { this.cargarPiso(mejor); return true; } return false;
+  },
+  cargarPiso({ s, e, f, k }) {
+    const M = G.B.cero(), o = interiorPiso(M, e, f), g = M.geo(), p = { e, f, s, objs: o.objs, luces: o.luces, rej: new Rejilla(s.cx, s.cz) };
+    for (const pu of e.D.puertas) if (!pu.ext && pu.f === f) this.cajaPuerta(pu, o.col);
+    for (const c of o.col) p.rej.mete(c);
+    p.mesh = new THREE.Mesh(g, G.mat); p.mesh.receiveShadow = true; p.mesh.castShadow = false; p.mesh.matrixAutoUpdate = false; G.escena.add(p.mesh);
+    this.pisos.set(k, p); s.rejs.push(p.rej); this.tapa(s, e, f, false); if (typeof Ent !== "undefined") Ent.pisoListo(p);
+  },
+  quitarPiso(k) { const p = this.pisos.get(k); if (!p) return; G.escena.remove(p.mesh); p.mesh.geometry.dispose(); this.pisos.delete(k); const s = this.m.get(Mundo.k(p.s.cx, p.s.cz)); if (s) { const i = s.rejs.indexOf(p.rej); if (i > 0) s.rejs.splice(i, 1); if (s.n === 0) this.tapa(s, p.e, p.f, true); } },
+  edificio(x, z, m = 0) { const s = this.en(x, z); if (!s) return null; for (const e of s.p.eds) if (x > e.x - m && x < e.X1 + m && z > e.z - m && z < e.Z1 + m) return e; return null; },
+  dentro(x, y, z) { const e = this.edificio(x, z); return e && y < e.y + e.pisos * e.H - .3 ? e : null; }
+};
+
+// ── Terreno ──
+function alturaDe(s) {
+  if (s.alt) return s.alt; const a = new Float32Array(19 * 19), X = s.cx * CH, Z = s.cz * CH;
+  for (let j = -1; j < 18; j++) for (let i = -1; i < 18; i++) a[i + 1 + (j + 1) * 19] = Mundo.altura(X + i * 4, Z + j * 4); return s.alt = a;
+}
+function suelo(x, z) {
+  const cx = Math.floor(x / CH), cz = Math.floor(z / CH), s = Sec.m.get(Mundo.k(cx, cz)); const lx = x - cx * CH, lz = z - cz * CH; const c = Mundo.ciudadEn(cx, cz);
+  if (c) return c.h + (lx > 4 && lx < 60 && lz > 4 && lz < 60 ? .15 : 0);
+  if (!s || !s.alt) return Mundo.altura(x, z);
+  const fx = lx / 4, fz = lz / 4, i = Math.min(15, fx | 0), j = Math.min(15, fz | 0), u = fx - i, v = fz - j, a = s.alt, q = i + 1 + (j + 1) * 19;
+  return u + v < 1 ? a[q] + (a[q + 1] - a[q]) * u + (a[q + 19] - a[q]) * v : a[q + 20] + (a[q + 19] - a[q + 20]) * (1 - u) + (a[q + 1] - a[q + 20]) * (1 - v);
+}
+const superficie = (x, z) => { const cx = Math.floor(x / CH), cz = Math.floor(z / CH), lx = x - cx * CH, lz = z - cz * CH; const via = (lz < 4 && Mundo.viaX(cx, cz)) || (lz > 60 && Mundo.viaX(cx, cz + 1)) || (lx < 4 && Mundo.viaZ(cx, cz)) || (lx > 60 && Mundo.viaZ(cx + 1, cz)); if (via) return T.ASFALTO; const c = Mundo.ciudadEn(cx, cz); return c ? (Math.min(lx, lz, 64 - lx, 64 - lz) < 8 ? T.CONCRETO : T.TIERRA) : T.ARENA; };
+
+function carriles(M, s, y0, plano) { // medias calles en las orillas del sector
+  const X = s.cx * CH, Z = s.cz * CH, a = Mundo.viaX(s.cx, s.cz), b = Mundo.viaX(s.cx, s.cz + 1), c = Mundo.viaZ(s.cx, s.cz), d = Mundo.viaZ(s.cx + 1, s.cz), n = [0, 1, 0], q = [.92, .85, .75];
+  const y = (x, z) => plano ? y0 : suelo(X + x, Z + z) ; const P = (x, z) => [X + x, y(x, z), Z + z]; const paso = plano ? 56 : 4;
+  const esq = (x, z) => { M.cua(P(x, z + 4), P(x + 4, z + 4), P(x + 4, z), P(x, z), n, x / 4, 0, x / 4 + 1, 1, T.ASFALTO, q); };
+  const esX = (x0, x1, z, bo) => { for (let x = x0; x < x1; x += plano ? x1 - x0 : 4) { const x2 = plano ? x1 : x + 4, U = (X + x) / 8, V = (X + x2) / 8; const ce = z, or = z === 0 ? 4 : 60; const A = P(x, Math.max(ce, or)), B = P(x2, Math.max(ce, or)), C = P(x2, Math.min(ce, or)), D = P(x, Math.min(ce, or)); const u0 = z === 0 ? 0 : 1, u1 = 1 - u0; const i = M.ver(...A, 0, 1, 0, u0, U, T.CARRETERA, ...q); M.ver(...B, 0, 1, 0, u0, V, T.CARRETERA, ...q); M.ver(...C, 0, 1, 0, u1, V, T.CARRETERA, ...q); M.ver(...D, 0, 1, 0, u1, U, T.CARRETERA, ...q); M.tri(i, i + 1, i + 2); M.tri(i, i + 2, i + 3); } };
+  const esZ = (z0, z1, x) => { for (let z = z0; z < z1; z += plano ? z1 - z0 : 4) { const z2 = plano ? z1 : z + 4, U = (Z + z) / 8, V = (Z + z2) / 8, or = x === 0 ? 4 : 60, a0 = Math.min(x, or), a1 = Math.max(x, or), u0 = x === 0 ? 1 : 0, u1 = 1 - u0; const i = M.ver(...P(a0, z2), 0, 1, 0, u0, V, T.CARRETERA, ...q); M.ver(...P(a1, z2), 0, 1, 0, u1, V, T.CARRETERA, ...q); M.ver(...P(a1, z), 0, 1, 0, u1, U, T.CARRETERA, ...q); M.ver(...P(a0, z), 0, 1, 0, u0, U, T.CARRETERA, ...q); M.tri(i, i + 1, i + 2); M.tri(i, i + 2, i + 3); } };
+  if (a) esX(c ? 4 : 0, d ? 60 : 64, 0); if (b) esX(c ? 4 : 0, d ? 60 : 64, 64); if (c) esZ(a ? 4 : 0, b ? 60 : 64, 0); if (d) esZ(a ? 4 : 0, b ? 60 : 64, 64);
+  if (a && c) esq(0, 0); if (a && d) esq(60, 0); if (b && c) esq(0, 60); if (b && d) esq(60, 60);
+  return { a, b, c, d };
+}
+
+const BOLSA = (s, t, n, x, y, z, l, p, o = {}) => s.objs.push(Object.assign({ t, n, x, y, z, l, p, id: s.cx + ',' + s.cz + ':s' + s.objs.length, s }, o));
+
+function pondAuto(M, s, col, x, y, z, a, r, vocho) { const Pr = typeof Mision !== 'undefined' && Mision.e && Mision.e.d.prologo; if (Pr && (Math.hypot(x - Pr.vx, z - Pr.vz) < 17 || Math.hypot(x - Pr.jx, z - Pr.jz) < 4)) return;
+  const n = vocho ? 'vocho' : r.de(['sedan', 'sedan', 'camioneta']), c = r.de([[1, 1, 1], [.9, .7, .6], [.7, .8, .8], [.95, .85, .6], [.6, .5, .45]]), l = n === 'vocho' ? 2 : 2.3;
+  if (Inst.hay(n)) s.mods.push({ n, x, y, z, a, c }); else autoMalla(M, x, y, z, a, [c[0] * .5, c[1] * .45, c[2] * .4]);
+  const X = Math.abs(Math.sin(a)) * l + Math.abs(Math.cos(a)) * .85, Z = Math.abs(Math.cos(a)) * l + Math.abs(Math.sin(a)) * .85;
+  if (Math.abs(Math.sin(2 * a)) < .35) col.push(caj(x - X, y, z - Z, x + X, y + 1.4, z + Z, 'cosa', T.METAL)); else for (let i = -1; i <= 1; i++) { const u = x + Math.sin(a) * l * .62 * i, v = z + Math.cos(a) * l * .62 * i; col.push(caj(u - .9, y, v - .9, u + .9, y + 1.35, v + .9, 'cosa', T.METAL)); }
+  if (s.n === 0) { const q = r(); if (q < .5) BOLSA(s, 'cajuela', 'Cajuela', x - Math.sin(a) * (l + .2), y + .8, z - Math.cos(a) * (l + .2), 'auto', 5); else if (q < .8) BOLSA(s, 'sifon', 'Tanque de gasolina', x + Math.cos(a) * 1, y + .6, z - Math.sin(a) * 1, 'gas', 1); }
+}
+
+function sueloCiudad(M, s, col, n) {
+  const c = s.p.ciudad, X = s.cx * CH, Z = s.cz * CH, h = c.h, r = Azar(hash(s.cx, s.cz, SEMILLA + 501)), t = s.p.tipo, y = h + .15; carriles(M, s, h, true);
+  const pi = { residencial: T.TIERRA, industrial: T.ASFALTO, baldio: T.TIERRA, plaza: T.CONCRETO, centro: T.CONCRETO }[t] ?? T.CONCRETO, cc = [.95, .88, .78];
+  M.caja(X + 4, h - .1, Z + 4, X + 60, y - .05, Z + 60, T.CONCRETO, [.8, .74, .66], 1 | 2 | 16 | 32, 3);
+  const an = (x0, z0, x1, z1, k, co, b = 0) => M.caja(X + x0, y - .08, Z + z0, X + x1, y - b, Z + z1, k, co, 4, 4);
+  an(4, 4, 60, 8, T.CONCRETO, cc); an(4, 56, 60, 60, T.CONCRETO, cc); an(4, 8, 8, 56, T.CONCRETO, cc); an(56, 8, 60, 56, T.CONCRETO, cc); an(8, 8, 56, 56, pi, pi === T.TIERRA ? [.86, .88, .84] : [.86, .8, .72], .025);
+  const libre = (x, z, m) => s.p.eds.every(e => x < e.x - m || x > e.X1 + m || z < e.z - m || z > e.Z1 + m);
+  // Alumbrado, postes y palmas
+  for (const [x, z, a] of [[5, 18, Math.PI], [5, 46, Math.PI], [59, 18, 0], [59, 46, 0]]) if (r.si(.8)) { faro(M, X + x, y, Z + z, a); if (n === 0) { col.push(caj(X + x - .12, y, Z + z - .12, X + x + .12, y + 5, Z + z + .12, 'cosa', T.METAL)); } }
+  if (t !== 'centro' && r.si(.8)) { const pz = [[5, 5], [32, 5], [59, 5]]; for (const [x, z] of pz) poste(M, X + x, y, Z + z, 8); for (let i = 0; i < 2; i++) for (const d of [-1, 1]) cable(M, [X + pz[i][0] + d, y + 7.3, Z + 5], [X + pz[i + 1][0] + d, y + 7.3, Z + 5]); }
+  for (let i = 0; i < (t === 'plaza' ? 10 : t === 'residencial' ? 6 : 3); i++) { const x = X + r.ran(5, 59), z = Z + r.ran(5, 59); if (!libre(x, z, 1.6)) continue; if (r.si(.45)) palma(M, x, y, z, r.ran(4, 8), r.ent(0, 1e9)); else if (r.si(.5)) arbolSeco(M, x, y, z, r.ran(3, 5), r.ent(0, 1e9)); else if (Inst.hay('saguaro')) s.mods.push({ n: 'saguaro', x, y, z, a: r() * TAU, s: r.ran(.6, 1) }); else saguaro(M, x, y, z, r.ran(2, 4), r.ent(0, 1e9)); if (n === 0) col.push(caj(x - .2, y, z - .2, x + .2, y + 3, z + .2, 'cosa', T.TABLA)); }
+  // Autos abandonados
+  for (let i = 0; i < r.ent(1, t === 'centro' ? 5 : 3); i++) { const l = r.ent(0, 3), u = r.ran(9, 55), g = r.si(.25) ? r.ran(-.6, .6) : 0, f = r.ran(2, 3); const [x, z, a] = [[u, f, Math.PI / 2], [u, 64 - f, Math.PI / 2], [f, u, 0], [64 - f, u, 0]][l]; pondAuto(M, s, col, X + x, h, Z + z, a + g + (r.si(.5) ? Math.PI : 0), r, r.si(.25)); }
+  if (r.si(.14)) espectacular(M, col, X + r.ran(12, 52), y, Z + r.de([6.5, 57.5]), 0, r);
+  if (n) return;
+  // Detalle cercano
+  for (let i = 0; i < 26; i++) { const x = X + r.ran(1, 63), z = Z + r.ran(1, 63); if (!libre(x, z, .4)) continue; const lx = x - X, lz = z - Z, en = lx > 4 && lx < 60 && lz > 4 && lz < 60, yy = en ? y : h, q = r(); if (q < .35) M.cajaG(x, yy, z, r.ran(.2, .5), .012, r.ran(.2, .5), r() * TAU, T.PAPEL, [.7, .62, .5]); else if (q < .55) arbusto(M, x, yy, z, r.ran(.3, .7), r.ent(0, 1e9), [.34, .3, .16]); else if (q < .85) { const k = r.ran(.1, .35); M.cajaG(x, yy, z, k * 1.5, k, k, r() * TAU, r.de([T.LADRILLO, T.HORMIGON, T.TABLA]), [.7, .6, .5]); } else M.tubo([x, yy, z], [x + .3, yy + .05, z + .1], .12, .12, 6, T.METAL, [.5, .4, .32]); }
+  for (let i = 0; i < 4; i++) { const l = r.ent(0, 3), u = r.ran(9, 55), [x, z] = [[u, 6.8], [u, 57.2], [6.8, u], [57.2, u]][l], q = r(); if (!libre(X + x, Z + z, .5)) continue; const x1 = X + x, z1 = Z + z; if (q < .45) { M.tubo([x1, y, z1], [x1, y + .85, z1], .28, .31, 8, T.METAL, [.42, .46, .38]); col.push(caj(x1 - .3, y, z1 - .3, x1 + .3, y + .85, z1 + .3, 'cosa', T.METAL)); BOLSA(s, 'cont', 'Bote de basura', x1, y + .8, z1, 'basura', 5); } else if (q < .7) { M.caja(x1 - .3, y, z1 - .3, x1 + .3, y + 1.2, z1 + .3, T.ACERO, [.35, .5, .55], 63, 1); col.push(caj(x1 - .3, y, z1 - .3, x1 + .3, y + 1.2, z1 + .3, 'cosa', T.METAL)); BOLSA(s, 'locker', 'Buzón', x1, y + 1, z1, 'oficina', 3); } else { esqueleto(M, x1, y, z1, r() * TAU); BOLSA(s, 'cadaver', 'Restos resecos', x1, y + .25, z1, 'cadaver', 3); } }
+  if (r.si(.3)) { const v = r.si(.5); costales(M, col, X + (v ? 2 : r.ran(14, 50)), h, Z + (v ? r.ran(14, 50) : 2), 4, v ? 0 : Math.PI / 2); }
+  if (t === 'residencial') for (const e of s.p.eds) { if (r.si(.5)) { const z0 = e.z > Z + 30 ? Z + 31.5 : Z + 32; for (let x = e.x; x < e.X1; x += 2) if (r.si(.85)) { M.caja(x, y, z0, x + 1.9, y + 1.1, z0 + .06, T.TABLA, [.6, .5, .4], 63, 1.2); col.push(caj(x, y, z0 - .04, x + 1.9, y + 1.1, z0 + .1, 'cosa', T.TABLA)); } } }
+  if (t === 'industrial' || t === 'baldio') for (let i = 0; i < 6; i++) { const x = X + r.ran(12, 52), z = Z + r.ran(12, 52); if (!libre(x, z, 1.6)) continue; if (r.si(.4)) { cajon(M, col, x, y, z, 2.4, 2.5, 2.4, T.LAMINA, r.de([[.8, .35, .22], [.35, .5, .55], [.7, .6, .3]])); BOLSA(s, 'locker', 'Contenedor', x, y + 1.1, z + 1.3, 'piezas', 8); } else { cajon(M, col, x, y, z, 1.1, .95, 1.1); BOLSA(s, 'cont', 'Cajón de madera', x, y + .8, z, 'piezas', 7, { pal: 1 }); } }
+  if (t === 'plaza') { const x = X + 32, z = Z + 36; M.tubo([x, y, z], [x, y + .5, z], 3, 3, 14, T.HORMIGON, [.75, .68, .6], false); M.tubo([x, y + .5, z], [x, y + .52, z], 2.8, 2.7, 14, T.TIERRA, [.7, .6, .5]); M.tubo([x, y, z], [x, y + 2.4, z], .4, .3, 8, T.HORMIGON, [.75, .68, .6]); col.push(caj(x - 2.6, y, z - 2.6, x + 2.6, y + .5, z + 2.6, 'cosa', T.HORMIGON)); col.push(caj(x - .4, y, z - .4, x + .4, y + 2.4, z + .4, 'cosa', T.HORMIGON)); BOLSA(s, 'agua', 'Fuente con bomba', x, y + .9, z + 2.7, '', 0, { pozo: 1 }); s.tienda = [X + 28, y, Z + 50];
+    const tx = X + 28, tz = Z + 52; M.caja(tx - 1.6, y, tz - .5, tx + 1.6, y + 1, tz + .3, T.TABLA, [.55, .42, .3], 63, 1.4); col.push(caj(tx - 1.6, y, tz - .5, tx + 1.6, y + 1, tz + .3, 'cosa', T.TABLA)); for (const u of [-1.7, 1.7]) { M.tubo([tx + u, y, tz - .6], [tx + u, y + 2.5, tz - .6], .05, .05, 5, T.TABLA, [.4, .3, .2]); M.tubo([tx + u, y, tz + 2], [tx + u, y + 2.8, tz + 2], .05, .05, 5, T.TABLA, [.4, .3, .2]); } M.cua([tx - 1.9, y + 2.5, tz - .8], [tx - 1.9, y + 2.8, tz + 2.2], [tx + 1.9, y + 2.8, tz + 2.2], [tx + 1.9, y + 2.5, tz - .8], [0, 1, 0], 0, 0, 2, 2, T.LONA, [.75, .3, .2]); M.cua([tx + 1.9, y + 2.49, tz - .8], [tx + 1.9, y + 2.79, tz + 2.2], [tx - 1.9, y + 2.79, tz + 2.2], [tx - 1.9, y + 2.49, tz - .8], [0, -1, 0], 0, 0, 2, 2, T.LONA, [.4, .2, .15]); BOLSA(s, 'tienda', 'Ezequiel, comerciante', tx, y + 1.2, tz + .2, '', 0); s.luces.push([tx, y + 2, tz, 0xffa040]); }
+}
+
+function sueloDesierto(M, s, col, n) {
+  const X = s.cx * CH, Z = s.cz * CH, A = alturaDe(s), r = Azar(hash(s.cx, s.cz, SEMILLA + 601)), H = (i, j) => A[i + 1 + (j + 1) * 19];
+  const via = { a: Mundo.viaX(s.cx, s.cz), b: Mundo.viaX(s.cx, s.cz + 1), c: Mundo.viaZ(s.cx, s.cz), d: Mundo.viaZ(s.cx + 1, s.cz) };
+  Sec.m.set(Mundo.k(s.cx, s.cz), Sec.m.get(Mundo.k(s.cx, s.cz)) || s); // suelo() necesita la rejilla de alturas
+  const i0 = M.v;
+  for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {
+    const y = H(i, j), dx = H(i - 1, j) - H(i + 1, j), dz = H(i, j - 1) - H(i, j + 1), l = Math.hypot(dx, 8, dz), ny = 8 / l, x = X + i * 4, z = Z + j * 4;
+    const e = 1 - suave(.72, .9, ny), q = ruido(x / 38, z / 38, 60), v = .86 + ruido(x / 11, z / 11, 61) * .22, m = e > .25 ? e : suave(.42, .7, q);
+    M.ver(x, y, z, dx / l, ny, dz / l, x / 5, z / 5, T.ARENA, (e > .25 ? 1.0 : .97) * v, .885 * v, .75 * v, e > .25 ? T.ROCA : T.TIERRA, m * (e > .25 ? 255 : 125), 0);
+  }
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { if ((via.a && j === 0) || (via.b && j === 15) || (via.c && i === 0) || (via.d && i === 15)) continue; const q = i0 + i + j * 17; M.tri(q, q + 17, q + 1); M.tri(q + 1, q + 17, q + 18); }
+  if (via.a || via.b || via.c || via.d) carriles(M, s, 0, false);
+  const en = (x, z) => { const y = suelo(x, z); return y; }, pen = (x, z) => Math.hypot(suelo(x + 1, z) - suelo(x - 1, z), suelo(x, z + 1) - suelo(x, z - 1)) / 2;
+  const libre = (x, z, m = 1.5) => s.p.eds.every(e => x < e.x - m || x > e.X1 + m || z < e.z - m || z > e.Z1 + m) && !((via.a && z < Z + 6) || (via.b && z > Z + 58) || (via.c && x < X + 6) || (via.d && x > X + 58));
+  // Postes y espectaculares junto a la carretera
+  if (via.a) { const p = [2, 34].map(x => [X + x, en(X + x, Z + 7), Z + 7]); p.forEach(q => poste(M, ...q, 7.5)); const f = [X + 66, Mundo.altura(X + 66, Z + 7), Z + 7]; for (const d of [-1, 1]) { cable(M, [p[0][0] + d, p[0][1] + 6.8, p[0][2]], [p[1][0] + d, p[1][1] + 6.8, p[1][2]]); if (Mundo.viasX.has(Mundo.k(s.cx + 1, s.cz))) cable(M, [p[1][0] + d, p[1][1] + 6.8, p[1][2]], [f[0] + d, f[1] + 6.8, f[2]]); } if (r.si(.2)) { const x = X + r.ran(12, 50); espectacular(M, col, x, en(x, Z + 9), Z + 9, r.de([Math.PI / 2, Math.PI / 2 - .5]), r); } if (r.si(.22)) { const x = X + r.ran(10, 54); pondAuto(M, s, col, x, en(x, Z + 2.5), Z + 2.5, Math.PI / 2 + r.ran(-.5, .5), r, r.si(.3)); } }
+  if (via.c) { for (const z of [2, 34]) poste(M, X + 7, en(X + 7, Z + z), Z + z, 7.5); if (r.si(.22)) { const z = Z + r.ran(10, 54); pondAuto(M, s, col, X + 2.5, en(X + 2.5, z), z, r.ran(-.5, .5), r, r.si(.3)); } if (r.si(.15)) { const z = Z + r.ran(12, 50); espectacular(M, col, X + 9, en(X + 9, z), z, 0, r); } }
+  // Vegetación y rocas
+  const den = ruido(X / 300, Z / 300, 70), nS = Math.round(1 + den * 5);
+  for (let i = 0; i < nS; i++) { const x = X + r.ran(2, 62), z = Z + r.ran(2, 62); if (!libre(x, z) || pen(x, z) > .5) continue; const y = en(x, z), h = r.ran(2.4, 5.6), se = r.ent(0, 1e9); if (Inst.hay('saguaro')) s.mods.push({ n: 'saguaro', x, y: y - .1, z, a: r() * TAU, s: h / 4.5, c: [r.ran(.8, 1.1), 1, r.ran(.8, 1)] }); else saguaro(M, x, y, z, h, se); if (n === 0) col.push(caj(x - .28, y - .5, z - .28, x + .28, y + h, z + .28, 'cosa', T.BLANCO)); }
+  for (let i = 0; i < r.ent(1, 4); i++) { const x = X + r.ran(2, 62), z = Z + r.ran(2, 62), k = r.si(.12) ? r.ran(1.6, 3.6) : r.ran(.4, 1.3); if (!libre(x, z, 3)) continue; const y = en(x, z); roca(M, x, y, z, k, r.ent(0, 1e9)); if (n === 0 && k > .6) col.push(caj(x - k * .75, y - 1, z - k * .75, x + k * .75, y + k * .62, z + k * .75, 'cosa', T.ROCA)); }
+  if (r.si(.14)) { const x = X + r.ran(4, 60), z = Z + r.ran(4, 60); if (libre(x, z)) arbolSeco(M, x, en(x, z), z, r.ran(3, 5), r.ent(0, 1e9)); }
+  const nA = n ? 5 : 16; for (let i = 0; i < nA; i++) { const x = X + r.ran(1, 63), z = Z + r.ran(1, 63); if (!libre(x, z, .5)) continue; arbusto(M, x, en(x, z) - .05, z, r.ran(.4, 1), r.ent(0, 1e9), r.de([[.36, .33, .17], [.42, .33, .18], [.3, .3, .17]])); }
+  if (n === 0) { const q = Azar(hash(s.cx, s.cz, SEMILLA + 602)); if (q.si(.5)) { const x = X + q.ran(6, 58), z = Z + q.ran(6, 58); if (libre(x, z)) { const y = en(x, z); nopal(M, x, y, z, q.ent(0, 1e9)); BOLSA(s, 'nopal', 'Nopal', x, y + .6, z, 'nopal', 2); } } if (q.si(.1)) { const x = X + q.ran(6, 58), z = Z + q.ran(6, 58); if (libre(x, z)) { const y = en(x, z); esqueleto(M, x, y, z, q() * TAU); BOLSA(s, 'cadaver', 'Viajero sin suerte', x, y + .25, z, 'cadaver', 3); } } }
+  // Lugares
+  const L = s.p.lugar; if (!L) return; const m = 32, y = Mundo.altLugar(s.cx, s.cz), bx = (x, z, w, h, d, k, c) => cajon(M, col, X + x, y, Z + z, w, h, d, k, c), q = Azar(hash(s.cx, s.cz, SEMILLA + 603));
+  const e = s.p.eds[0]; const fogata = (x, z) => { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; roca(M, X + x + Math.cos(a) * .55, y, Z + z + Math.sin(a) * .55, .2, i + 5, [.5, .45, .4]); } for (let i = 0; i < 3; i++) M.tubo([X + x + Math.cos(i * 2) * .35, y + .05, Z + z + Math.sin(i * 2) * .35], [X + x - Math.cos(i * 2) * .3, y + .25, Z + z - Math.sin(i * 2) * .3], .06, .05, 5, T.TABLA, [.2, .14, .1]); s.luces.push([X + x, y + .7, Z + z, 0xff8020, 1]); if (n === 0) BOLSA(s, 'cocina', 'Fogata', X + x, y + .5, Z + z, '', 0); };
+  if (L === 'gasolinera') { const f = s.p.frente, d = f === 0 ? [32, 14] : f === 2 ? [32, 50] : f === 3 ? [14, 32] : [50, 32], hx = f % 2 ? 3 : 5, hz = f % 2 ? 5 : 3; M.caja(X + d[0] - hx, y + 4, Z + d[1] - hz, X + d[0] + hx, y + 4.4, Z + d[1] + hz, T.LAMINA, [.85, .4, .25], 63, 3); for (const [u, v] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { const x = X + d[0] + u * (hx - .5), z = Z + d[1] + v * (hz - .5); M.tubo([x, y, z], [x, y + 4, z], .12, .12, 6, T.METAL, [.7, .65, .55], false); col.push(caj(x - .15, y, z - .15, x + .15, y + 4, z + .15, 'cosa', T.METAL)); } for (const u of [-1.4, 1.4]) { const x = d[0] + (f % 2 ? 0 : u), z = d[1] + (f % 2 ? u : 0); if (Inst.hay('bomba')) { s.mods.push({ n: 'bomba', x: X + x, y, z: Z + z, a: f % 2 ? 0 : Math.PI / 2 }); col.push(caj(X + x - .35, y, Z + z - .35, X + x + .35, y + 1.7, Z + z + .35, 'cosa', T.METAL)); } else bx(x, z, .7, 1.6, .5, T.ACERO, [.8, .25, .18]); if (n === 0) BOLSA(s, 'sifon', 'Bomba de gasolina', X + x, y + 1, Z + z, 'gas', 1, { mucho: 1 }); } pondAuto(M, s, col, X + d[0] + (f % 2 ? 4 : 7), y, Z + d[1] + (f % 2 ? 7 : 3), q.ran(0, 6), q, true); }
+  if (L === 'motel') for (let i = 0; i < 3; i++) if (q.si(.6)) pondAuto(M, s, col, X + 14 + i * 12, y, Z + (s.p.frente === 0 ? 17 : 20), q.ran(-.2, .2), q, q.si(.4));
+  if (L === 'choque') { pondAuto(M, s, col, X + 30, en(X + 30, Z + 32), Z + 32, .5, q, false); pondAuto(M, s, col, X + 33.4, en(X + 33.4, Z + 34), Z + 34, 2.2, q, false); for (let i = 0; i < 5; i++) { const x = 32 + q.ran(-7, 7), z = 32 + q.ran(-7, 7); if (Math.abs(x - 32) < 3.4 && Math.abs(z - 33) < 3.4) continue; if (q.si(.5)) { bx(x, z, .8, .6, .6); if (n === 0) BOLSA(s, 'cont', 'Maleta', X + x, y + .5, Z + z, 'ropa', 5); } else if (n === 0) { esqueleto(M, X + x, y, Z + z, q() * TAU); BOLSA(s, 'cadaver', 'Pasajero', X + x, y + .25, Z + z, 'cadaver', 3); } } }
+  if (L === 'reten') { for (const [x, z, a] of [[20, 20, 0], [44, 20, 0], [18, 44, Math.PI / 2], [46, 42, Math.PI / 2]]) costales(M, col, X + x, y, Z + z, 6, a); bx(40, 38, 1.4, .9, 1, T.LAMINA, [.42, .48, .32]); if (n === 0) BOLSA(s, 'locker', 'Cajón militar', X + 40, y + .8, Z + 38, 'militar', 4); fogata(36, 24); }
+  if (L === 'campamento') { fogata(38, 36); for (const [x, z, a] of [[42, 40, 0], [33, 40, 1]]) { const c = [.6, .5, .34], ex = X + x, ez = Z + z, w = 1.5, l = 2.2, hh = 1.7; M.cua([ex - w, y, ez + l], [ex + 0, y + hh, ez + l], [ex, y + hh, ez - l], [ex - w, y, ez - l], [-.75, .66, 0], 0, 0, 1, 2, T.LONA, c); M.cua([ex, y + hh, ez + l], [ex + w, y, ez + l], [ex + w, y, ez - l], [ex, y + hh, ez - l], [.75, .66, 0], 0, 0, 1, 2, T.LONA, c); M.cua([ex - w, y, ez - l], [ex, y + hh, ez - l], [ex, y + hh, ez + l], [ex - w, y, ez + l], [.75, -.66, 0], 0, 0, 1, 2, T.LONA, [.3, .25, .18]); M.cua([ex, y + hh, ez - l], [ex + w, y, ez - l], [ex + w, y, ez + l], [ex, y + hh, ez + l], [-.75, -.66, 0], 0, 0, 1, 2, T.LONA, [.3, .25, .18]); M.caja(ex - .45, y, ez - 1.2, ex + .45, y + .18, ez + .9, T.COLCHON, [.6, .5, .4], 63, 0); if (n === 0) BOLSA(s, 'cama', 'Tienda de campaña', ex, y + .4, ez + 1.2, '', 0); } bx(28, 40, 1, .8, .8); if (n === 0) BOLSA(s, 'cont', 'Cajón de saqueadores', X + 28, y + .7, Z + 40, 'balas', 7, { pal: 1 }); }
+  if (L === 'rancho') { const x = X + 44, z = Z + 46; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.tubo([x + u * 1.2, y, z + v * 1.2], [x + u * .2, y + 9, z + v * .2], .07, .05, 5, T.TABLA, [.45, .36, .28], false); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, c = Math.cos(a), d = Math.sin(a), k = .25; M.cua([x + c * .3, y + 9 + d * .3, z + 1], [x + c * 1.7 - d * k, y + 9 + d * 1.7 + c * k, z + 1.1], [x + c * 1.7 + d * k, y + 9 + d * 1.7 - c * k, z + .95], [x + c * .3, y + 9 + d * .3, z + 1], [0, 0, 1], 0, 0, 1, 1, T.LAMINA, [.7, .6, .5]); M.cua([x + c * .3, y + 9 + d * .3, z + 1], [x + c * 1.7 + d * k, y + 9 + d * 1.7 - c * k, z + .95], [x + c * 1.7 - d * k, y + 9 + d * 1.7 + c * k, z + 1.1], [x + c * .3, y + 9 + d * .3, z + 1], [0, 0, -1], 0, 0, 1, 1, T.LAMINA, [.7, .6, .5]); } bx(44, 42, 1, .9, 1, T.HORMIGON, [.7, .65, .6]); if (n === 0) BOLSA(s, 'agua', 'Bomba de pozo', X + 44, y + 1, Z + 42.6, '', 0, { pozo: 1 }); s.mol = [x, y + 9, z]; if (q.si(.5)) pondAuto(M, s, col, X + 20, y, Z + 46, q() * 6, q, true); }
+  if (L === 'mina') { const x = X + 32, z = Z + 46; for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; roca(M, x + Math.cos(a) * 6, y, z + 4 + Math.sin(a) * 5, 3.2, i * 77 + 3, [.62, .48, .36]); col.push(caj(x + Math.cos(a) * 6 - 2, y - 1, z + 4 + Math.sin(a) * 5 - 2, x + Math.cos(a) * 6 + 2, y + 2.6, z + 4 + Math.sin(a) * 5 + 2, 'cosa', T.ROCA)); } bx(28, 42, 1.4, .8, 1, T.METAL, [.6, .4, .3]); if (n === 0) { BOLSA(s, 'cont', 'Carro minero', X + 28, y + .8, Z + 42, 'quimico', 7); BOLSA(s, 'caja', 'Caja de la mina', X + 34, y + .5, Z + 45, 'tesoro', 3); } M.caja(X + 33.6, y, Z + 44.7, X + 34.4, y + .8, Z + 45.4, T.ACERO, [.4, .42, .38], 63, 0); }
+  if (L === 'antena') { const x = X + 42, z = Z + 42, H2 = 34; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.tubo([x + u * 1.6, y, z + v * 1.6], [x + u * .2, y + H2, z + v * .2], .1, .05, 5, T.METAL, [.75, .3, .2], false); for (let h = 0; h < H2; h += 3) { const t = 1.6 - 1.4 * h / H2, g = 1.6 - 1.4 * (h + 3) / H2; for (const [a, b] of [[[-t, -t], [g, -g]], [[t, -t], [g, g]], [[t, t], [-g, g]], [[-t, t], [-g, -g]]]) M.tubo([x + a[0], y + h, z + a[1]], [x + b[0], y + h + 3, z + b[1]], .04, .04, 3, T.METAL, [.8, .75, .7], false); } M.caja(x - .15, y + H2, z - .15, x + .15, y + H2 + .3, z + .15, T.BLANCO, [1, .15, .08], 63, 0, 1, 180); col.push(caj(x - 1.6, y, z - 1.6, x + 1.6, y + 3, z + 1.6, 'cosa', T.METAL)); }
+  if (L === 'avion') { const x = X + 32, z = Z + 32, c = [.72, .7, .66], a = .5, ca = Math.cos(a), sa = Math.sin(a), P = (u, h, v) => [x + u * ca + v * sa, y + h, z - u * sa + v * ca]; M.tubo(P(0, 1.1, -9), P(0, 1.3, 2), .5, 1.6, 12, T.LAMINA, c, false); M.tubo(P(.4, 1.2, 3.4), P(.8, .7, 9), 1.6, .6, 12, T.LAMINA, c); for (let i = -8; i < 2; i += 2) { const p = P(0, 0, i); col.push(caj(p[0] - 1, y, p[2] - 1, p[0] + 1, y + 2.4, p[2] + 1, 'cosa', T.METAL)); } for (const v of [4.6, 7]) { const p = P(.5, 0, v); col.push(caj(p[0] - 1.1, y, p[2] - 1.1, p[0] + 1.1, y + 2.3, p[2] + 1.1, 'cosa', T.METAL)); } const w = P(-5, .4, -1), w2 = P(5.4, .9, 0); M.cajaG(w[0], w[1], w[2], 8, .22, 2.4, a, T.LAMINA, c, 2); M.cajaG(w2[0], w2[1], w2[2], 7, .22, 2.2, a + .3, T.LAMINA, c, 2); const t = P(0, 1.2, -8.4); M.cajaG(t[0], t[1], t[2], .14, 2.6, 1.6, a, T.LAMINA, [.75, .3, .2], 2); if (n === 0) for (let i = 0; i < 4; i++) { const p = P(q.ran(2.5, 5) * (i % 2 ? 1 : -1), 0, q.ran(3, 9)); cajon(M, col, p[0], y, p[2], .9, .7, .7, T.LONA, [.45, .5, .32]); BOLSA(s, i ? 'cont' : 'locker', 'Cargamento', p[0], y + .6, p[2], i ? 'medico' : 'armas', 6); } }
+  if (L === 'oasis') { const x = X + 32, z = Z + 32; M.tubo([x, y - .4, z], [x, y + .04, z], 6.5, 6, 18, T.BLANCO, [.12, .2, .17]); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + q(), d = q.ran(7, 10); palma(M, x + Math.cos(a) * d, en(x + Math.cos(a) * d, z + Math.sin(a) * d), z + Math.sin(a) * d, q.ran(5, 8), i + 9); } if (n === 0) for (let i = 0; i < 3; i++) { const a = i * 2.1; BOLSA(s, 'agua', 'Ojo de agua', x + Math.cos(a) * 6.2, y + .2, z + Math.sin(a) * 6.2, '', 0, { pozo: 1 }); } if (n === 0) BOLSA(s, 'cont', 'Mochila olvidada', x + 8, y + .3, z, 'medico', 4), M.cajaG(x + 8, y, z, .5, .5, .3, .4, T.LONA, [.4, .35, .22]); }
+  if (L === 'bunker' || L === 'loncheria' || L === 'motel') espectacular(M, col, X + 32, y, Z + (s.p.frente === 2 ? 52 : 12), 0, q);
+}
+
+// ── Horizonte: relieve grueso y siluetas de ciudades ──
+const Lejos = {
+  R: 25, alt: new Map(), k: '',
+  init() {
+    const n = this.R * 2 + 1; this.n = n; const g = new THREE.BufferGeometry(), N = (n + 1) * (n + 1); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(n * n * 6), 1));
+    this.m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); this.m.frustumCulled = false; G.escena.add(this.m);
+    const b = new THREE.BoxGeometry(1, 1, 1); b.translate(0, .5, 0); const V = 2800, k = new Uint8Array(24 * 4), uv = b.attributes.uv; for (let i = 0; i < 24; i++) { k[i * 4] = i >= 8 && i < 16 ? T.AZOTEA : T.FACHADA; k[i * 4 + 3] = i >= 8 && i < 16 ? 0 : 255; } b.setAttribute('capa', new THREE.BufferAttribute(k, 4)); b.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(24 * 4).fill(255), 4, true));
+    this.c = new THREE.InstancedMesh(b, G.mat, V); this.c.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(V * 3), 3); this.c.frustumCulled = false; this.c.count = 0; G.escena.add(this.c);
+  },
+  h(cx, cz) { const k = Mundo.k(cx, cz); let v = this.alt.get(k); if (v === undefined) { v = Mundo.altura(cx * CH, cz * CH); this.alt.set(k, v); } return v; },
+  paso(x, z) {
+    const cx = Math.floor(x / CH), cz = Math.floor(z / CH), kk = cx + ',' + cz + ',' + SEMILLA; if (kk === this.k) return; if (!this.k.endsWith(',' + SEMILLA)) this.alt.clear(); this.k = kk;
+    const R = this.R, n = this.n, g = this.m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, I = g.index.array; let q = 0, t = 0;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const X = cx - R + i, Z = cz - R + j, y = this.h(X, Z), dx = this.h(X - 1, Z) - this.h(X + 1, Z), dz = this.h(X, Z - 1) - this.h(X, Z + 1), l = Math.hypot(dx, 128, dz), d = Math.max(Math.abs(i - R - .5), Math.abs(j - R - .5)); P[q] = X * CH; P[q + 1] = y - (d < RADS + 2 ? 4 : 1.2); P[q + 2] = Z * CH; N[q] = dx / l; N[q + 1] = 128 / l; N[q + 2] = dz / l; const c = Mundo.ciudadEn(X, Z), v = .86 + ruido(X * 1.7, Z * 1.7, 62) * .24, e = l > 136 ? .8 : 1; C[q] = (c ? .3 : .5 * e) * v; C[q + 1] = (c ? .25 : .31 * e) * v; C[q + 2] = (c ? .2 : .17 * e) * v; q += 3; }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (Math.abs(i - R) < RADS && Math.abs(j - R) < RADS) continue; const a = i + j * (n + 1); I[t] = a; I[t + 1] = a + n + 1; I[t + 2] = a + 1; I[t + 3] = a + 1; I[t + 4] = a + n + 1; I[t + 5] = a + n + 2; t += 6; }
+    g.setDrawRange(0, t); for (const a of ['position', 'normal', 'color']) g.attributes[a].needsUpdate = true; g.index.needsUpdate = true;
+    const o = new THREE.Matrix4(), S = this.c; let k = 0; const mx = S.instanceMatrix.count, a = S.instanceMatrix.array, ic = S.instanceColor.array;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { if (Math.abs(i) <= RADS && Math.abs(j) <= RADS) continue; const X = cx + i, Z = cz + j; if (!Mundo.ciudadEn(X, Z) && !Mundo.lugar(X, Z)) continue; for (const e of Mundo.plan(X, Z).eds) { if (k >= mx || (e.pisos < 2 && Math.abs(i) + Math.abs(j) > 20)) continue; const w = e.w * 4, d = e.d * 4, h = e.pisos * e.H + .4, p = k * 16; a.fill(0, p, p + 16); a[p] = w; a[p + 5] = h; a[p + 10] = d; a[p + 12] = e.x + w / 2; a[p + 13] = e.y; a[p + 14] = e.z + d / 2; a[p + 15] = 1; ic[k * 3] = e.tinte[0] * .85; ic[k * 3 + 1] = e.tinte[1] * .75; ic[k * 3 + 2] = e.tinte[2] * .64; k++; } }
+    S.count = k; S.instanceMatrix.needsUpdate = S.instanceColor.needsUpdate = true;
+  }
+};
+
+// ───────── Consultas de colisión ─────────
+function choques(x0, z0, x1, z1, fn) {
+  const a = Math.floor(x0 / CH), b = Math.floor(x1 / CH), c = Math.floor(z0 / CH), d = Math.floor(z1 / CH);
+  for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const s = Sec.m.get(Mundo.k(i, j)); if (!s) continue; const X = i * CH, Z = j * CH, p = lim(Math.floor((x0 - X) / 4), 0, 15), q = lim(Math.floor((x1 - X) / 4), 0, 15), r = lim(Math.floor((z0 - Z) / 4), 0, 15), t = lim(Math.floor((z1 - Z) / 4), 0, 15); for (const R of s.rejs) for (let v = r; v <= t; v++) for (let u = p; u <= q; u++) { const l = R.c[u + v * 16]; if (l) for (let k = 0; k < l.length; k++) { const B = l[k]; if (!B.off && B.x1 > x0 && B.x0 < x1 && B.z1 > z0 && B.z0 < z1) if (fn(B)) return true; } } }
+  return false;
+}
+// Altura del piso bajo una huella circular de radio r, sin subir más de `esc`
+const _ps = { y: 0, c: null };
+function piso(x, z, y, r = .25, esc = .5) { let m = suelo(x, z), q = null; choques(x - r, z - r, x + r, z + r, B => { if (B.y1 <= y + esc && B.y1 > m && B.t !== 'puerta' && B.t !== 'vent') { m = B.y1; q = B; } }); _ps.y = m; _ps.c = q; return m; }
+function ocupado(x, z, y0, y1, r) { return choques(x - r, z - r, x + r, z + r, B => B.y0 < y1 && B.y1 > y0); }
+// Mueve un cuerpo por ejes; devuelve si chocó
+function mover(p, dx, dz, r, h, esc) {
+  let ch = 0; const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .3) || 1; dx /= n; dz /= n;
+  for (let i = 0; i < n; i++) {
+    for (let e = 0; e < 2; e++) {
+      const nx = p.x + (e ? 0 : dx), nz = p.z + (e ? dz : 0); let tope = null, sube = 0;
+      choques(nx - r, nz - r, nx + r, nz + r, B => { if (B.y0 < p.y + h && B.y1 > p.y + .02) { if (B.y1 <= p.y + esc && B.t !== 'puerta' && B.t !== 'vent') sube = Math.max(sube, B.y1); else { if (B.x1 > p.x - r + .001 && B.x0 < p.x + r - .001 && B.z1 > p.z - r + .001 && B.z0 < p.z + r - .001) { // ya dentro: permitir salir
+        const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2; if (e ? Math.abs(nz - cz) > Math.abs(p.z - cz) : Math.abs(nx - cx) > Math.abs(p.x - cx)) return; } tope = B; return true; } } });
+      if (tope) { ch |= 1 << e; mover.con = tope; continue; }
+      if (sube && ocupado(nx, nz, sube + .02, sube + h, r * .9)) { ch |= 1 << e; continue; }
+      const s0 = suelo(p.x, p.z), s1 = suelo(nx, nz); if (p.y < s0 + .3 && s1 - s0 > .62 * Math.hypot(e ? 0 : dx, e ? dz : 0) * 2 + .16) { ch |= 1 << e; continue; }
+      p.x = nx; p.z = nz; if (sube > p.y) p.y = sube;
+    }
+  }
+  return ch;
+}
+// Rayo contra cajas y terreno. fil(caja) → true para ignorar
+const _ry = { d: 0, nx: 0, ny: 0, nz: 0, c: null, x: 0, y: 0, z: 0 };
+function rayo(ox, oy, oz, dx, dy, dz, max, fil) {
+  let t = 0, mj = max, bn = -1, bs = 0, bc = null; const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
+  let i = Math.floor(ox / 4), j = Math.floor(oz / 4); const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1; let tx = ((i + (dx > 0 ? 1 : 0)) * 4 - ox) * ix, tz = ((j + (dz > 0 ? 1 : 0)) * 4 - oz) * iz; const ax = Math.abs(4 * ix), az = Math.abs(4 * iz);
+  for (let g = 0; g < 400 && t < mj; g++) {
+    const cx = i >> 4, cz = j >> 4, s = Sec.m.get(Mundo.k(cx, cz));
+    if (s) for (const R of s.rejs) { const l = R.c[(i & 15) + (j & 15) * 16]; if (l) for (let k = 0; k < l.length; k++) { const B = l[k]; if (B.off || (fil && fil(B))) continue; const a = (B.x0 - ox) * ix, b = (B.x1 - ox) * ix, c = (B.y0 - oy) * iy, d = (B.y1 - oy) * iy, e = (B.z0 - oz) * iz, f = (B.z1 - oz) * iz; const n1 = Math.min(a, b), n2 = Math.min(c, d), n3 = Math.min(e, f), n = Math.max(n1, n2, n3), m = Math.min(Math.max(a, b), Math.max(c, d), Math.max(e, f)); if (n < m && n > 0 && n < mj) { mj = n; bc = B; bn = n === n1 ? 0 : n === n2 ? 1 : 2; bs = bn === 0 ? -si : bn === 1 ? (dy > 0 ? -1 : 1) : -sj; } } }
+    if (tx < tz) { t = tx; tx += ax; i += si; } else { t = tz; tz += az; j += sj; }
+  }
+  _ry.nx = bn === 0 ? bs : 0; _ry.ny = bn === 1 ? bs : 0; _ry.nz = bn === 2 ? bs : 0; _ry.c = bc;
+  // Terreno
+  const pa = 2; let pt = 0; for (let q = pa; q < mj + pa; q += pa) { const u = Math.min(q, mj), y = oy + dy * u; if (y > 200) break; if (y < suelo(ox + dx * u, oz + dz * u)) { let a = pt, b = u; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (oy + dy * m < suelo(ox + dx * m, oz + dz * m)) b = m; else a = m; } mj = a; _ry.c = null; const X = ox + dx * a, Z = oz + dz * a, hx = suelo(X - .5, Z) - suelo(X + .5, Z), hz = suelo(X, Z - .5) - suelo(X, Z + .5), l = Math.hypot(hx, 1, hz); _ry.nx = hx / l; _ry.ny = 1 / l; _ry.nz = hz / l; _ry.suelo = true; _ry.d = mj; _ry.x = X; _ry.y = oy + dy * a; _ry.z = Z; return _ry; } pt = u; if (u >= mj) break; }
+  _ry.suelo = false; _ry.d = mj; _ry.x = ox + dx * mj; _ry.y = oy + dy * mj; _ry.z = oz + dz * mj; return mj < max ? _ry : null;
+}
+const vista = (ax, ay, az, bx, by, bz) => { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz); return d < .3 || !rayo(ax, ay, az, dx / d, dy / d, dz / d, d - .25, B => B.t === 'vent' && !B.ref.tab); };
