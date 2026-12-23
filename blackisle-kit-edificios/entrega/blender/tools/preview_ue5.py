@@ -146,6 +146,11 @@ def build_material(name, spec, tdir_c, tdir_m):
         T = spec["texturas"]
         sc = nt.n("ShaderNodeVectorMath", operation="SCALE", i_Scale=spec["UVEscala"])
         nt.l(uvn.outputs[0], sc.inputs[0])
+        k_ = spec["UVEscala"]                                 # UE escala desde la esquina de arriba (v' = 1 - v): mismo arranque que en el motor
+        ad = nt.n("ShaderNodeVectorMath", operation="ADD")
+        nt.l(sc.outputs[0], ad.inputs[0])
+        ad.inputs[1].default_value = (0.0, 1.0 - k_, 0.0)
+        sc = ad
         bc = tex(nt, os.path.join(tdir_c, T["BC"] + ".png"), sc.outputs[0])
         sc2 = nt.n("ShaderNodeVectorMath", operation="SCALE", i_Scale=spec["UVEscala"] * 0.21)
         nt.l(uvn.outputs[0], sc2.inputs[0])

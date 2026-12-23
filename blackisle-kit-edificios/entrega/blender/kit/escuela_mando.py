@@ -27,7 +27,7 @@ def _pull(mb, M, w=0.10, mat="brass"):
         disc(mb, M @ Vector((s * (w / 2 + 0.006), -0.0005, 0.006)), M.to_3x3() @ Vector((0, -1, 0)), 0.0042, 0.0016, "steel", seg=14, ch=0.0008)
 
 
-def wood_desk(seed=0, w=1.52, d=0.76, h=0.76, mat="wood_varnish", open_drawer=(0, 1)):
+def wood_desk(seed=0, w=1.52, d=0.76, h=0.76, mat="wood_worn", open_drawer=(0, 1)):
     """Escritorio de madera de dos cajoneras: cubierta con canto boleado y despostillado, costados entablerados, zoclo, cajones con
     frente rebajado y jaladera de concha, faldón. Quien se sienta queda en -Y (cajones hacia -Y)."""
     rr = rng(seed)
@@ -279,7 +279,7 @@ def sofa(seed=0, w=2.0, mat="fabric", blanket=True, missing=None):
     iw = w - 2 * aw
     for sx in (-1, 1):
         for sy in (-1, 1):
-            lathe(mb, [(0.0, 0.0), (0.017, 0.0), (0.020, 0.006), (0.024, 0.05), (0.030, 0.085), (0.030, 0.10), (0.0, 0.10)], "wood_varnish", _T(sx * (w / 2 - 0.10), sy * (D / 2 - 0.09), 0), seg=24)
+            lathe(mb, [(0.0, 0.0), (0.017, 0.0), (0.020, 0.006), (0.024, 0.05), (0.030, 0.085), (0.030, 0.10), (0.0, 0.10)], "wood_worn", _T(sx * (w / 2 - 0.10), sy * (D / 2 - 0.09), 0), seg=24)
     q = MB()
     with q.soft():
         q.box((-w / 2 + 0.03, -D / 2 + 0.035, 0.095), (w / 2 - 0.03, D / 2 - 0.02, 0.275), mat, bevel=0.022, seg=4)
@@ -379,8 +379,8 @@ def book(mb, M, w, h, t, mat, seed=0):
 def trophy(mb, M, H=0.34, seed=0, mat="brass"):
     """Copa: base de madera de dos cuerpos con placa, fuste torneado, copa con labio y dos asas."""
     k = H / 0.34
-    bx(mb, (-0.050 * k, -0.050 * k, 0), (0.050 * k, 0.050 * k, 0.030 * k), "wood_varnish", r=0.004 * k, seg=2, m=M)
-    bx(mb, (-0.038 * k, -0.038 * k, 0.0302 * k), (0.038 * k, 0.038 * k, 0.062 * k), "wood_varnish", r=0.003 * k, seg=2, m=M)
+    bx(mb, (-0.050 * k, -0.050 * k, 0), (0.050 * k, 0.050 * k, 0.030 * k), "wood_worn", r=0.004 * k, seg=2, m=M)
+    bx(mb, (-0.038 * k, -0.038 * k, 0.0302 * k), (0.038 * k, 0.038 * k, 0.062 * k), "wood_worn", r=0.003 * k, seg=2, m=M)
     bx(mb, (-0.024 * k, -0.0392 * k, 0.038 * k), (0.024 * k, -0.0378 * k, 0.055 * k), mat, r=0.0004, seg=1, m=M)
     pr = [(0.0, 0.062), (0.030, 0.062), (0.031, 0.066), (0.022, 0.073), (0.011, 0.082), (0.008, 0.100), (0.012, 0.112), (0.017, 0.118), (0.012, 0.124), (0.009, 0.136), (0.014, 0.152), (0.034, 0.170), (0.050, 0.200), (0.058, 0.240),
           (0.060, 0.290), (0.064, 0.325), (0.0665, 0.334), (0.0650, 0.336), (0.0620, 0.328), (0.0575, 0.290), (0.0555, 0.240), (0.047, 0.203), (0.030, 0.176), (0.0, 0.166)]
@@ -389,7 +389,7 @@ def trophy(mb, M, H=0.34, seed=0, mat="brass"):
         pipe(mb, [M @ (Vector(p) * k) for p in ((s * 0.0605, 0, 0.300), (s * 0.095, 0, 0.318), (s * 0.102, 0, 0.260), (s * 0.075, 0, 0.225), (s * 0.052, 0, 0.206))], 0.0042 * k, mat, bend=0.022 * k, seg=14)
 
 
-def bookcase(seed=0, w=0.90, d=0.30, h=1.90, shelves=5, fill=0.8, trophies=3, mat="wood_varnish"):
+def bookcase(seed=0, w=0.90, d=0.30, h=1.90, shelves=5, fill=0.8, trophies=3, mat="wood_worn"):
     """Librero de madera: costados, entrepaños pandeados, cornisa, zoclo, respaldo; libros parados, caídos y apilados, trofeos arriba."""
     rr = rng(seed)
     mb = MB()
@@ -568,8 +568,23 @@ def rug(w=2.2, d=1.5, seed=0, mat="fabric"):
         e = max(0.0, (x / (w / 2) + y / (d / 2)) / 2 - 0.86) / 0.14
         k = 0.007 * max(0.0, o(x * 1.4, y * 1.8)) + 0.016 * math.exp(-(((x - 0.3) + 0.35 * y) / 0.05) ** 2) * max(0.0, 0.6 + o(y * 2, 3))
         return 0.0075 + k + 0.045 * e ** 1.6
-    bd = lambda u, v: "wool_blue" if (0.05 < u < 0.09 or 0.91 < u < 0.95 or 0.07 < v < 0.13 or 0.87 < v < 0.93) and 0.05 < u < 0.95 and 0.07 < v < 0.93 else mat
-    surf(mb, lambda u, v: ((u - 0.5) * w, (v - 0.5) * d, z((u - 0.5) * w, (v - 0.5) * d)), 88, 60, mat, thick=0.0065, matf=bd)
+    # la retícula cae justo en los cantos de la cenefa: franjas rectas, con el desgaste en las ondas y no en el dibujo
+    def ejes(L, m0):
+        K = [0.0, m0, m0 + 0.012, m0 + 0.024, m0 + 0.082, m0 + 0.094, m0 + 0.106]
+        K = K + [L - k for k in reversed(K)]
+        out = [0.0]
+        for a, b in zip(K[:-1], K[1:]):
+            q = max(1, int(round((b - a) / 0.025)))
+            out += [a + (b - a) * (i + 1) / q for i in range(q)]
+        return out
+    X, Y, m0 = ejes(w, 0.085), ejes(d, 0.085), 0.085
+
+    def banda(x, y):
+        e = min(x, w - x, y, d - y) - m0
+        return "wool_blue" if 0.024 < e < 0.082 else ("linen" if (0.0 < e < 0.012 or 0.094 < e < 0.106) else mat)
+    nu, nv = len(X) - 1, len(Y) - 1
+    surf(mb, lambda u, v: (X[int(round(u * nu))] - w / 2, Y[int(round(v * nv))] - d / 2, z(X[int(round(u * nu))] - w / 2, Y[int(round(v * nv))] - d / 2)), nu, nv, mat, thick=0.0065,
+         matf=lambda u, v: banda((X[int(u * nu)] + X[int(u * nu) + 1]) / 2, (Y[int(v * nv)] + Y[int(v * nv) + 1]) / 2))
     t = MB()
     n = int(d / 0.011)
     for s in (-1, 1):

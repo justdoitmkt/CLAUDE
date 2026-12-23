@@ -123,7 +123,7 @@ def _louver(mb, x0, x1, z, mat, h=0.013, out=0.0075):
     t.bm.free()
 
 
-def locker_door(w, h, seed=0, mat="locker_grey", dent=0.3, pry=False):
+def locker_door(w, h, seed=0, mat="locker_grey", dent=0.3, pry=False, plate=True):
     """Puerta de casillero calibre 16: charola con ceja perimetral de 17 mm, dos grupos de persianas de 6 in, jaladera embutida con
     gatillo y aldaba, placa de número con remaches y tres nudillos de bisagra. Local: bisagra en u = 0, 0..w x 0..h, frente y = 0."""
     rr = rng(seed)
@@ -198,6 +198,8 @@ def locker_door(w, h, seed=0, mat="locker_grey", dent=0.3, pry=False):
     for (z0, z1) in ((h * 0.80, h * 0.80 + 0.13), (h * 0.09, h * 0.09 + 0.13)):
         for k in range(6):
             _louver(mb, w / 2 - 0.076, w / 2 + 0.076, z0 + k * 0.0254, mat)
+    if not plate:
+        return mb
     zp = h * 0.70
     bx(mb, (w / 2 - 0.032, -0.0012, zp), (w / 2 + 0.032, 0.0004, zp + 0.024), "aluminium", r=0.0005, seg=1)
     from .fonts import text_font
@@ -339,7 +341,7 @@ def _slab_top(mb, w, d, t, z, mat, edge, r=0.028, sag=0.0, M=None):
     q.bm.free()
 
 
-def school_desk(seed=0, w=0.60, d=0.50, frame_mat="locker_green", top_mat="wood_varnish", rack=True):
+def school_desk(seed=0, w=0.60, d=0.50, frame_mat="locker_green", top_mat="wood_worn", rack=True):
     """Mesa individual de secundaria: dos marcos en U de tubo de 1 in (25,4 mm) doblado, largueros, travesaño trasero, cubierta de
     triplay barnizado de 18 mm con canto de moldura, parrilla portalibros de varilla y regatones. El alumno se sienta en +Y."""
     rr = rng(seed)
@@ -354,7 +356,7 @@ def school_desk(seed=0, w=0.60, d=0.50, frame_mat="locker_green", top_mat="wood_
     for y in (yf + 0.07, yb - 0.07):
         pipe(mb, [(-xs, y, tz - r - 0.002), (xs, y, tz - r - 0.002)], r * 0.8, frame_mat, seg=16, caps=False)
     pipe(mb, [(-xs - 0.009, yf - 0.013, 0.20), (xs + 0.009, yf - 0.013, 0.20)], r * 0.8, frame_mat, seg=16, caps=False)
-    _slab_top(mb, w, d, 0.018, tz, top_mat, "wood_varnish")
+    _slab_top(mb, w, d, 0.018, tz, top_mat, "wood_worn")
     for sx in (-1, 1):                                        # orejas de solera atornilladas a la cubierta
         for y in (yf + 0.045, yb - 0.045):
             x0, x1 = sorted((sx * (xs - 0.034), sx * (xs + 0.004)))
@@ -373,7 +375,7 @@ def school_desk(seed=0, w=0.60, d=0.50, frame_mat="locker_green", top_mat="wood_
     return mb
 
 
-def school_chair(seed=0, frame_mat="locker_green", shell="wood_varnish", missing_back=False):
+def school_chair(seed=0, frame_mat="locker_green", shell="wood_worn", missing_back=False):
     """Silla escolar de tubo de 7/8 in (22 mm) con asiento y respaldo de triplay moldeado de 9 mm, remaches y regatones.
     Asiento a 460 mm. Quien se sienta mira hacia -Y."""
     mb = MB()
@@ -460,7 +462,7 @@ def chalkboard(w=3.60, h=1.20, seed=0, lines=(), tally=0, mat="chalkboard"):
     x = w * 0.27
     M = _T(x, -0.064, 0.0262) @ _Rx(-7) @ _Rz(rr.uniform(-8, 8))
     bx(mb, (-0.062, -0.024, 0.0), (0.062, 0.024, 0.022), "wool_blue", r=0.004, seg=2, m=M)
-    bx(mb, (-0.064, -0.026, 0.0222), (0.064, 0.026, 0.040), "wood_varnish", r=0.005, seg=3, m=M)
+    bx(mb, (-0.064, -0.026, 0.0222), (0.064, 0.026, 0.040), "wood_worn", r=0.005, seg=3, m=M)
     Mt = _T(0, y + 0.0036, 0)
     for (txt, size, px, pz) in lines:
         chalk_text(mb, txt, size, Mt @ _T(px, 0, pz), rr)

@@ -1,6 +1,6 @@
 {
  "kit": "BLACKISLE · edificios y cabañas para Unreal Engine 5",
- "version_repo": "86e6fe5",
+ "version_repo": "7975702",
  "unidades": "Los GLB están en metros (glTF): el importador de Unreal los pasa a centímetros (x100).",
  "ejes": "Blender: z arriba, fachada principal hacia -y. La conversión de ejes la hace el importador glTF; comun/geometria/SM_BLK_Ejes.glb (caja de 1,0 x 0,5 x 0,25 m en +x, +y, +z de Blender) dice a dónde fue cada eje.",
  "partes": {
@@ -939,6 +939,90 @@
    "MacroFuerza": 0.3,
    "dos_caras": false,
    "nota": "T27_pizarron.png a 2.4 m por repetición; rugosidad 0.8, metal 0.0 (en el ORM)"
+  },
+  "BLK_slab_worn": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_slab_worn_BC",
+    "N": "T_BLK_slab_worn_N",
+    "ORM": "T_BLK_slab_worn_ORM"
+   },
+   "UVEscala": 0.66667,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.2447,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T28_firme.png a 3.0 m por repetición; rugosidad 0.9, metal 0.0 (en el ORM)"
+  },
+  "BLK_debris_fine": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_debris_fine_BC",
+    "N": "T_BLK_debris_fine_N",
+    "ORM": "T_BLK_debris_fine_ORM"
+   },
+   "UVEscala": 1.33333,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.1973,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T29_cascajo.png a 1.5 m por repetición; rugosidad 0.95, metal 0.0 (en el ORM)"
+  },
+  "BLK_wood_worn": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_wood_worn_BC",
+    "N": "T_BLK_wood_worn_N",
+    "ORM": "T_BLK_wood_worn_ORM"
+   },
+   "UVEscala": 1.66667,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.0558,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T30_barniz_gastado.png a 1.2 m por repetición; rugosidad 0.62, metal 0.0 (en el ORM)"
+  },
+  "BLK_bark": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_bark_BC",
+    "N": "T_BLK_bark_N",
+    "ORM": "T_BLK_bark_ORM"
+   },
+   "UVEscala": 3.33333,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.0448,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T31_corteza.png a 0.6 m por repetición; rugosidad 0.95, metal 0.0 (en el ORM)"
   },
   "BLK_aluminium": {
    "maestro": "M_BLK_Color",

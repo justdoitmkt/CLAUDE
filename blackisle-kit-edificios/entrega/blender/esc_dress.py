@@ -24,6 +24,7 @@ from kit import escuela_campo as ec
 from kit import escuela_mando as ek  # noqa: F401
 from kit import circulation as cc  # noqa: F401
 from kit import escuela_mob as em
+from kit import escuela_piel as ep  # noqa: F401
 from kit import escuela_ruina as er  # noqa: F401
 from kit import escuela_utileria as ut
 from kit import farm as fa  # noqa: F401
@@ -384,7 +385,7 @@ def wood_pile(L=1.6, h=0.75, seed=0):
         n = int(L / (r * 2.02)) - (j % 2)
         for k in range(n):
             x = -L / 2 + r + (j % 2) * r + k * r * 2.02
-            ec.firewood(mb, _T(x, rr.uniform(-0.02, 0.02), r + j * r * 1.70) @ _Rz(90 + rr.uniform(-2, 2)) @ _Rx(rr.uniform(0, 360)), 0.38, r * rr.uniform(0.90, 1.0), int(rr.integers(1e5)), "wood_grey", split=rr.random() < 0.35)
+            ec.firewood(mb, _T(x, rr.uniform(-0.02, 0.02), r + j * r * 1.70) @ _Rz(90 + rr.uniform(-2, 2)) @ _Rx(rr.uniform(0, 360)), 0.38, r * rr.uniform(0.90, 1.0), int(rr.integers(1e5)), split=rr.random() < 0.45)
     for s in (-1, 1):
         for y in (-0.12, 0.12):
             ec.wood(mb, (s * (L / 2 + 0.035), y, 0.0), (s * (L / 2 + 0.035), y, h + 0.08), 0.045, 0.045, "wood_grey", up=(1, 0, 0), seed=seed + int(9 + s + 30 * y))
@@ -530,7 +531,7 @@ def enfermeria(cx):
     z.p("fo.floodlight_tripod(seed=2)", 3.35, 4.05, 180)
     z.p("st.medical_shelf(seed=1)", 0.012, 1.15, 90)
     z.p("st.medical_shelf(seed=2)", 0.012, 2.12, 90)
-    z.p("fa.metal_cabinet(seed=1)", 0.245, 4.35, 90)
+    z.p("ep.cabinet(1,'locker_green')", 0.245, 4.35, 90)
     z.p("cl.stretcher(seed=1)", 2.10, 0.48, 90)
     z.p("LK(6,2)", 4.75, 0.012, 180)
     z.p("cs.sink(seed=1)", z.LU - 0.012, 2.10, -90)
@@ -647,7 +648,7 @@ def herramienta(cx):
     z.p("cp.shelving(1.8,seed=2)", 0.012, 3.25, 90)
     z.p("fa.workbench(seed=2)", 2.0, 7.20, 0)
     z.p("fo.tactical_generator(seed=2)", 1.35, 5.45, 90)
-    z.p("fa.metal_cabinet(seed=2)", z.LU - 0.245, 1.1, -90)
+    z.p("ep.cabinet(2)", z.LU - 0.245, 1.1, -90)
     z.p("cp.pegboard(2.0,1.2,seed=1)", z.LU - 0.004, 2.9, -90, 0.95)
     for k, (u, v) in enumerate(((5.95, 2.1), (5.95, 2.5), (5.95, 2.9), (5.55, 2.3), (5.55, 2.72))):
         z.p(f"fo.jerry_can(seed={k % 2 + 1})", u, v, 90 + 6 * (k - 2))
@@ -754,7 +755,7 @@ def cocina(cx):
     z.p("pot_rail(1.8,1)", 4.75, 4.35, 0, CEIL - 0.001, solid=False)
     z.p("st.chest_freezer(seed=1)", 4.05, 0.45, 180)
     z.p("fa.sack_pile(8,seed=2)", 0.95, 7.00, 0)
-    z.p("ce.cylinder_rack(3,seed=2)", 1.70, 6.35, 90)
+    z.p("ce.cylinder_rack(2,seed=2,medical=False)", 1.70, 6.35, 90)
     z.p("fa.feed_sack(seed=2)", 2.10, 0.35, 170)
     z.p("fa.feed_sack(seed=3)", 2.75, 0.33, 190)
     z.p("po.drum(seed=6)", 9.25, 7.30)
@@ -835,7 +836,7 @@ def taller(cx):
     z.p("tire_stack(4,4)", 8.25, 0.55)
     z.p("tire_stack(2,5)", 8.75, 1.40)
     z.p("ce.cylinder_rack(3,seed=3)", z.LU - 0.18, 4.60, -90)
-    z.p("fa.metal_cabinet(seed=3)", z.LU - 0.245, 3.40, -90)
+    z.p("ep.cabinet(3)", z.LU - 0.245, 3.40, -90)
     z.p("cp.pegboard(2.0,1.2,seed=1)", 0.004, 3.60, 90, 0.95)
     z.p("cp.pegboard(2.0,1.2,seed=1)", 0.004, 5.70, 90, 0.95)
     z.p("ec.door_table(2)", 4.70, 4.10, 0)
@@ -1070,7 +1071,7 @@ def dormitorio_3(cx):
     z.p("tray_set(51,3,0.3,0.2)", 4.2, 3.2, 0, 0.312, solid=False)
     for (u, v, a) in ((3.4, 3.4, 80), (5.1, 2.9, -70)):
         z.p("em.school_chair(0)", u, v, a, 0.008)
-    z.p("fa.metal_cabinet(seed=2)", 7.35, 0.262, 180)
+    z.p("ep.cabinet(2)", 7.35, 0.262, 180)
     z.crates(2.35, 7.2, 90, 1, 2)
     z.bulb(4.3, 3.3)
     z.tubes((1.6, 4.8, 8.0), (2.2, 5.4), 0.4)
@@ -1232,6 +1233,8 @@ def pasillos(cx):
         z.p("st.bench(1.6,seed=1)" if lv == 1 else "em.school_chair(1)", 9.35, 14.2 if lv == 1 else 13.2, 90 if lv == 1 else -80)
         for x in range(6):
             z.p("ce.fluorescent()", 4.0 + 7.4 * x, 9.1, 0, CEIL, solid=False)
+        for k, (i0, i1) in enumerate(((1, 5), (9, 13)) if lv == 1 else ((2, 6), (8, 12))):         # series de focos por debajo de las trabes
+            z.lights([(E.XI[i], 9.55, BEAM - 0.01) for i in range(i0, i1 + 1)], 13, 11 + 4 * lv + k)
     z = Zone(cx, "galerias1", _T(0, 0, E.Z1))
     z.p("po.drum(seed=2)", 8.55, 30.65)
     z.p("po.drum(seed=3)", 8.55, 31.30)
@@ -1403,6 +1406,27 @@ def FB(seed=0):
 # ------------------------------------------------------------------------------------------------------------ patio
 def patio(cx):
     z = Zone(cx, "patio", _T(0, 0, E.ZY), group="Camp")
+    # juntas del firme cada 3,24 m, azolvadas, con hierba suelta (piezas aparte: se pueden borrar)
+    x0, y0, nx, ny = E.YA, E.YA, int(round((E.W - 2 * E.YA) / E.B)), int((E.YP - E.YA) / E.B)
+    r = rng(71)
+    for i in range(1, nx):
+        for j in range(ny):
+            z.p(f"ep.joint(3.2,{(i * 3 + j) % 4})", x0 + i * E.B, y0 + (j + 0.5) * E.B, 90 if (i + j) % 2 else -90, solid=False)
+    for j in range(1, ny + 1):
+        for i in range(nx):
+            z.p(f"ep.joint(3.2,{(i + j * 2) % 4})", x0 + (i + 0.5) * E.B, y0 + j * E.B, 0 if (i + j) % 2 else 180, solid=False)
+    for k in range(64):
+        i, j, t = int(r.integers(1, nx)), int(r.integers(1, ny + 1)), r.uniform(0.0, 1.0) ** 1.6
+        x, y = (x0 + i * E.B, y0 + (j - t) * E.B) if k % 2 else (x0 + (i - t) * E.B, y0 + j * E.B)
+        if math.hypot(x - 22.7, y - 21.5) < 3.0:
+            continue
+        for q in range(1 + int(r.integers(0, 3))):
+            z.p(f"ep.weed({int(r.integers(5))})", x + (0 if k % 2 else r.uniform(-0.14, 0.14)), y + (r.uniform(-0.14, 0.14) if k % 2 else 0), r.uniform(0, 30) + (90 if k % 2 else 0), solid=False)
+    for (x, y) in ((x0 + 0.05, 14.2), (x0 + 0.05, 19.6), (x0 + 0.05, 27.9), (E.W - x0 - 0.05, 12.3), (E.W - x0 - 0.05, 22.8), (E.W - x0 - 0.05, 30.1), (15.1, y0 + 0.05), (27.4, y0 + 0.05), (20.6, E.YP - 0.05), (31.9, E.YP - 0.05)):
+        for q in range(3):                                    # al pie del escalón de las galerías
+            h = r.uniform(-0.35, 0.35)
+            v = x < x0 + 1 or x > E.W - x0 - 1
+            z.p(f"ep.weed({int(r.integers(5))})", x + (0 if v else h), y + (h if v else 0), 90 if v else 0, solid=False)
     z.p("ec.fire_pit(2)", 22.7, 21.5)
     for k in range(4):
         a = 90 * k + 20

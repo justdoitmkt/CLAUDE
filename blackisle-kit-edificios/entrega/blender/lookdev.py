@@ -253,6 +253,8 @@ BASE_COLORS = {   # color de material simple (los no-concreto) + rugosidad + met
     "wall_brick": ((0.46, 0.25, 0.19), 0.66, 0.0), "wood_gym": ((0.47, 0.36, 0.25), 0.55, 0.0),
     "locker_grey": ((0.40, 0.43, 0.42), 0.48, 0.15), "locker_green": ((0.13, 0.25, 0.19), 0.46, 0.15),
     "chalkboard": ((0.16, 0.25, 0.20), 0.8, 0.0),
+    "slab_worn": ((0.50, 0.48, 0.44), 0.9, 0.0), "debris_fine": ((0.48, 0.44, 0.38), 0.95, 0.0),
+    "wood_worn": ((0.42, 0.30, 0.19), 0.62, 0.0), "bark": ((0.28, 0.23, 0.18), 0.95, 0.0),
 }
 TEX_FOR = {  # material -> (textura, tamaño m)
     "concrete": ("T1_concrete.png", 3.0), "plaster": ("T2_old_plaster_paint.png", 2.4), "brick": ("S1_brick_red_worn.png", 2.0),

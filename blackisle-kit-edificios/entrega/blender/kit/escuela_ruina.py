@@ -10,6 +10,7 @@ from . import clinic_equipo as ce
 from . import damage as dm
 from . import escuela as es
 from . import escuela_campo as ec
+from . import escuela_piel as ep
 from .common import MB, rng
 from .escuela import _Rx, _Ry, _Rz, _T, bx
 
@@ -155,16 +156,88 @@ def slab_rebar(mb, hole, x0, x1, y0, y1, zt, t=0.14, sp=0.20, seed=0, hang=0.30,
     return len(ends)
 
 
-def stub(w=0.25, d=0.36, h=0.30, n=6, length=0.6, seed=0):
-    """Muñón roto de trabe o columna con su armado: crece hacia +Z, w en X, d en Y."""
-    return dm.rebar_nest(seed=seed, n=n, length=length, stump=(w, d, h), r=0.0079)
+def stub(w=0.25, d=0.36, h=0.30, n=6, length=0.6, seed=0, mat="wall_cream"):
+    """Muñón roto de trabe o columna: caras planas pintadas, recubrimiento botado en los cantos, fractura inclinada en lascas con el
+    agregado a la vista y su armado (varillas, estribos). Crece hacia +Z, w en X, d en Y."""
+    rr = rng(seed)
+    o = ec.nz_(ec.off_(rr))
+    mb = MB()
+    hw, hd = w / 2, d / 2
+    nx, ny = max(10, int(w / 0.0115)), max(10, int(d / 0.0115))
+    ta = rr.uniform(0, 2 * PI)
+    tilt = Vector((math.cos(ta), math.sin(ta))) * rr.uniform(0.30, 0.55)
+    C = [(rr.uniform(-hw, hw), rr.uniform(-hd, hd), rr.uniform(-0.030, 0.030), rr.normal(0, 0.42), rr.normal(0, 0.42)) for _ in range(int(w * d / 0.0034) + 6)]
+    H0 = h * 0.86
+
+    def top(x, y):                                            # lascas: cada celda es un plano propio
+        qx, qy = x + 0.010 * o(x * 28, y * 28), y + 0.010 * o(x * 28, y * 28, 7)
+        c = min(C, key=lambda c: (qx - c[0]) ** 2 + (qy - c[1]) ** 2)
+        e = max(abs(x) / hw, abs(y) / hd)
+        z = H0 + tilt.x * x + tilt.y * y + c[2] + c[3] * (x - c[0]) + c[4] * (y - c[1]) + 0.006 * o(x * 60, y * 60, 3)
+        return max(h * 0.42, z - 0.045 * max(0.0, (e - 0.72) / 0.28) ** 1.5 * (1 + o(x * 9, y * 9, 5)))
+
+    def cover(x, y, z, zt):                                   # recubrimiento botado cerca de la fractura
+        a = max(0.0, 1 - (zt - z) / (0.075 + 0.055 * o(x * 7, y * 7, 11)))
+        return (0.010 + 0.022 * max(0.0, 0.5 + o(x * 11, y * 11, 13))) * a ** 0.55 if a > 0 else 0.0
+
+    def inset(x, y, k):
+        e = max(abs(x) / hw, abs(y) / hd)
+        f = 1 - k / min(hw, hd) * max(0.0, (e - 0.55) / 0.45)
+        return x * f, y * f
+    X = [-hw + w * i / nx for i in range(nx + 1)]
+    Y = [-hd + d * j / ny for j in range(ny + 1)]
+    T = {}
+    for i, x in enumerate(X):
+        for j, y in enumerate(Y):
+            zt = top(x, y)
+            px, py = inset(x, y, cover(x, y, zt, zt))
+            T[i, j] = mb.bm.verts.new((px, py, zt))
+    for i in range(nx):
+        for j in range(ny):
+            mb.face([T[i, j], T[i + 1, j], T[i + 1, j + 1], T[i, j + 1]], "debris_fine")
+    ring = [(i, 0) for i in range(nx)] + [(nx, j) for j in range(ny)] + [(i, ny) for i in range(nx, 0, -1)] + [(0, j) for j in range(ny, 0, -1)]
+    cols, nz_s = [], 14
+    for (i, j) in ring:
+        x, y, zt = X[i], Y[j], T[i, j].co.z
+        ch = 0.0045 if (i in (0, nx) and j in (0, ny)) else 0.0                    # canto de la columna boleado
+        col = []
+        for q in range(nz_s):
+            t = 1 - (1 - q / nz_s) ** 1.9
+            z = zt * t
+            k = cover(x, y, z, zt)
+            px, py = inset(x, y, k)
+            col.append(mb.bm.verts.new((px - math.copysign(ch, x) * (ch > 0), py - math.copysign(ch, y) * (ch > 0), z)))
+            col[-1].index = 0
+        cols.append((col + [T[i, j]], [cover(x, y, zt * (1 - (1 - q / nz_s) ** 1.9), zt) for q in range(nz_s)] + [1.0]))
+    for a in range(len(ring)):
+        (A, ka), (B_, kb) = cols[a], cols[(a + 1) % len(ring)]
+        for q in range(nz_s):
+            mb.face([A[q], B_[q], B_[q + 1], A[q + 1]], mat if max(ka[q + 1], kb[q + 1]) < 0.0035 else "concrete")
+    # armado: esquinas y medios, a 45 mm del paño
+    r = 0.0079
+    cx, cy = hw - 0.048, hd - 0.048
+    pos = [(-cx, -cy), (cx, -cy), (cx, cy), (-cx, cy), (0, -cy), (0, cy), (cx, 0), (-cx, 0)][:n]
+    with dm._detail("high", aaa=True):
+        for (bx_, by) in pos:
+            out = Vector((bx_, by, 0)).normalized()
+            bend = (out * rr.uniform(0.4, 1.0) + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), 0)) * 0.6).normalized()
+            L = length * rr.uniform(0.5, 1.1) * (0.35 if rr.random() < 0.15 else 1.0)
+            z = top(bx_, by)
+            p = [Vector((bx_, by, z - 0.05)), Vector((bx_, by, z - 0.004))]
+            q = dm._rebar_path(rr, p[-1], Vector((rr.uniform(-0.04, 0.04), rr.uniform(-0.04, 0.04), 1)).normalized(), L, bend,
+                               kind=("bent", "bent", "kink", "straight", "hook")[int(rr.integers(5))])
+            dm._rebar(mb, [p[0]] + q, r)
+        zm = max(v.co.z for v in T.values())
+        for k, (dz, tl, op) in enumerate(((0.030, 5, 0.0), (0.115, 20, 0.05))):
+            dm._stirrup(mb, 0.0, 0.0, zm + dz, cx + r + 0.004, cy + r + 0.004, rr, tilt=(rr.uniform(-tl, tl), rr.uniform(-tl, tl)), open_=op)
+    return mb
 
 
 def fallen_beam(L=2.3, w=0.25, d=0.36, seed=0, mat="wall_cream"):
     """Tramo de trabe caído, con las dos puntas rotas y su varilla; a lo largo de X, apoyado en z = 0."""
     mb = MB()
-    n = dm.rebar_nest(seed=seed, n=5, length=0.45, stump=(w - 0.004, d - 0.004, 0.26), r=0.0079)
-    m = dm.rebar_nest(seed=seed + 7, n=5, length=0.55, stump=(w - 0.004, d - 0.004, 0.26), r=0.0079)
+    n = stub(w - 0.001, d - 0.001, 0.26, 6, 0.45, seed, mat)
+    m = stub(w - 0.001, d - 0.001, 0.26, 6, 0.55, seed + 7, mat)
     bx(mb, (-L / 2, -w / 2, 0.0), (L / 2, w / 2, d), mat, r=0.012, seg=2)
     A = _T(0, 0, d / 2)
     mb.join(n, A @ _T(L / 2 - 0.01, 0, 0) @ _Ry(90) @ _Rz(90))
@@ -194,7 +267,7 @@ def slab_panel(L=2.6, w=2.1, t=0.14, seed=0, top="terrazzo", bottom="wall_cream"
 
 def rubble(R=1.8, n=95, seed=0, bricks=30):
     """Montón de derrumbe: cascos de concreto y cascajo con tabiques encima y alrededor."""
-    mb = dm.rubble_pile(R, seed=seed, n=n)
+    mb = ep.remap(dm.rubble_pile(R, seed=seed, n=n), {"rubble": "debris_fine", "sand": "debris_fine", "mortar": "debris_fine", "plaster": "wall_cream"})
     b = loose_bricks(R * 3.0, R * 3.0, bricks, seed + 5)
     from mathutils.bvhtree import BVHTree
     bvh = BVHTree.FromBMesh(mb.bm)

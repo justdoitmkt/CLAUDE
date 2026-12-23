@@ -109,14 +109,14 @@ def east_gone_1(y, z):
 def slabs(inter, roof):
     yard = (YA, W - YA, YA, YP)
     es.slab(inter, TW, W - TW, TW, YG, Z1, Z1, top="terrazzo", bottom="concrete", edge="concrete", holes=[yard])
-    es.slab(inter, YA, W - YA, YA, YP, ZY, ZY, top="concrete", bottom="concrete", edge="concrete")
+    es.slab(inter, YA, W - YA, YA, YP, ZY, ZY, top="slab_worn", bottom="concrete", edge="concrete")
     fx = [x for x in np.arange(12 * B - 0.3, W - 0.3, 0.08)]
     fy = [y for y in np.arange(0.3, 6.4, 0.08)]
     es.slab(inter, 0.25, W - 0.25, 0.25, YG, Z2, SL, top="terrazzo", bottom="wall_cream", edge="concrete", holes=[yard], cut=hole_slab, cut_xs=fx,
             cut_ys=fy, seed=5, jitter=0.028)
     e = 0.35
     hatch = (*HATCH,)
-    es.slab(roof, -e, W + e, -e, YG, ZR, SL, top="concrete", bottom="wall_cream", edge="concrete", holes=[(YA - 0.26, W - YA + 0.26, YA - 0.30 + 0.60, YP - 0.30), hatch],
+    es.slab(roof, -e, W + e, -e, YG, ZR, SL, top="slab_worn", bottom="wall_cream", edge="concrete", holes=[(YA - 0.26, W - YA + 0.26, YA - 0.30 + 0.60, YP - 0.30), hatch],
             cut=lambda x, y: hole_roof(x, y), cut_xs=[x for x in np.arange(12 * B, W + e, 0.08)], cut_ys=[y for y in np.arange(-e, 5.2, 0.08)],
             seed=6, jitter=0.028)
 

@@ -27,14 +27,16 @@ ENT = os.path.abspath(os.path.join(BL, ".."))
 IDS = ["APT_A_5p", "APT_B_4p", "APT_C_3p", "APT_D_4p", "CAB_1_tablones", "CAB_2_pilotes", "CAB_3_ladrillo", "MUE_1_carga",
        "HOS_1_pueblo", "GRA_1_tienda", "COM_1_antena", "MIL_1_almacen", "MIL_2_avanzada", "ESC_1_escuela"]
 # texturas de la serie de asentamientos: viajan en el ZIP "base" (con manifiesto e importador) para no rehacer el ZIP común de 100 MB
-SERIE_2 = ["wall_cream", "wall_teal", "wall_brick", "wood_gym", "locker_grey", "locker_green", "chalkboard"]
+SERIE_2 = ["wall_cream", "wall_teal", "wall_brick", "wood_gym", "locker_grey", "locker_green", "chalkboard",
+           "slab_worn", "debris_fine", "wood_worn", "bark"]
 # relieve por material para el normal derivado del albedo (madera y ladrillo marcados; aplanado y metal suaves)
 NORMAL_STRENGTH = {"wood_red": 6.0, "block": 5.0, "tile_clay": 4.0, "concrete": 4.0, "plaster": 3.0, "wood": 6.0, "wood_dark": 6.0, "wood_grey": 6.0, "brick": 7.0, "tile": 5.0,
                    "metal_rust": 3.5, "metal_paint": 3.0, "roof_metal": 3.5, "roof_metal_light": 3.0,
                    "terrazzo": 1.2, "tile_white": 2.5, "ceiling_tile": 2.0, "paint_mint": 0.6, "paint_green": 0.6, "paint_white": 0.6,
                    "wood_varnish": 3.0, "galvanized": 1.2, "gravel": 7.0, "canvas": 1.5, "sandbag": 3.0, "geotextile": 2.0,
                    "wood_od": 4.0, "net": 1.0, "plywood": 3.0, "paint_od": 0.6, "paint_tan": 0.6, "rack_orange": 0.6, "rack_blue": 0.6,
-                   "wall_cream": 4.0, "wall_teal": 3.0, "wall_brick": 5.0, "wood_gym": 2.5, "locker_grey": 1.5, "locker_green": 1.5, "chalkboard": 1.2}
+                   "wall_cream": 4.0, "wall_teal": 3.0, "wall_brick": 5.0, "wood_gym": 2.5, "locker_grey": 1.5, "locker_green": 1.5, "chalkboard": 1.2,
+                   "slab_worn": 3.0, "debris_fine": 7.0, "wood_worn": 2.5, "bark": 8.0}
 COLOR_ONLY = ["aluminium", "fabric", "cable", "plastic", "sand", "vegetation", "mortar", "paper",
               "plastic_blue", "linen", "sign_red", "sign_white", "sign_blue", "sign_green", "paint_yellow", "vinyl", "steel", "rubber", "wool_blue", "enamel",
               "hay", "burlap", "cardboard", "amber", "copper", "radome", "brass", "gunmetal", "polymer"]

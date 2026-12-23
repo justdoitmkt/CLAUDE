@@ -168,26 +168,56 @@ def flue(mb, pts, r=0.076, mat="metal_rust", joints=0.61, bend=0.13, cap=False):
             pipe(mb, [(p.x + (r + 0.002) * c, p.y + (r + 0.002) * s, p.z - 0.05), (p.x + (r + 0.002) * c, p.y + (r + 0.002) * s, p.z + 0.03), (p.x + 0.11 * c, p.y + 0.11 * s, p.z + 0.104)], 0.0035, mat, bend=0.02, seg=10)
 
 
-def firewood(mb, M, L=0.34, r=0.045, seed=0, mat="wood_grey", split=True):
-    """Leño rajado (cuarto de tronco con corteza) o rollizo; largo en X."""
+def firewood(mb, M, L=0.34, r=0.045, seed=0, mat="bark", split=True, core="wood"):
+    """Leño con corteza: rollizo, o rajado en cuarto (corteza por fuera, dos caras de raja al corazón); testas aserradas. Largo en X."""
     rr = rng(seed)
     o = nz_(off_(rr))
-    n = 26
-    prof = []
-    for k in range(n):
-        a = 2 * PI * k / n
-        if split and math.sin(a) > -0.05:
-            q = r * (0.35 + 0.65 * abs(math.cos(a)) ** 0.7)
-        else:
-            q = r
-        prof.append((q * math.cos(a), q * math.sin(a) * (0.75 if split else 1.0)))
-    rings = []
-    ph = rr.uniform(-0.12, 0.12)
-    for i in range(19):
-        x = -L / 2 + L * i / 18
-        rings.append([(x + (0.008 * o(y * 60, z * 60, i > 9) if i in (0, 18) else 0.0), y * (1 + 0.13 * o(x * 11, y * 40) + 0.06 * o(x * 34, y * 120, 3)) + ph * x * 0.2,
-                       z * (1 + 0.13 * o(x * 11, 5 + z * 40) + 0.06 * o(x * 34, z * 120, 8)) + 0.05 * ph * x) for (y, z) in prof])
-    loft(mb, rings, mat, m=M, soft=False)
+    if split:                                                 # cuarto de tronco: arco de corteza de 100 grados y dos caras planas
+        R = r * 1.32
+        a0, a1 = math.radians(-140), math.radians(-40)
+        arc = [(R * math.cos(a0 + (a1 - a0) * k / 13), R * math.sin(a0 + (a1 - a0) * k / 13) + R * 0.62) for k in range(14)]
+        ap = (rr.uniform(-0.1, 0.1) * r, R * 0.62)
+        f1 = [(arc[-1][0] + (ap[0] - arc[-1][0]) * k / 7, arc[-1][1] + (ap[1] - arc[-1][1]) * k / 7) for k in range(1, 8)]
+        f2 = [(ap[0] + (arc[0][0] - ap[0]) * k / 7, ap[1] + (arc[0][1] - ap[1]) * k / 7) for k in range(1, 7)]
+        prof, nb = arc + f1 + f2, 13
+    else:
+        prof, nb = [(r * math.cos(2 * PI * k / 24), r * math.sin(2 * PI * k / 24)) for k in range(24)], 24
+    n, ns = len(prof), 14
+    bow = rr.uniform(-0.012, 0.012)
+    rows = []
+    for i in range(ns + 1):
+        t = i / ns
+        x = L * (t - 0.5)
+        row = []
+        for k, (y, z) in enumerate(prof):
+            bark = k <= nb if split else True
+            g = 1 + ((0.055 * o(x * 9, y * 45, z * 45) + 0.045 * o(x * 22, y * 150, z * 150)) if bark else 0.0)
+            s = 0.0 if bark else 0.0035 * o(x * 5, y * 160, z * 160)      # raja fibrosa
+            row.append(Vector((x + (0.003 * o(y * 50, z * 50, i) if i in (0, ns) else 0.0), y * g + s, z * g + s + bow * math.sin(PI * t))))
+        rows.append(row)
+    t = MB()
+    V = [[t.bm.verts.new(M @ p) for p in row] for row in rows]
+    with t.soft():
+        for i in range(ns):
+            for k in range(n):
+                kk = (k + 1) % n
+                t.face([V[i][k], V[i][kk], V[i + 1][kk], V[i + 1][k]], mat if (not split or k < nb) else core)
+    for i, rev in ((0, True), (ns, False)):                   # testa: anillo de corteza y corazón aserrado
+        c = sum((p for p in rows[i]), Vector()) / n
+        c.z = c.z if not split else c.z * 1.0
+        e = [[t.bm.verts.new(M @ (c + (p - c) * q + Vector(((-1 if rev else 1) * h, 0, 0)))) for p in rows[i]] for (q, h) in ((1.0, 0.0), (0.90, 0.0012), (0.45, 0.0016))]
+        for a in range(2):
+            for k in range(n):
+                kk = (k + 1) % n
+                f = [e[a][k], e[a][kk], e[a + 1][kk], e[a + 1][k]]
+                t.face(f if not rev else f[::-1], mat if a == 0 and (not split or k < nb) else core)
+        t.face(e[2] if not rev else e[2][::-1], core)
+    # sentido de las caras: hacia afuera
+    import bmesh
+    bmesh.ops.remove_doubles(t.bm, verts=list(t.bm.verts), dist=1e-7)
+    bmesh.ops.recalc_face_normals(t.bm, faces=list(t.bm.faces))
+    mb.join(t)
+    t.bm.free()
 
 
 def drum_stove(seed=0, flue_to=None, legs=0.14, fire=True):
@@ -238,7 +268,7 @@ def drum_stove(seed=0, flue_to=None, legs=0.14, fire=True):
     if fire:
         lathe(mb, [(0.0, legs + 0.10), (0.10, legs + 0.095), (0.20, legs + 0.075), (0.278, legs + 0.03)], "rubble", seg=40)
         for k in range(6):
-            firewood(mb, _T(rr.uniform(-0.05, 0.05), rr.uniform(-0.08, 0.10), legs + 0.13 + 0.035 * k) @ _Rz(rr.uniform(-70, 70)) @ _Ry(rr.uniform(-12, 12)) @ _Rx(rr.uniform(0, 360)), 0.32, 0.036, seed + k, "rubber" if k < 3 else "wood_grey")
+            firewood(mb, _T(rr.uniform(-0.05, 0.05), rr.uniform(-0.08, 0.10), legs + 0.13 + 0.035 * k) @ _Rz(rr.uniform(-70, 70)) @ _Ry(rr.uniform(-12, 12)) @ _Rx(rr.uniform(0, 360)), 0.32, 0.036, seed + k, *(("rubber", True, "rubber") if k < 3 else ("bark", True, "wood")))
     return mb
 
 
@@ -255,7 +285,7 @@ def burn_barrel(seed=0):
         lean = rr.uniform(8, 20)
         x0 = 0.215 - (L * math.sin(math.radians(lean))) / 2 if k < 6 else rr.uniform(-0.03, 0.03)
         firewood(mb, _Rz(a) @ _T(x0, 0, 0.56 + L * math.cos(math.radians(lean)) / 2) @ _Ry(lean + 90) @ _Rx(rr.uniform(0, 360)), L, rr.uniform(0.026, 0.038),
-                 seed * 7 + k, "rubber" if k % 3 else "wood_grey", split=k % 2 == 0)
+                 seed * 7 + k, "rubber" if k % 3 else "bark", split=k % 2 == 0, core="rubber" if k % 3 else "wood")
     return mb
 
 
@@ -295,7 +325,7 @@ def fire_pit(seed=0, tripod=True):
         c.bm.free()
     for k in range(8):
         a = 360 * k / 8 + rr.uniform(-15, 15)
-        firewood(mb, _Rz(a) @ _T(0.17, 0, 0.17) @ _Ry(rr.uniform(38, 50)) @ _Rx(rr.uniform(0, 360)), rr.uniform(0.38, 0.52), rr.uniform(0.028, 0.042), seed + 31 * k, "rubber" if k % 3 else "wood_grey", split=k % 2 == 0)
+        firewood(mb, _Rz(a) @ _T(0.17, 0, 0.17) @ _Ry(rr.uniform(38, 50)) @ _Rx(rr.uniform(0, 360)), rr.uniform(0.38, 0.52), rr.uniform(0.028, 0.042), seed + 31 * k, "rubber" if k % 3 else "bark", split=k % 2 == 0, core="rubber" if k % 3 else "wood")
     if tripod:
         top = Vector((0, 0, 1.45))
         for k in range(3):
@@ -323,7 +353,7 @@ def fire_pit(seed=0, tripod=True):
 
 
 # ------------------------------------------------------------------------------------------------------------ gimnasio
-def bleachers(L=6.4, rows=5, seed=0, missing=(), mat="wood_varnish", fr="metal_paint", rail=True):
+def bleachers(L=6.4, rows=5, seed=0, missing=(), mat="wood_worn", fr="metal_paint", rail=True):
     """Gradas de tubo y tablón: contrahuella 203 y huella 610, asiento de 240 x 38 a 432 del piso, estribo corrido, marcos a cada
     1,83 m con base, diagonal y cruces traseras. Sube hacia +Y; la primera fila queda en y = 0. missing: {(fila, 's'|'f')} sin tablón."""
     rr = rng(seed)
@@ -563,46 +593,46 @@ def stage(w=11.0, d=4.6, h=0.95, seed=0, curtain_h=3.7):
     for k in range(int(w / 0.55) + 1):                        # largueros bajo la duela
         x = -w / 2 + 0.05 + (w - 0.10) * k / int(w / 0.55)
         bx(mb, (x - 0.022, 0.062, h - 0.165), (x + 0.022, d - 0.031, h - 0.0235), "wood_grey", r=0.003, seg=1)
-    bx(mb, (-w / 2 - 0.02, -0.030, h - 0.040), (w / 2 + 0.02, 0.0545, h + 0.0015), "wood_varnish", r=0.012, seg=3)
+    bx(mb, (-w / 2 - 0.02, -0.030, h - 0.040), (w / 2 + 0.02, 0.0545, h + 0.0015), "wood_worn", r=0.012, seg=3)
     m = int(round(w / 1.10))
     for s in (0, 1, 2):                                       # frente (0) y costados (1, 2)
         L = w if s == 0 else d
         mm = m if s == 0 else int(round(d / 1.15))
         M = Matrix.Identity(4) if s == 0 else (_T(-w / 2, 0, 0) @ _Rz(90) @ Matrix.Scale(-1, 4, (0, 1, 0)) if False else (_T(-w / 2, d / 2, 0) @ _Rz(-90) if s == 1 else _T(w / 2, d / 2, 0) @ _Rz(90)))
         x0 = -L / 2
-        bx(mb, (x0, 0.012, 0.0), (x0 + L, 0.030, h - 0.041), "wood_varnish", r=0.002, seg=1, m=M)
-        bx(mb, (x0, -0.006, 0.0), (x0 + L, 0.0118, 0.125), "wood_varnish", r=0.004, seg=2, m=M)
-        bx(mb, (x0, -0.002, h - 0.135), (x0 + L, 0.0118, h - 0.042), "wood_varnish", r=0.003, seg=2, m=M)
+        bx(mb, (x0, 0.012, 0.0), (x0 + L, 0.030, h - 0.041), "wood_worn", r=0.002, seg=1, m=M)
+        bx(mb, (x0, -0.006, 0.0), (x0 + L, 0.0118, 0.125), "wood_worn", r=0.004, seg=2, m=M)
+        bx(mb, (x0, -0.002, h - 0.135), (x0 + L, 0.0118, h - 0.042), "wood_worn", r=0.003, seg=2, m=M)
         for k in range(mm + 1):
             c = min(max(x0 + L * k / mm, x0 + 0.045), x0 + L - 0.045)
-            bx(mb, (c - 0.045, -0.002, 0.1252), (c + 0.045, 0.0118, h - 0.1352), "wood_varnish", r=0.003, seg=2, m=M)
+            bx(mb, (c - 0.045, -0.002, 0.1252), (c + 0.045, 0.0118, h - 0.1352), "wood_worn", r=0.003, seg=2, m=M)
     rise = h / 5
     for s in (-1, 1):                                        # escalinatas de madera adosadas al frente
         cx = s * (w / 2 - 0.75)
         for k in range(4):
             z = rise * (k + 1)
             y1 = -0.032 - 0.29 * (3 - k)
-            bx(mb, (cx - 0.52, y1 - 0.315, z - 0.030), (cx + 0.52, y1, z), "wood_varnish", r=0.008, seg=3)
-            bx(mb, (cx - 0.48, y1 - 0.290, z - rise + (0.0002 if k else 0.0)), (cx + 0.48, y1 - 0.270, z - 0.0302), "wood_varnish", r=0.002, seg=1)
+            bx(mb, (cx - 0.52, y1 - 0.315, z - 0.030), (cx + 0.52, y1, z), "wood_worn", r=0.008, seg=3)
+            bx(mb, (cx - 0.48, y1 - 0.290, z - rise + (0.0002 if k else 0.0)), (cx + 0.48, y1 - 0.270, z - 0.0302), "wood_worn", r=0.002, seg=1)
         for sx in (-1, 1):
             t = MB()
             prof = [(-0.032, 0.0), (-0.032 - 0.29 * 4, 0.0)]
             for k in range(4):
                 y1 = -0.032 - 0.29 * (3 - k)
                 prof += [(y1 - 0.29, rise * (k + 1) - 0.0305), (y1 - 0.0005, rise * (k + 1) - 0.0305)]
-            t.plate([(a, b) for (a, b) in prof], 0.022, "wood_varnish", m=frame(Vector((cx + sx * 0.49 - 0.011, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))))
+            t.plate([(a, b) for (a, b) in prof], 0.022, "wood_worn", m=frame(Vector((cx + sx * 0.49 - 0.011, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))))
             mb.join(t)
             t.bm.free()
     # boca de escena: pilastras, dintel con moldura, riel con argollas
     H = h + curtain_h
     for s in (-1, 1):
         x = s * (w / 2 - 0.20)
-        bx(mb, (x - 0.19, 0.30, h + 0.001), (x + 0.19, 0.42, H + 0.40), "wood_varnish", r=0.006, seg=2)
-        bx(mb, (x - 0.215, 0.275, h + 0.0012), (x + 0.215, 0.445, h + 0.16), "wood_varnish", r=0.008, seg=2)
+        bx(mb, (x - 0.19, 0.30, h + 0.001), (x + 0.19, 0.42, H + 0.40), "wood_worn", r=0.006, seg=2)
+        bx(mb, (x - 0.215, 0.275, h + 0.0012), (x + 0.215, 0.445, h + 0.16), "wood_worn", r=0.008, seg=2)
         for z in (h + 0.20, ):
-            bx(mb, (x - 0.13, 0.290, z), (x + 0.13, 0.2995, H + 0.30), "wood_varnish", r=0.004, seg=2)
-    bx(mb, (-w / 2 + 0.02, 0.29, H + 0.4005), (w / 2 - 0.02, 0.43, H + 0.62), "wood_varnish", r=0.006, seg=2)
-    bx(mb, (-w / 2 - 0.02, 0.25, H + 0.6205), (w / 2 + 0.02, 0.46, H + 0.68), "wood_varnish", r=0.012, seg=3)
+            bx(mb, (x - 0.13, 0.290, z), (x + 0.13, 0.2995, H + 0.30), "wood_worn", r=0.004, seg=2)
+    bx(mb, (-w / 2 + 0.02, 0.29, H + 0.4005), (w / 2 - 0.02, 0.43, H + 0.62), "wood_worn", r=0.006, seg=2)
+    bx(mb, (-w / 2 - 0.02, 0.25, H + 0.6205), (w / 2 + 0.02, 0.46, H + 0.68), "wood_worn", r=0.012, seg=3)
     iw = w - 0.80
     pipe(mb, [(-iw / 2, 0.62, H + 0.33), (iw / 2, 0.62, H + 0.33)], 0.021, "steel", seg=24)
     for k in range(6):
@@ -670,7 +700,7 @@ def block_bench(L=1.9, seed=0, courses=2, mat="wood_grey"):
     return mb
 
 
-def panel_door_leaf(mb, M, w=0.90, h=2.10, t=0.040, seed=0, mat="wood_varnish", knob_hole=True):
+def panel_door_leaf(mb, M, w=0.90, h=2.10, t=0.040, seed=0, mat="wood_worn", knob_hole=True):
     """Hoja de puerta entablerada de salón: largueros, peinazos y seis tableros rehundidos por ambas caras. Local: 0..w x 0..h, y 0..t."""
     rr = rng(seed)
     s, rl = 0.115, [0.0, 0.24, 0.0, 0.0]
@@ -696,7 +726,7 @@ def panel_door_leaf(mb, M, w=0.90, h=2.10, t=0.040, seed=0, mat="wood_varnish", 
             disc(mb, M @ Vector((w - 0.058, y + sg * 0.0024, 1.0)), M.to_3x3() @ Vector((0, sg, 0)), 0.013, 0.0006, "rubber", seg=20, ch=0.0002)
 
 
-def door_table(seed=0, base="trestle", mat="wood_varnish"):
+def door_table(seed=0, base="trestle", mat="wood_worn"):
     """Mesa de comedor improvisada: una puerta de salón acostada sobre burros de 2 x 4 o sobre dos tambos."""
     rr = rng(seed)
     mb = MB()
@@ -846,7 +876,7 @@ def bar_gate(w=2.4, h=2.3, seed=0, leaves=2, open_deg=(0, 0), plate=0.95, mat="m
     return mb
 
 
-def scrap_wall(L=3.0, h=2.2, seed=0, posts=True, mat="roof_metal", front="pallet"):
+def scrap_wall(L=3.0, h=2.2, seed=0, posts=True, mat="mix", front="pallet"):
     """Barricada de lámina: polines clavados, dos largueros, hojas de lámina ondulada de distinta altura traslapadas y torcidas, una
     refuerzo por el frente, puntales atrás. Frente a -Y.
     front: pallet (tarima recargada) | none | boards (tablas clavadas cruzadas) | plate (placa oxidada atornillada) | door (hoja de puerta
@@ -868,7 +898,7 @@ def scrap_wall(L=3.0, h=2.2, seed=0, posts=True, mat="roof_metal", front="pallet
         w = min(rr.uniform(0.68, 0.86), L / 2 + 0.08 - x)
         H = h * rr.uniform(0.86, 1.08)
         rot = rr.uniform(-2.2, 2.2)
-        sheet(mb, _T(x, -0.044 - 0.012 * (k % 2), 0.0) @ _Ry(rot), w, 0.02 + rr.uniform(0, 0.05), H, mat if rr.random() < 0.7 else "metal_rust", bend=0.022, seed=seed + 11 * k, screws=(0.35, h * 0.72), nz=16)
+        sheet(mb, _T(x, -0.044 - 0.012 * (k % 2), 0.0) @ _Ry(rot), w, 0.02 + rr.uniform(0, 0.05), H, mat if mat != "mix" else ("roof_metal", "galvanized", "roof_metal_light", "locker_grey", "metal_rust", "galvanized", "locker_green", "roof_metal")[int(rr.integers(8))], bend=0.022, seed=seed + 11 * k, screws=(0.35, h * 0.72), nz=16)
         x += w - rr.uniform(0.06, 0.11)
         k += 1
 

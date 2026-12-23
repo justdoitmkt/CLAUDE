@@ -8,6 +8,7 @@ from mathutils import Vector
 
 import esc_builder as E
 import esc_dress as D
+from kit import cladding as cl
 from kit import escuela_ruina as er
 from kit.common import MB, rng
 from kit.escuela import _Rx, _Ry, _Rz, _T
@@ -26,10 +27,10 @@ def derrumbe(cx):
     z.raw(lambda t: er.slab_rebar(t, E.hole_roof, 12 * B, W + 0.33, -0.33, 5.4, ZR, E.SL, seed=8, hang=0.42,
                                   keep=lambda x, y: x < W + 0.33 and y > -0.33 and not E.hole_roof(x, y), chunks=3))
     # columnas y trabes que tronaron
-    z.p("er.stub(0.392,0.392,0.52,8,0.95,2)", W - 0.15, 0.15, 0, Z2 + 2.03, solid=False)
-    z.p("er.stub(0.292,0.392,0.36,8,0.75,5)", 13 * B, 0.15, 0, Z2 + 0.88, solid=False)
-    z.p("er.stub(0.246,0.352,0.34,6,0.75,3)", 13 * B, 5.58, 0, Z2 - E.SL - 0.18, solid=False, tilt=_Rx(90))
-    z.p("er.stub(0.246,0.352,0.34,6,0.85,7)", 13 * B, 4.38, 0, ZR - E.SL - 0.18, solid=False, tilt=_Rx(90))
+    z.p("er.stub(0.399,0.399,0.52,8,0.95,2,'concrete')", W - 0.15, 0.15, 0, Z2 + 2.03, solid=False)
+    z.p("er.stub(0.299,0.399,0.36,8,0.75,5,'concrete')", 13 * B, 0.15, 0, Z2 + 0.88, solid=False)
+    z.p("er.stub(0.249,0.359,0.34,6,0.75,3)", 13 * B, 5.58, 0, Z2 - E.SL - 0.18, solid=False, tilt=_Rx(90))
+    z.p("er.stub(0.249,0.359,0.34,6,0.85,7)", 13 * B, 4.38, 0, ZR - E.SL - 0.18, solid=False, tilt=_Rx(90))
     # la losa cayó en dos pedazos y quedó de rampa: tablones con travesaños encima y puntales debajo
     ys = np.arange(1.9, 3.95, 0.1)
     xh = min(next(x for x in np.arange(12 * B, W, 0.02) if E.hole_slab(x, y)) for y in ys) + 0.10
@@ -55,8 +56,8 @@ def derrumbe(cx):
     z.p("er.rubble(2.35,165,1,64)", W + 1.35, 1.7, 0, 0, solid=False)
     z.p("er.rubble(1.45,80,2,34)", W - 1.9, -1.25, 200, 0, solid=False)
     z.p("er.fallen_beam(1.9,seed=2)", W + 2.7, 0.2, -38, 0.42, solid=False, tilt=_Ry(17) @ _Rx(12))
-    z.p("er.slab_panel(1.7,1.25,0.14,4,'concrete','wall_cream')", W + 0.75, 3.3, 24, 1.25, solid=False, tilt=_Ry(33) @ _Rx(-6))
-    z.p("er.slab_panel(1.35,0.95,0.14,5,'concrete','wall_cream')", W - 1.6, -0.75, 250, 0.98, solid=False, tilt=_Ry(36) @ _Rx(5))
+    z.p("er.slab_panel(1.7,1.25,0.14,4,'slab_worn','wall_cream')", W + 0.75, 3.3, 24, 1.25, solid=False, tilt=_Ry(33) @ _Rx(-6))
+    z.p("er.slab_panel(1.35,0.95,0.14,5,'slab_worn','wall_cream')", W - 1.6, -0.75, 250, 0.98, solid=False, tilt=_Ry(36) @ _Rx(5))
     z.p("es.steel_window(2.3,1.6,6,4,seed=31,broken=0.95,sheet=0.0,sill=False)", W + 2.2, 3.6, 62, 0.40, solid=False, tilt=_Rx(-66))
     for (x, y, a, k) in ((W + 4.3, 3.4, 30, 1), (W + 3.9, -1.4, 100, 2), (W - 4.6, -1.8, 10, 3), (W + 2.6, 5.4, 70, 1), (W - 0.4, -3.4, 160, 2)):
         z.p(f"er.loose_bricks(2.2,1.6,30,{k})", x, y, a, 0, solid=False)
@@ -145,12 +146,21 @@ def portico(cx):
     z.p("fo.sandbag_wall(2.95,5,seed=6)", PX[3] + 0.20, yc, 0, Z1)
     for (x, a) in ((E.PX0 + 0.02, 90), (E.PX1 - 0.02, 90)):   # costados del pórtico
         z.p("ec.scrap_wall(2.55,1.75,2,False,front='low')", x + (0.05 if x < 20 else -0.05), -1.50, a if x > 20 else -a, Z1, solid=False)
-    # pupitres volcados de barricada, como en la referencia
-    for k, (x, y, a) in enumerate(((13.4, -4.4, 8), (14.3, -4.5, -6), (15.2, -4.35, 4), (13.9, -5.4, 12), (14.9, -5.5, -4), (15.9, -5.35, 7),
-                                   (24.6, -4.7, -8), (25.5, -4.6, 5), (26.4, -4.75, -3), (25.0, -5.7, 6), (26.0, -5.65, -10))):
-        z.p(f"em.school_desk({k % 3})", x, y, a, 0, g="Camp")
-    for k, (x, y, a) in enumerate(((16.5, -4.6, 60), (27.3, -5.4, 200))):
-        z.p(f"em.school_chair({k % 2})", x, y, a, 0, g="Camp")
+    # pupitres volcados y encimados de barricada, como en la referencia: giro = (rx, ry) y z medida para que apoye en el piso
+    M = {k: cx.mk(f"em.school_desk({k})") for k in range(3)}
+    M.update({f"s{k}": cx.mk(f"em.school_chair({k})") for k in range(2)})
+    for (k, x, y, a, rx, ry, dz) in (
+            (0, 13.2, -4.35, 14, 0, 90, 0), (1, 14.15, -4.55, -38, 96, 0, 0), (2, 15.05, -4.30, 62, 0, -88, 0), (0, 14.0, -5.45, 25, 180, 6, 0), (1, 15.0, -5.55, -12, 0, 90, 0),
+            (2, 15.95, -5.20, 40, -84, 0, 0), (1, 14.45, -5.05, -50, 24, 168, 0.40), ("s0", 16.35, -4.45, 70, 88, 0, 0), ("s1", 13.15, -5.40, 210, 0, 92, 0),
+            (0, 24.5, -4.60, -20, 0, -90, 0), (2, 25.45, -4.75, 48, 94, 0, 0), (1, 26.35, -4.55, -70, 180, -5, 0), (0, 25.05, -5.75, 18, -88, 0, 0), (2, 26.0, -5.60, -35, 0, 90, 0),
+            (0, 25.65, -5.15, 80, 160, 18, 0.40), ("s0", 27.2, -5.35, 200, 0, 88, 0), ("s1", 24.1, -5.65, 120, -90, 0, 0)):
+        R = _Rx(rx) @ _Ry(ry)
+        me = M[k]
+        zz = -min((R @ v.co).z for v in me.bm.verts) + dz
+        kind = f"em.school_chair({k[1]})" if isinstance(k, str) else f"em.school_desk({k})"
+        z.p(kind, x, y, a, zz + 0.002, solid=False, tilt=R, g="Camp")
+    for (u0, u1, v) in ((12.75, 16.7, -4.9), (23.85, 27.6, -5.15)):
+        cx.solids.append(("portico/barricada", [(u0, v - 0.95), (u1, v - 0.95), (u1, v + 0.95), (u0, v + 0.95)], 0.0, 0.9))
     z.p("fo.sandbag_wall(2.4,4,seed=12)", 23.6, -6.7, 4, 0)
     z.p("fo.sandbag_wall(2.4,4,seed=2)", 16.4, -6.9, -5, 0)
     # planta de luz y combustible, junto a la entrada
@@ -197,7 +207,16 @@ def vigia(seed=1):
         for zz in (0.62, 1.75):                               # amarre de alambre al marco
             mb.tube([(x + 0.052 * math.cos(a), y + 0.052 * math.sin(a), zz + 0.004 * a) for a in np.linspace(0, 6 * PI, 60)], 0.0016, seg=8, mat="galvanized", caps=False)
     D.ec.tarp(mb, P, sag=0.20, seed=seed + 3, guys=(None,) * 4)
-    D.es.sheet(mb, _T(hx + 0.105, -0.75, 0) @ _Rz(90), 1.50, zt + 0.65, zt + 1.95, "roof_metal", bend=0.012, seed=4)
+    # costado: dos largueros clavados por fuera de los postes y la lámina atornillada a ellos
+    xr = hx + 0.05 + 0.0425 + 0.019
+    for k, zz in enumerate((zt + 0.80, zt + 1.62)):
+        D.ec.wood(mb, (xr, -hy - 0.16, zz), (xr, hy + 0.16, zz + 0.02), 0.089, 0.038, "wood_grey", up=(1, 0, 0), seed=seed + 60 + k)
+        for y in (-hy - 0.05, hy + 0.05):
+            for q in (-0.018, 0.018):
+                cl.nail(mb, (xr + 0.019, y + q, zz + 0.01 + q), (1, 0, 0), r=0.0046, seg=12)
+    for k, y0 in enumerate((-1.52, -0.77, 0.0)):
+        D.es.sheet(mb, _T(xr + 0.0295 + 0.0105 * (k % 2), y0, 0) @ _Rz(90) @ _Ry((-1.2, 0.8, 1.6)[k]), 0.82, zt + 0.66 + 0.04 * k, zt + (1.86, 1.95, 1.80)[k],
+                   ("roof_metal", "galvanized", "roof_metal")[k], bend=0.012, seed=4 + k, screws=(0.16, 0.97))
     return mb
 
 

@@ -74,6 +74,171 @@ def tesela(o, step=0.25, amin=0.03):
     log(f"teselado {o.name}: {n0} -> {n1} caras")
 
 
+# veta de cada repetible de madera: tamaño (m), eje de la veta y tablas que trae pintadas (fracción desde arriba si la veta va en U, desde
+# la izquierda si va en V; medidas sobre las imágenes). None: madera corrida, sin juntas.
+VETA = {
+    "wood": (1.6, "U", (0.0, 0.083, 0.166, 0.249, 0.331, 0.416, 0.5, 0.583, 0.666, 0.75, 0.831, 0.916, 1.0)),
+    "wood_grey": (1.8, "U", (0.001, 0.102, 0.201, 0.302, 0.401, 0.501, 0.602, 0.702, 0.801, 0.901, 1.001)),
+    "wood_dark": (1.8, "V", (0.076, 0.163, 0.246, 0.334, 0.424, 0.497, 0.576, 0.663, 0.747, 0.834, 0.924, 0.997)),
+    "wood_od": (1.2, "U", (0.0, 0.166, 0.332, 0.498, 0.664, 0.83, 1.0)),
+    "wood_red": (2.4, "V", (0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0)),
+    "wood_varnish": (0.8, "U", None), "wood_worn": (1.2, "U", None), "plywood": (1.22, "U", None), "bark": (0.6, "U", None),
+}
+
+
+# tabiques sueltos: centros (fracción de la imagen) de tabiques enteros de S1; cada pieza chica toma uno solo, sin juntas de mortero
+LADRILLO = [(x / 1024, y / 1024) for (x, y) in ((155, 28), (155, 202), (155, 316), (667, 316), (155, 424), (155, 712), (460, 712), (255, 830), (155, 935), (665, 28))]
+MAT_PRE = ""
+
+
+def veta(o, seed=7):
+    """UV de la madera, pieza de madera por pieza de madera (isla conexa): la veta corre a lo largo de la tabla, las testas van aparte,
+    cada tabla toma UNA tabla de la textura (sin juntas pintadas a media cara) y arranca en un punto distinto. En los muros, las trabes
+    y columnas (islas largas y delgadas) solo cambian de punto de arranque, para que no se repita el mismo desconchón.
+    Las UV quedan en metros / 2; el material las multiplica por UVEscala = 2 / tamaño (ver LEEME)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    me = o.data
+    names = [m.name.replace("BLK_", "") if m else "" for m in me.materials]
+    names = [n.split(".")[0] for n in names]
+    wood = np.array([n in VETA for n in names] or [False])
+    wall = np.array([n.startswith("wall_") for n in names] or [False])
+    lad = names.index("brick") if "brick" in names else -1
+    if not (wood.any() or wall.any() or lad >= 0):
+        return 0
+    nv, nf, nl = len(me.vertices), len(me.polygons), len(me.loops)
+    co = np.zeros(nv * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3).astype(np.float64)
+    vi = np.zeros(nl, np.int32); me.loops.foreach_get("vertex_index", vi)
+    lt = np.zeros(nf, np.int32); me.polygons.foreach_get("loop_total", lt)
+    mi = np.zeros(nf, np.int32); me.polygons.foreach_get("material_index", mi)
+    nr = np.zeros(nf * 3, np.float32); me.polygons.foreach_get("normal", nr); nr = nr.reshape(-1, 3).astype(np.float64)
+    ar = np.zeros(nf, np.float32); me.polygons.foreach_get("area", ar); ar = ar.astype(np.float64) + 1e-12
+    ev = np.zeros(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
+    _, lab = connected_components(coo_matrix((np.ones(len(ev), np.int8), (ev[:, 0], ev[:, 1])), shape=(nv, nv)), directed=False)
+    fl = np.repeat(np.arange(nf), lt)
+    p = co[vi]
+    fc = np.stack([np.bincount(fl, p[:, k], nf) for k in range(3)], 1) / lt[:, None]
+    uvl = me.uv_layers.active.data
+    uv = np.zeros(nl * 2, np.float32); uvl.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
+    fcomp = lab[vi[np.r_[0, np.cumsum(lt)[:-1]]]].astype(np.int64)
+    rr = np.random.default_rng(seed)
+    n_isl = 0
+    if wall.any():
+        S = wall[mi]
+        _, k = np.unique(fcomp[S], return_inverse=True)
+        n = k.max() + 1
+        q = fc[S]
+        ext = np.sort(np.stack([np.array([0.0] * n)] * 3, 1), 1)
+        for a in range(3):
+            lo, hi = np.full(n, 1e9), np.full(n, -1e9)
+            np.minimum.at(lo, k, q[:, a]); np.maximum.at(hi, k, q[:, a])
+            ext[:, a] = hi - lo
+        ext.sort(1)
+        slim = (ext[:, 1] < 0.75) & (ext[:, 2] > 1.2)
+        off = rr.random((n, 2)) * 2.4 * slim[:, None]
+        fo = np.zeros((nf, 2)); fo[S] = off[k]
+        uv += fo[fl]
+    if "wood_grey" in names:                                  # madera de recuperación: tres de cada cuatro tablas son crudas, una conserva pintura
+        g = names.index("wood_grey")
+        if "wood" not in names:
+            me.materials.append(bpy.data.materials.get(MAT_PRE + "wood") or bpy.data.materials.new(MAT_PRE + "wood"))
+            names.append("wood")
+            wood = np.append(wood, True)
+        F = np.flatnonzero(mi == g)
+        _, k = np.unique(fcomp[F], return_inverse=True)
+        mi[F[(rr.random(k.max() + 1) < 0.75)[k]]] = names.index("wood")
+        me.polygons.foreach_set("material_index", mi)
+    chico = np.zeros(nf, bool)
+    if lad >= 0:
+        nc = lab.max() + 1
+        lo, hi = np.full((nc, 3), 1e9), np.full((nc, 3), -1e9)
+        np.minimum.at(lo, lab, co); np.maximum.at(hi, lab, co)
+        chico = (mi == lad) & ((hi - lo).max(1) < 0.34)[fcomp]
+    if wood.any() or chico.any():
+        S = np.flatnonzero(wood[mi] | chico)
+        _, k = np.unique(fcomp[S] * 64 + mi[S], return_inverse=True)
+        n = int(k.max()) + 1
+        n_isl = n
+        N, A, P = nr[S], ar[S], fc[S]
+        w = np.bincount(k, A, n)
+        c0 = np.stack([np.bincount(k, A * P[:, a], n) for a in range(3)], 1) / w[:, None]
+        D = P - c0[k]
+        Mn, Mp = np.empty((n, 3, 3)), np.empty((n, 3, 3))
+        for a in range(3):
+            for b in range(3):
+                Mn[:, a, b] = np.bincount(k, A * N[:, a] * N[:, b], n) / w
+                Mp[:, a, b] = np.bincount(k, A * D[:, a] * D[:, b], n) / w
+        tr = np.trace(Mp, axis1=1, axis2=2)[:, None, None] + 1e-12
+        _, V = np.linalg.eigh(Mn - 0.25 * Mp / tr)
+        a_ = V[:, :, 0]                                       # largo: hacia donde casi no miran las caras y más se extiende la pieza
+        e1, e2 = V[:, :, 1], V[:, :, 2]
+        x1, x2 = (N * e1[k]).sum(1), (N * e2[k]).sum(1)
+        th, ww = np.arctan2(x2, x1), A * np.hypot(x1, x2)
+        ph = np.arctan2(np.bincount(k, ww * np.sin(4 * th), n), np.bincount(k, ww * np.cos(4 * th), n)) / 4
+        b_ = e1 * np.cos(ph)[:, None] + e2 * np.sin(ph)[:, None]
+        c_ = np.cross(a_, b_)
+        # por esquina
+        sel = np.zeros(nf, np.int64) - 1; sel[S] = np.arange(len(S))
+        ls = np.flatnonzero(sel[fl] >= 0)
+        fs = sel[fl[ls]]
+        kl = k[fs]
+        d = p[ls] - c0[kl]
+        pa, pb, pc = (d * a_[kl]).sum(1), (d * b_[kl]).sum(1), (d * c_[kl]).sum(1)
+        na, nb, nc = np.abs((N * a_[k]).sum(1)), np.abs((N * b_[k]).sum(1)), np.abs((N * c_[k]).sum(1))
+        testa, xc = na > 0.80, nb >= nc                       # xc: cara cuyo ancho corre en c
+
+        def rango(v):
+            lo, hi = np.full(n, 1e9), np.full(n, -1e9)
+            np.minimum.at(lo, kl, v); np.maximum.at(hi, kl, v)
+            return lo, hi
+        (b0, b1), (c0_, c1) = rango(pb), rango(pc)
+        mk = np.zeros(n, np.int64); mk[k] = mi[S]
+        off, sg = rr.random((n, 2)), np.where(rr.random(n) < 0.5, -1.0, 1.0)
+        U, W_ = np.empty(len(ls)), np.empty(len(ls))
+        for m in np.unique(mk):
+            q = mk[kl] == m
+            K, f = kl[q], fs[q]
+            if m == lad:
+                ce = np.array(LADRILLO)[(off[:, 0] * len(LADRILLO)).astype(int)][K] * 2.0
+                vb, vc = pb[q] - (b0[K] + b1[K]) / 2, pc[q] - (c0_[K] + c1[K]) / 2
+                hx = np.where(testa[f], vc, pa[q] * sg[K])
+                hy = np.where(testa[f] | ~xc[f], vb, vc)
+                eh = np.where(testa[f] | ~xc[f], b1[K] - b0[K], c1[K] - c0_[K])
+                U[q] = (ce[:, 0] + hx) / 2
+                W_[q] = 1 - (ce[:, 1] + hy * np.minimum(1.0, 0.070 / np.maximum(eh, 1e-6))) / 2
+                continue
+            size, eje, seams = VETA[names[m]]
+            along = pa[q] * sg[K] + off[K, 0] * size
+            wide = np.where(xc[f], pc[q] - (c0_[K] + c1[K]) / 2, pb[q] - (b0[K] + b1[K]) / 2)
+            ext = np.where(xc[f], c1[K] - c0_[K], b1[K] - b0[K])
+            if names[m] == "bark":                            # rollizo: desarrollo del cilindro
+                R = ((b1 - b0) + (c1 - c0_)) / 4
+                ang = np.arctan2(pc[q], pb[q])
+                dc = P - c0[k]
+                af = np.arctan2((dc * c_[k]).sum(1), (dc * b_[k]).sum(1))[f]
+                wide = (af + (ang - af + np.pi) % (2 * np.pi) - np.pi) * R[K]
+            if seams is None:
+                acr = wide + off[K, 1] * size
+            else:
+                sm = np.array(seams)
+                i = (off[:, 1] * (len(sm) - 1)).astype(int)[K]
+                usable = (sm[i + 1] - sm[i]) * size - 0.016
+                sc = np.where(ext > usable, usable / np.maximum(ext, 1e-6), 1.0)
+                sc = np.where(sc < 0.55, 1.0, sc)             # tableros mucho más anchos que una tabla: se ven como varias
+                acr = (sm[i] + sm[i + 1]) / 2 * size + wide * sc
+            tt = testa[f]                                     # testa: poros cortos en vez de veta corrida
+            along = np.where(tt, pb[q] * 0.25 + off[K, 0] * size, along)
+            acr = np.where(tt, (acr - wide * 0) if seams is None else (sm[i] + sm[i + 1]) / 2 * size + pc[q] * np.minimum(1.0, usable / np.maximum(c1[K] - c0_[K], 1e-6)), acr)
+            if eje == "U":
+                U[q], W_[q] = along / 2, 1 - acr / 2          # filas de la imagen contadas desde arriba, como las lee UE
+            else:
+                U[q], W_[q] = acr / 2, along / 2
+        uv[ls, 0], uv[ls, 1] = U, W_
+    uvl.foreach_set("uv", uv.astype(np.float32).ravel())
+    me.update()
+    return n_isl
+
+
 def _vn(p, seed):
     """Ruido de valor 3D suave, vectorizado: p (n, 3) -> 0..1."""
     i = np.floor(p).astype(np.int64)
@@ -259,6 +424,7 @@ def main():
     box_uv_bm(bm, 2.0)
     bm.to_mesh(estr.data)
     bm.free()
+    log("veta: tablas alineadas", sum(veta(o, 7 + i) for i, o in enumerate([estr, det] + list(lib.values()))))
     # --- AO de grupos (sin las piezas: si el jugador mueve un mueble no debe quedar su sombra pintada)
     gob = res.get("Graffiti", [None])[0]
     for o in list(lib.values()) + [col] + ([gob] if gob else []):
