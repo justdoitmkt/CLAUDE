@@ -202,6 +202,8 @@ alrededor de un patio y un gimnasio de estructura metálica al fondo. La cerca d
   `wood*`, `bark` y `brick`: se correrían las juntas.
 - **Hierba y tierra del patio:** matas de zacate y juntas azolvadas son piezas sueltas (`SM_…_weed_*`, `SM_…_joint_*`). No hay terreno ni pasto fundido con el edificio;
   si no las quieres, selecciónalas en el Outliner y bórralas.
+- **Peso:** 22,3 M de triángulos únicos (45,1 M contando las copias), 573 piezas únicas y 1 987 colocadas; ~965 MiB de GLB (el ZIP, en tres partes,
+  ~256 MiB). Está hecha para Nanite: el importador lo activa en las piezas opacas. La primera importación tarda; hazla con el proyecto en disco SSD.
 - **Sin atlas de muros:** los muros usan texturas repetibles (~850 px/m) y la mugre va en el color por vértice de la malla. Si se pierde el color por
   vértice, el edificio se ve limpio y plano (§5).
 

@@ -1,6 +1,6 @@
 {
  "kit": "BLACKISLE · edificios y cabañas para Unreal Engine 5",
- "version_repo": "7975702",
+ "version_repo": "a0ef31e",
  "unidades": "Los GLB están en metros (glTF): el importador de Unreal los pasa a centímetros (x100).",
  "ejes": "Blender: z arriba, fachada principal hacia -y. La conversión de ejes la hace el importador glTF; comun/geometria/SM_BLK_Ejes.glb (caja de 1,0 x 0,5 x 0,25 m en +x, +y, +z de Blender) dice a dónde fue cada eje.",
  "partes": {
@@ -1264,6 +1264,19 @@
     0.1,
     0.17,
     0.33
+   ],
+   "Rugosidad": 0.97,
+   "Metal": 0.0,
+   "PesoVC": 0.75,
+   "dos_caras": true,
+   "nota": ""
+  },
+  "BLK_wool_red": {
+   "maestro": "M_BLK_Color",
+   "Color": [
+    0.235,
+    0.062,
+    0.048
    ],
    "Rugosidad": 0.97,
    "Metal": 0.0,
@@ -5745,6 +5758,455 @@
     "rasgo": "costado largo de la tienda enrollado con el mostrador y la red de camuflaje; generador al fondo (+y)"
    },
    "materiales_atlas": {}
+  },
+  "ESC_1_escuela": {
+   "id": "ESC_1_escuela",
+   "mallas": {
+    "Estructura": {
+     "nombre": "SM_ESC_1_escuela_Estructura",
+     "archivo": "modelos/ESC_1_escuela/SM_ESC_1_escuela_Estructura.glb",
+     "triangulos": 2900680,
+     "ranuras": [
+      "BLK_wall_brick",
+      "BLK_concrete",
+      "BLK_metal_rust",
+      "BLK_wall_teal",
+      "BLK_wall_cream",
+      "BLK_mortar",
+      "BLK_brick",
+      "BLK_tile_white",
+      "BLK_slab_worn",
+      "BLK_cable",
+      "BLK_rubber",
+      "BLK_galvanized",
+      "BLK_terrazzo",
+      "BLK_wood_gym",
+      "BLK_metal_paint",
+      "BLK_roof_metal",
+      "BLK_steel",
+      "BLK_roof_metal_light",
+      "BLK_plastic",
+      "BLK_paper",
+      "BLK_aluminium",
+      "BLK_amber",
+      "BLK_plaster"
+     ],
+     "mib": 126.421
+    },
+    "Detalle": {
+     "nombre": "SM_ESC_1_escuela_Detalle",
+     "archivo": "modelos/ESC_1_escuela/SM_ESC_1_escuela_Detalle.glb",
+     "triangulos": 2593322,
+     "ranuras": [
+      "BLK_metal_paint",
+      "BLK_mortar",
+      "BLK_cardboard",
+      "BLK_plywood",
+      "BLK_metal_rust",
+      "BLK_concrete",
+      "BLK_locker_green",
+      "BLK_aluminium",
+      "BLK_brass",
+      "BLK_steel",
+      "BLK_roof_metal",
+      "BLK_galvanized",
+      "BLK_linen",
+      "BLK_paper",
+      "BLK_amber",
+      "BLK_plaster",
+      "BLK_plastic",
+      "BLK_cable",
+      "BLK_rubber",
+      "BLK_paint_yellow",
+      "BLK_plastic_blue",
+      "BLK_polymer",
+      "BLK_wood_grey",
+      "BLK_copper",
+      "BLK_fabric",
+      "BLK_canvas",
+      "BLK_wood_dark",
+      "BLK_wool_blue",
+      "BLK_block",
+      "BLK_wood"
+     ],
+     "mib": 118.694
+    },
+    "Vidrio": {
+     "nombre": "SM_ESC_1_escuela_Vidrio",
+     "archivo": "modelos/ESC_1_escuela/SM_ESC_1_escuela_Vidrio.glb",
+     "triangulos": 503560,
+     "ranuras": [
+      "BLK_glass"
+     ],
+     "mib": 21.147
+    },
+    "Grafiti": {
+     "nombre": "SM_ESC_1_escuela_Grafiti",
+     "archivo": "modelos/ESC_1_escuela/SM_ESC_1_escuela_Grafiti.glb",
+     "triangulos": 34096,
+     "ranuras": [
+      "BLK_ESC_1_escuela_grafiti"
+     ],
+     "mib": 3.488
+    },
+    "Colision": {
+     "nombre": "SM_ESC_1_escuela_Colision",
+     "archivo": "modelos/ESC_1_escuela/SM_ESC_1_escuela_Colision.glb",
+     "triangulos": 189003,
+     "ranuras": [
+      "BLK_colision"
+     ],
+     "mib": 13.367
+    }
+   },
+   "piezas": 573,
+   "texturas": {},
+   "orientacion": {
+    "invertidas": 0,
+    "costuras": 0
+   },
+   "focos_m_blender": [
+    [
+     -16.24,
+     -23.68,
+     3.04
+    ],
+    [
+     -9.76,
+     -24.28,
+     3.04
+    ],
+    [
+     4.7,
+     -24.48,
+     3.105
+    ],
+    [
+     1.6,
+     -24.48,
+     3.16
+    ],
+    [
+     -1.6,
+     -24.48,
+     3.16
+    ],
+    [
+     -4.7,
+     -24.48,
+     3.105
+    ],
+    [
+     9.88,
+     -26.48,
+     3.04
+    ],
+    [
+     -18.81,
+     -16.4,
+     3.105
+    ],
+    [
+     -18.81,
+     -13.29,
+     3.16
+    ],
+    [
+     -18.81,
+     -10.05,
+     3.16
+    ],
+    [
+     -18.81,
+     -6.81,
+     3.16
+    ],
+    [
+     -18.81,
+     -3.64,
+     3.105
+    ],
+    [
+     -20.36,
+     1.18,
+     3.04
+    ],
+    [
+     -19.36,
+     5.88,
+     3.04
+    ],
+    [
+     19.16,
+     -12.76,
+     3.04
+    ],
+    [
+     20.96,
+     -9.96,
+     3.04
+    ],
+    [
+     18.86,
+     -3.34,
+     3.04
+    ],
+    [
+     19.16,
+     4.61,
+     3.04
+    ],
+    [
+     -8.21,
+     -25.68,
+     6.705
+    ],
+    [
+     -11.285,
+     -25.68,
+     6.76
+    ],
+    [
+     -14.535,
+     -25.68,
+     6.76
+    ],
+    [
+     -17.785,
+     -25.68,
+     6.76
+    ],
+    [
+     -20.885,
+     -25.68,
+     6.705
+    ],
+    [
+     -0.24,
+     -25.08,
+     6.34
+    ],
+    [
+     1.86,
+     -24.18,
+     6.64
+    ],
+    [
+     7.28,
+     -24.38,
+     6.39
+    ],
+    [
+     -18.06,
+     -13.79,
+     6.64
+    ],
+    [
+     -18.71,
+     -3.0,
+     6.39
+    ],
+    [
+     18.76,
+     -13.96,
+     6.84
+    ],
+    [
+     18.66,
+     -3.39,
+     6.49
+    ],
+    [
+     17.16,
+     4.81,
+     6.64
+    ],
+    [
+     -17.82,
+     -18.95,
+     3.19
+    ],
+    [
+     -14.58,
+     -18.95,
+     3.19
+    ],
+    [
+     -11.34,
+     -18.95,
+     3.19
+    ],
+    [
+     -8.1,
+     -18.95,
+     3.19
+    ],
+    [
+     8.1,
+     -18.95,
+     3.19
+    ],
+    [
+     11.34,
+     -18.95,
+     3.19
+    ],
+    [
+     14.58,
+     -18.95,
+     3.19
+    ],
+    [
+     17.82,
+     -18.95,
+     3.19
+    ],
+    [
+     -14.58,
+     -18.95,
+     6.79
+    ],
+    [
+     -11.34,
+     -18.95,
+     6.79
+    ],
+    [
+     -8.1,
+     -18.95,
+     6.79
+    ],
+    [
+     -4.86,
+     -18.95,
+     6.79
+    ],
+    [
+     4.86,
+     -18.95,
+     6.79
+    ],
+    [
+     8.1,
+     -18.95,
+     6.79
+    ],
+    [
+     11.34,
+     -18.95,
+     6.79
+    ],
+    [
+     14.58,
+     -18.95,
+     6.79
+    ],
+    [
+     -6.98,
+     15.13,
+     4.85
+    ],
+    [
+     0.0,
+     15.13,
+     4.85
+    ],
+    [
+     6.92,
+     15.13,
+     4.85
+    ],
+    [
+     -6.98,
+     19.42,
+     4.85
+    ],
+    [
+     0.0,
+     19.42,
+     4.85
+    ],
+    [
+     6.92,
+     19.42,
+     4.85
+    ],
+    [
+     -6.98,
+     23.71,
+     4.85
+    ],
+    [
+     0.0,
+     23.71,
+     4.85
+    ],
+    [
+     6.92,
+     23.71,
+     4.85
+    ]
+   ],
+   "medidas_estructura_m": {
+    "x": 46.06,
+    "y": 61.186,
+    "z": 14.774,
+    "min": [
+     -23.03,
+     -32.34,
+     -0.0
+    ],
+    "max": [
+     23.03,
+     28.846,
+     14.774
+    ]
+   },
+   "medidas_m": {
+    "x": 46.06,
+    "y": 61.186,
+    "z": 14.774,
+    "min": [
+     -23.03,
+     -32.34,
+     -0.0
+    ],
+    "max": [
+     23.03,
+     28.846,
+     14.774
+    ],
+    "nota": "ejes de Blender (z arriba, metros); fachada principal hacia -y; pivote = centro de la planta a nivel del suelo. La cerca de lámina rebasa el edificio."
+   },
+   "triangulos": {
+    "unicos": 22333599,
+    "en_escena": 45124525
+   },
+   "comprobaciones": {
+    "orientacion_sin_islas_invertidas": true,
+    "materiales_con_especificacion": true,
+    "base_en_suelo": true,
+    "instancias_completas": true,
+    "piezas_presentes": true
+   },
+   "ok": true,
+   "mib_total": 965.0,
+   "fachada_principal": {
+    "eje_blender": "-y",
+    "rasgo": "pórtico de concreto con la barricada y el letrero de la escuela; el gimnasio queda al fondo (+y) y la esquina derrumbada al frente a la derecha (+x)"
+   },
+   "materiales_atlas": {
+    "BLK_ESC_1_escuela_grafiti": {
+     "maestro": "M_BLK_Grafiti",
+     "texturas": {
+      "BC": "T_ESC_1_escuela_grafiti_BC"
+     },
+     "Rugosidad": 0.72,
+     "dos_caras": false,
+     "nota": "calcas de malla a 1,5 mm del muro; alfa enmascarado (dither), malla sin Nanite"
+    }
+   },
+   "ficha": "modelos/ESC_1_escuela/ESC_1_escuela.json"
   }
  }
 }

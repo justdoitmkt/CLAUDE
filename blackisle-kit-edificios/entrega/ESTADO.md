@@ -1108,7 +1108,7 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
 - Las piezas blandas y repetidas (costales, llantas, tiendas, sofá) se aligeran con *decimate* tras modelarse; en arcilla a 2 m no se nota.
 
 **Pruebas de coherencia** (todas sobre la escena completa):
-- Choques entre piezas, muros, columnas y giros de puerta: 0 avisos en 1 685 piezas.
+- Choques entre piezas, muros, columnas y giros de puerta: 0 avisos en 1 965 piezas colocadas.
 - Rendijas: 215 600 rayos desde todos los cuartos. Se encontraron y cerraron tres (losa del patio, esquinas del gimnasio y franja sobre el muro del
   gimnasio). Solo sale luz por ventanas, patio, escotilla y derrumbe.
 - Apoyo (`tools/apoyos.py`): desde el punto más bajo de cada celda de 3 cm de cada pieza se lanza un rayo hacia abajo; avisa si la pieza flota, se
@@ -1117,7 +1117,7 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
 - Recorrido (`tools/caminable.py`): vóxeles de 10 cm e inundación desde la calle. La primera vuelta encontró cuatro cuartos encerrados por puertas
   entornadas (armería, taller, aula y celda); se abrieron. Resultado final: 30 de 30 zonas alcanzadas.
 
-**Segunda vuelta de detalle, sobre las 33 vistas con los materiales de Unreal** (lo que se vio mal y cómo quedó):
+**Segunda vuelta de detalle, sobre las 35 vistas con los materiales de Unreal** (lo que se vio mal y cómo quedó):
 | Defecto visto | Corrección |
 |---|---|
 | La veta de la madera cruzaba los postes y las patas (parecían bloques apilados) | `bake_esc.veta()`: UV por tabla. La veta corre a lo largo, cada tabla toma una sola tabla de la textura (sin juntas pintadas a media cara) y arranca en otro punto; testas aparte |
@@ -1150,3 +1150,23 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
 | Al sacar del piso los muebles volcados del aula, cerraban el paso (lo atrapó la prueba de recorrido) | pasillo de 1 m entre las filas |
 
 Texturas nuevas de la serie: T21 a T31 (`tools/texturas_escuela.py`, procedurales sobre las texturas del kit; sin costo de Higgsfield).
+
+**Cifras del horneado final** (`kit_ue5/modelos/ESC_1_escuela`):
+| Parte | Triángulos |
+|---|---|
+| Estructura | 2 900 680 |
+| Detalle | 2 593 322 |
+| Vidrio | 503 560 |
+| Grafiti (96 calcas) | 34 096 |
+| Colisión (no se ve) | 189 003 |
+| Piezas sueltas | 573 únicas, 1 987 colocadas |
+| **Total** | **22 333 599 únicos · 45 124 525 en escena · 965 MiB de GLB** |
+
+ZIP: `BLACKISLE_UE5_base.zip` (nuevo: manifiesto, importador, LEEME y texturas de la serie; se descomprime al final) y `BLACKISLE_UE5_ESC_1_escuela.zip`
+más `_parte2` y `_parte3`. El ZIP común y los de los 13 modelos cerrados no se tocaron. Vistas: 35 en `render_qa/ue5/ESC_1_escuela_ue5_*.png`.
+
+**Por debajo del estándar o sin comprobar** (dicho tal cual, R-AAA 6):
+- El importador de la escuela (piezas sueltas) solo se revisó por sintaxis y contra los archivos del ZIP: aquí no hay Unreal para correrlo.
+- La colisión de los muebles es la malla completa (*Complex as Simple*): correcta, pero cara para consola.
+- Los costales, tiendas y sofás van con malla reducida; a menos de 1 m se puede notar en el pliegue de las costuras.
+- El fusil del sofá del escenario queda a 1 cm del cojín; dos montones de escombro del derrumbe entran 3 cm en el firme.
