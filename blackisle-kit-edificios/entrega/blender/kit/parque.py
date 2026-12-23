@@ -743,7 +743,7 @@ def arco_entrada(text="CITY PARK", seed=2):
             c = P(t, R + H / 2)
             M = _T(c.x, -0.075, c.z) @ _Ry(math.degrees(t))
             if drop:
-                M = M @ _T(wd * 0.3 + 0.035, 0, 0.12) @ _Ry(-15) @ _T(-wd * 0.3, 0, -0.13)
+                M = M @ _T(wd * 0.3 - 0.012, 0, 0.115) @ _Ry(-7) @ _T(-wd * 0.3, 0, -0.13)
             mb.join(q, M @ _Rx(90) @ _T(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -hi[2] + 0.010) if hi[1] - lo[1] > hi[2] - lo[2] else M @ _T(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -(lo[2] + hi[2]) / 2))
             q.bm.free()
             for sx in (-0.3, 0.3):                           # dos separadores a las soleras
@@ -767,15 +767,15 @@ def fuente(seed=0):
     hits = []
     for _ in range(30):                                      # cada golpe es un hueco convexo de caras planas centrado en la arista
         hw, dep = rr.uniform(0.09, 0.36), rr.uniform(0.018, 0.075)
-        pl = [(math.cos(f), math.sin(f), rr.uniform(0.7, 1.0), rr.uniform(0.5, 1.5)) for f in np.linspace(0, 2 * PI, 9)[:-1] + rr.uniform(-0.3, 0.3, 8)]
+        pl = [(math.cos(f), math.sin(f), rr.uniform(0.7, 1.0), rr.uniform(0.28, 0.62)) for f in np.linspace(0, 2 * PI, 9)[:-1] + rr.uniform(-0.3, 0.3, 8)]
         hits.append((rr.uniform(0, 360), hw, dep, rr.uniform(-0.12, 0.12), rr.uniform(-0.25, 0.25), pl, 1 if rr.random() < 0.65 else -1))
     prof = [(FR + 0.10, -0.08), (FR + 0.10, 0.10), (FR + 0.092, 0.118), (FR + 0.02, 0.128), (FR, 0.145), (FR - 0.02, 0.36), (FR - 0.012, 0.385), (FR + 0.02, 0.405), (FR + 0.045, 0.418), (FR + 0.055, 0.44), (FR + 0.055, 0.500), (FR + 0.045, 0.522),
-            (FR + 0.02, 0.530), (FB + 0.02, 0.536), (FB - 0.025, 0.528), (FB - 0.036, 0.510), (FB - 0.036, 0.462), (FB - 0.025, 0.445), (FB, 0.440), (FB, 0.02), (FB - 0.03, 0.0)]
-    mats = ["concrete"] * 4 + ["wall_brick"] * 1 + ["concrete"] * 13 + ["tile"] + ["concrete"]
-    N = 720
+            (FR + 0.02, 0.530), (FR - 0.24, 0.5328), (FB + 0.02, 0.536), (FB - 0.025, 0.528), (FB - 0.036, 0.510), (FB - 0.036, 0.462), (FB - 0.025, 0.445), (FB, 0.440), (FB, 0.02), (FB - 0.03, 0.0)]
+    mats = ["concrete"] * 4 + ["wall_brick"] * 1 + ["concrete"] * 14 + ["tile"] + ["concrete"]
+    N = 1320
     p2, m2 = [prof[0]], []
     for (p0, p1, mt) in zip(prof[:-1], prof[1:], mats):       # perfil denso donde hay golpes
-        n = max(1, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.035))
+        n = max(1, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / (0.014 if min(p0[1], p1[1]) > 0.40 and (p0[0] > FR - 0.30 or p0[0] < FB + 0.05) else 0.10)))
         p2 += [(p0[0] + (p1[0] - p0[0]) * i / n, p0[1] + (p1[1] - p0[1]) * i / n) for i in range(1, n + 1)]
         m2 += [mt] * n
     prof, mats = p2, m2
@@ -795,9 +795,10 @@ def fuente(seed=0):
                     x_ = ((math.degrees(a) - c + 180) % 360 - 180) * math.radians(1) * FR
                     h_ = (S[ip] - S[aris[la]]) * 2.2
                     if abs(x_) < hw * 1.3 and abs(h_) < hw * 1.3:
+                        x_, h_ = x_ + 0.018 * nz(a * 30, S[ip] * 11, c), h_ + 0.018 * nz(a * 34, S[ip] * 12, c + 5)
                         d = min([dep + gx * x_ + gh * h_ * 0.3] + [e * (hw * ro - (x_ * ca + h_ * sa)) for (ca, sa, ro, e) in pl])
                         if d > 0:
-                            d += 0.004 * nz(a * 90, S[ip] * 30, c)
+                            d += min(d, 0.012) * 0.4 * nz(a * 110, S[ip] * 34, c)
                             dz -= d * 0.75
                             dr -= la * d * 0.65
             q = r + dr + 0.003 * nz(a * 6, z * 3, 2)
@@ -845,10 +846,10 @@ def fuente(seed=0):
                 if bite:
                     u = abs((math.degrees(a) - bite[0] + 180) % 360 - 180) / bite[1]
                     if u < 1:
-                        lim = rad * (1 - bite[2] * (1 - u * u) ** 0.5 * (1 + 0.12 * nz(a * 18, 0, 3)))
+                        lim = rad * (1 - bite[2] * (1 - u * u) ** 0.5 * (1 + 0.16 * nz(a * 9, 0, 3) + 0.05 * nz(a * 31, 0, 3)))
                         if r_ > lim:
-                            r_ = lim - 0.02 * (i > 7) + 0.012 * nz(a * 30, i, 1)
-                            z_ = z + min(zz, 0.045 + 0.19 * (lim / rad - 0.5) + (0.05 if i > 6 else 0.0)) + 0.008 * nz(a * 26, i * 2, 5)
+                            r_ = lim + (0.012 - 0.005 * abs(i - 5)) * (0.5 + nz(a * 22, i * 0.7, 1)) - 0.012 * (i > 7)
+                            z_ = z + min(zz, 0.045 + 0.19 * (lim / rad - 0.5) + (0.05 if i > 6 else 0.0)) + 0.004 * nz(a * 26, 0, 5)
                 ring.append(V((r_ * math.cos(a), r_ * math.sin(a), z_)))
             Rr.append(ring)
         for i in range(len(Rr) - 1):
