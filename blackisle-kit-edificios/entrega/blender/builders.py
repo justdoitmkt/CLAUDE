@@ -31,6 +31,10 @@ def build(bid, **kw):
         import mil_builder
         kw.pop("dress_all", None)
         return mil_builder.build_mil2(bid, **kw)
+    if bid.startswith("ESC_"):
+        import esc_builder
+        kw.pop("dress_all", None)
+        return esc_builder.build_esc(bid, **kw)
     if bid.startswith("CAB_"):
         import cabin_builder
         kw.pop("dress_all", None)

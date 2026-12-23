@@ -241,6 +241,11 @@ TILE_TEX = {   # material -> (textura repetible, tamaño m, rugosidad, metal, ti
     "paint_tan": ("T8_pintura_lisa.png", 2.0, 0.55, 0.1, (0.56, 0.46, 0.30)),
     "rack_orange": ("T8_pintura_lisa.png", 2.0, 0.45, 0.1, (0.70, 0.19, 0.03)),
     "rack_blue": ("T8_pintura_lisa.png", 2.0, 0.45, 0.1, (0.03, 0.10, 0.38)),
+    # escuela tomada por saqueadores (ESC_1): muros descascarados a dos tonos, duela, lámina esmaltada y pizarrón
+    "wall_cream": ("T21_muro_crema.png", 2.4, 0.86, 0.0, (1, 1, 1)), "wall_teal": ("T22_muro_turquesa.png", 2.4, 0.62, 0.0, (1, 1, 1)),
+    "wall_brick": ("T23_muro_ladrillo.png", 2.4, 0.66, 0.0, (1, 1, 1)), "wood_gym": ("T24_duela.png", 2.28, 0.55, 0.0, (1, 1, 1)),
+    "locker_grey": ("T25_lamina_gris.png", 1.2, 0.48, 0.15, (1, 1, 1)), "locker_green": ("T26_lamina_verde.png", 1.2, 0.46, 0.15, (1, 1, 1)),
+    "chalkboard": ("T27_pizarron.png", 2.4, 0.8, 0.0, (1, 1, 1)),
 }
 # materiales del kit que se pintan con un repetible ajeno: el escombro (montones, trozos) con concreto; antes iba como color liso
 # y en Three.js se leía como montones blancos de plástico (revisión de aceptación de B, verificada)

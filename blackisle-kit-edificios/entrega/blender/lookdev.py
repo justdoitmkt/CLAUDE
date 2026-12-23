@@ -248,6 +248,11 @@ BASE_COLORS = {   # color de material simple (los no-concreto) + rugosidad + met
     "rack_orange": ((0.70, 0.19, 0.03), 0.45, 0.1), "rack_blue": ((0.03, 0.10, 0.38), 0.45, 0.1),
     "brass": ((0.62, 0.45, 0.16), 0.3, 1.0), "gunmetal": ((0.07, 0.075, 0.08), 0.45, 0.85),
     "polymer": ((0.10, 0.10, 0.095), 0.6, 0.0),
+    # escuela (ESC_1)
+    "wall_cream": ((0.69, 0.65, 0.52), 0.86, 0.0), "wall_teal": ((0.31, 0.54, 0.49), 0.62, 0.0),
+    "wall_brick": ((0.46, 0.25, 0.19), 0.66, 0.0), "wood_gym": ((0.47, 0.36, 0.25), 0.55, 0.0),
+    "locker_grey": ((0.40, 0.43, 0.42), 0.48, 0.15), "locker_green": ((0.13, 0.25, 0.19), 0.46, 0.15),
+    "chalkboard": ((0.16, 0.25, 0.20), 0.8, 0.0),
 }
 TEX_FOR = {  # material -> (textura, tamaño m)
     "concrete": ("T1_concrete.png", 3.0), "plaster": ("T2_old_plaster_paint.png", 2.4), "brick": ("S1_brick_red_worn.png", 2.0),
