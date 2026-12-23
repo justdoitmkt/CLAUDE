@@ -64,9 +64,9 @@ EXTRA_VIEWS = {   # (nombre, cámara, objetivo, lente mm) en ejes de Blender
     "PAR_1_parque": _esc({       # coordenadas de planta, como en par_builder
         "aerea": ((92.0, -26.0, 34.0), (36.0, 30.0, 0.0), 32), "aerea2": ((-16.0, 86.0, 30.0), (36.0, 32.0, 0.0), 32), "entrada": ((36.0, -11.0, 2.4), (36.0, 10.0, 1.7), 24),
         "calle": ((20.0, -7.0, 1.9), (36.0, 0.5, 1.8), 24), "nido": ((39.6, 7.5, 1.75), (31.5, 1.5, 1.0), 22), "fogata": ((41.8, 20.8, 1.8), (35.2, 15.5, 0.4), 22),
-        "plaza": ((18.0, 37.5, 1.8), (30.0, 22.0, 0.8), 22), "comedor": ((21.0, 22.2, 1.7), (21.0, 31.0, 1.0), 21), "tiendas": ((49.5, 6.0, 2.4), (45.4, 12.0, 0.6), 22),
+        "plaza": ((18.0, 37.5, 1.8), (30.0, 22.0, 0.8), 22), "comedor": ((22.3, 23.4, 1.7), (20.6, 31.0, 1.0), 20), "tiendas": ((41.2, 12.6, 1.75), (45.8, 11.6, 0.9), 20), "tiendas2": ((21.8, 6.2, 1.75), (20.2, 13.0, 0.9), 20),
         "quiosco": ((36.0, 20.6, 2.0), (36.0, 31.0, 3.0), 22), "mando": ((37.6, 28.7, 2.85), (34.6, 32.6, 1.9), 18), "concha": ((35.5, 48.0, 2.6), (32.5, 55.5, 1.9), 21),
-        "gradas": ((33.0, 30.5, 1.75), (33.0, 42.0, 1.2), 21), "jefe": ((25.4, 54.1, 1.75), (22.0, 57.6, 0.9), 18), "municion": ((43.4, 54.1, 1.75), (41.0, 58.3, 0.8), 18),
+        "gradas": ((37.5, 52.4, 2.95), (29.5, 43.0, 0.9), 21), "jefe": ((25.4, 54.1, 1.75), (22.0, 57.6, 0.9), 18), "municion": ((44.2, 55.3, 1.75), (41.2, 57.9, 0.75), 18),
         "bodega": ((33.2, 41.2, 1.65), (29.5, 43.6, 0.8), 18), "cancha": ((71.5, 27.5, 7.5), (58.0, 43.0, 0.5), 25), "taller": ((61.5, 43.0, 1.9), (54.5, 47.5, 1.0), 22),
         "partes": ((59.6, 37.8, 1.75), (63.6, 41.3, 0.3), 22), "contenedores": ((61.0, 49.5, 2.0), (67.0, 55.5, 1.2), 22), "armas": ((66.9, 57.0, 1.75), (61.0, 57.0, 1.1), 20),
         "granadas": ((68.3, 48.0, 1.75), (68.3, 54.0, 1.0), 20), "torre": ((41.5, 27.5, 2.2), (48.5, 31.0, 3.0), 21), "juegos": ((51.0, 24.6, 4.6), (61.0, 12.0, 0.3), 24),
@@ -226,12 +226,48 @@ def build_material(name, spec, tdir_c, tdir_m):
     return mat
 
 
-def pon_piezas(kit, d, sc):
+def _detalle(f, vistas):
+    """Qué piezas ve cada tanda y con cuánto detalle: completas a menos de 9 m de la cámara; más lejos se aligeran (en Unreal lo hace Nanite)."""
+    out = {}
+    for q in f["instancias"]:
+        dim = f["piezas"][q["p"]].get("dim_m", (4, 4, 4))
+        ra = 0.5 * math.sqrt(sum(x * x for x in dim))
+        z0 = Vector(q["t"]) + Vector((0, 0, dim[2] / 2))
+        for (_, c, t, lens) in vistas:
+            e, v = (Vector(t) - Vector(c)).normalized(), z0 - Vector(c)
+            prof = v.dot(e)
+            if prof < -ra - 1.5 or (c[2] < 6.5 and v.length - ra > 45):
+                continue
+            if (v - e * prof).length - max(prof, 0) * 1.15 * 18 / lens > ra + 10:      # muy fuera de cuadro: ni su sombra entra
+                continue
+            d = max(0.0, v.length - ra)
+            k = 1.0 if d < 9 else 0.5 if d < 16 else 0.2 if d < 30 else 0.08
+            out[q["p"]] = max(out.get(q["p"], 0.0), k)
+    return out
+
+
+def _aligera(o, k):
+    sc = bpy.context.scene
+    if o.name not in sc.collection.all_objects:
+        sc.collection.objects.link(o)
+    m = o.modifiers.new("d", "DECIMATE")
+    m.ratio = k
+    viejo, nuevo = o.data, bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    o.modifiers.clear()
+    o.data = nuevo
+    bpy.data.meshes.remove(viejo)
+    return nuevo
+
+
+def pon_piezas(kit, d, sc, vistas=None):
     """Piezas compartidas de la ficha: una malla por archivo y un objeto enlazado por instancia (como el importador de Unreal)."""
     f = json.load(open(os.path.join(kit, d["ficha"])))
     lib = {}
+    det = _detalle(f, vistas) if vistas else None
     for i, p in enumerate(f["piezas"]):
         lib[i] = []
+        if det is not None and i not in det:
+            continue
         for m in (p, p.get("vidrio")):
             if m:
                 before = set(bpy.data.objects)
@@ -239,6 +275,8 @@ def pon_piezas(kit, d, sc):
                 for o in set(bpy.data.objects) - before:
                     if o.type == "MESH":
                         o.data.transform(o.matrix_world)
+                        if det is not None and det[i] < 1.0 and len(o.data.polygons) > 8000:
+                            o.data = _aligera(o, max(det[i], 4000 / len(o.data.polygons)))
                         lib[i].append(o.data)
                     bpy.data.objects.remove(o)
     for q in f["instancias"]:
@@ -294,7 +332,8 @@ def main():
             continue
         bpy.ops.import_scene.gltf(filepath=os.path.join(kit, info["archivo"]))
     if d.get("ficha"):
-        pon_piezas(kit, d, sc)
+        ligera = solo and "exterior" not in solo and "--todo" not in argv
+        pon_piezas(kit, d, sc, [v for v in EXTRA_VIEWS.get(bid, ()) if v[0] in solo] if ligera else None)
     specs = dict(man["materiales"])
     specs.update(d["materiales_atlas"])
     for (cid, (cx, cy, cz), rot) in COMPANIONS.get(bid, ()):     # piezas sueltas que van junto al modelo (p. ej. MIL_2 junto a MIL_1)

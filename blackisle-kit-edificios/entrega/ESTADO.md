@@ -1199,3 +1199,24 @@ Ancla de la primera vista: ESC_1 hero (55a5a106) y `ref_grafiti_planta_baja_1`; 
   contenedor de 20 pies de 6,06 × 2,44 × 2,59 m ([Conexwest](https://www.conexwest.com/blog/shipping-container-sizes)); domo comercial de 15 pies de diámetro
   por 8 de alto ([Pacific Domes](https://pacificdomes.com/playground-domes)).
 - **Medidas por verificar antes de modelar:** columpios, resbaladilla, carrusel y gradas.
+
+## PAR_1_parque · modelado, segunda pasada y kit (2026-12-23)
+Aprobado por el usuario ("Ci" a la pregunta de empezar con esa planta y ese estilo). Un solo proceso, sin agentes en paralelo (R-AGENTES).
+Código: `par_builder.py` (estructura y pavimentos), `par_dress.py` (zona por zona), `par_detalle.py` (segunda pasada: instalaciones, grietas, basura),
+`par_graffiti.py` (calcas) y las piezas nuevas de `kit/parque*.py`. `bake_esc.py --id PAR_1_parque` hornea y exporta. Los módulos de los modelos
+cerrados y de la escuela no se modificaron.
+
+**Medidas verificadas contra fuentes** (además de las del quiosco, tablero, contenedor y domo, citadas arriba):
+| Pieza | Medida | Fuente |
+|---|---|---|
+| Columpio | 8 ft de alto, tubo de 2-3/8 in, dos asientos de banda por claro | [AAA State of Play](https://www.aaastateofplay.com/tripod-swing-8-foot/) |
+| Resbaladilla | plataforma a 8 ft, canal de unos 16 ft | [Dunrite](https://www.dunriteplaygrounds.com/store2/38970-D-Series-Freestanding-Stainless-Steel-Slide-4-foot-deck) |
+| Volantín | 8 ft, piso a 10–14 in, 4 asideros de 30 in y tubo de 1-5/8 in | [instructivo](https://www.swingsetmall.com/content/manuals/sp-301-143-8-ft-classic-merry-go-round-instructions.pdf) |
+| Mesa de día de campo | asiento a 17-3/4 in, cubierta a 30-1/4 in | [Pilot Rock](https://pilotrock.com/picnic-tables/aft-series-traditional-a-frame-picnic-table-using-all-wood/) |
+| Banca de parque | 700–830 mm de alto, 1 800 de largo, 580 de fondo | [BiGDUG](https://www.bigdug.co.uk/metal-park-benches-with-solid-wood-slats/v/KKMBSW1_1/) |
+| Camioneta de caja corta | batalla de 117,5 in, 79 in de ancho | [It Still Runs](https://itstillruns.com/1985-chevrolet-c20-specifications-7586026.html), [iSeeCars](https://www.iseecars.com/car/1985-gmc-c/k_1500_series-dimensions) |
+
+Sin fuente que las respalde (salen de proporción y experiencia): farol de 3,45 m, adoquín hexagonal de 40 cm, peralte de 45 cm de las gradas curvas (son
+asientos, no escalones), radiador, rin y tamaño de los letreros.
+
+@@RESTO@@

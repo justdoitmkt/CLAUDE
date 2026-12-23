@@ -537,7 +537,7 @@ def carpa_comedor(seed=0):
         if (v < 0.012 or v > 0.988) and nz(u * 60, v * 3, 5) > 0.10:      # orilla deshilachada
             return True
         return any(math.hypot((u - a) / p, (v - b) / q) < 1 + 0.5 * nz(u * 90, v * 50, 2) for (a, b, p, q) in rot)
-    rasga(mb, lona, 260, 116, "canvas", None, 0.0030, None, None, roto, lambda u, v: "canvas" if u < 0.345 or u > 0.68 else "geotextile")
+    rasga(mb, lona, 260, 116, "lona", None, 0.0030, None, None, roto, lambda u, v: "lona" if u < 0.345 or u > 0.68 else "geotextile")
 
     def nrm(u, v, e=0.003):
         p = V(lona(u, v))
@@ -565,7 +565,7 @@ def carpa_comedor(seed=0):
     for k, (u, v, w, h, m) in enumerate(((0.15, 0.20, 0.09, 0.13, "geotextile"), (0.52, 0.28, 0.11, 0.17, "burlap"), (0.80, 0.16, 0.08, 0.11, "wool_blue"), (0.30, 0.72, 0.10, 0.16, "plastic_blue"), (0.60, 0.80, 0.09, 0.10, "canvas"), (0.86, 0.66, 0.08, 0.18, "burlap"))):
         parche(u - w / 2, u + w / 2, v - h / 2, v + h / 2, m, k)
     for u in (0.345, 0.68):                                   # costuras entre paños
-        surf(mb, lambda a, v, u=u: tuple(nrm(u + (a - 0.5) * 0.008, 0.02 + 0.96 * v)[0] + nrm(u, 0.02 + 0.96 * v)[1] * (0.004 + 0.002 * math.sin(PI * a))), 4, 150, "canvas", None, 0.003)
+        surf(mb, lambda a, v, u=u: tuple(nrm(u + (a - 0.5) * 0.008, 0.02 + 0.96 * v)[0] + nrm(u, 0.02 + 0.96 * v)[1] * (0.004 + 0.002 * math.sin(PI * a))), 4, 150, "lona", None, 0.003)
     # vientos, ojales y estacas
     for s in (-1, 1):
         for i in range(4):
@@ -585,7 +585,7 @@ def carpa_comedor(seed=0):
             x = a + (b - a) * u
             r = 0.085 * (1 + 0.16 * nz(x * 3, math.cos(t), 2) + 0.05 * math.sin(3 * t + x * 5)) * (1 - 0.22 * math.exp(-((u - 0.25) / 0.02) ** 2) - 0.22 * math.exp(-((u - 0.75) / 0.02) ** 2))
             return (x, CW / 2 - 0.045 + r * math.cos(t) * 0.9, HE - 0.17 + nudo(x, 1) + r * math.sin(t))
-        surf(mb, rollo, 90, 24, "canvas")
+        surf(mb, rollo, 90, 24, "lona")
         for f in (0.25, 0.75):
             x = a + (b - a) * f
             c = V((x, CW / 2 - 0.045, HE - 0.17 + nudo(x, 1)))
@@ -597,7 +597,7 @@ def carpa_comedor(seed=0):
         x = xa + w * u
         z = HE - 0.10 + nudo(x, -1) - (HE - 0.13) * v
         return (x + 0.04 * v * math.sin(u * 9), -CW / 2 + 0.05 * math.sin(u * 34 + 1.2 * math.sin(v * 3)) * (0.35 + 0.65 * v) + 0.015 * nz(u * 7, v * 5, 3), max(0.02, z))
-    rasga(mb, cortina, 110, 56, "canvas", None, 0.0028, None, None, lambda u, v: v > 0.96 and nz(u * 25, 0, 1) > 0.05)
+    rasga(mb, cortina, 110, 56, "lona", None, 0.0028, None, None, lambda u, v: v > 0.96 and nz(u * 25, 0, 1) > 0.05)
     return mb
 
 

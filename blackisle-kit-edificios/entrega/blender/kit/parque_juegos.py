@@ -321,7 +321,7 @@ def domo_forro(seed=0):
     P, E, F, low = _geodesica(DOMO_R, 2, 0.05)
     top = max(p.z for p in P)
     B = [(P[i], P[j]) for (i, j) in E]
-    mats = ["canvas", "wool_blue", "burlap", "geotextile", "wool_red", "tarp", "canvas", "fabric"]
+    mats = ["lona", "wool_blue", "burlap", "geotextile", "wool_red", "tarp", "lona", "fabric"]
     mats = [m if m != "tarp" else "plastic_blue" for m in mats]
 
     def hang(p):

@@ -222,7 +222,8 @@ entradas: la principal al sur (arco CITY PARK) y el portón de la cancha al orie
   tiro, huerto, carpa comedor y seis tiendas.
 - **Terreno:** el modelo trae los pisos de obra (pieza Pavimento, a +0,06 la plaza y +0,08 la cancha). La tierra, la arena y el pasto los pone el mapa: los arriates, el
   huerto y el área de juegos quedan a z = 0 y necesitan el terreno del nivel debajo.
-- **Se recorre completo:** @@RECORRIDO@@
+- **Se recorre completo:** las 19 zonas se probaron en Blender con una cápsula de 28 cm de radio y 1,75 m de alto, con escalones de hasta 45 cm: se llega a pie a todas. Solo
+  la azotea depende de la escalera marina. El peralte de las gradas es de 45 cm: sube `Max Step Height` a 45 en tu personaje o deja que las salte.
 - **Piezas sueltas, grafiti, madera y colisión:** igual que en la escuela (§3.6). En el Outliner quedan en `BLK_PAR_1_parque/Muebles y juegos`, `Campamento`, `Barda y accesos`,
   `Municion y viveres`, `Azotea` y `Alambre`.
 - **Peso:** @@PESO@@

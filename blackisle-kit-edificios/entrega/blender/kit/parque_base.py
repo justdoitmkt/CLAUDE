@@ -101,7 +101,7 @@ def torre_vigia(seed=0):
         fa.log_post(mb, top[a] - d * 0.36 + V((0, 0, 0.045)), top[b] + d * 0.36 + V((0, 0, 0.045)), 0.040, 0.034, "wood_grey", rng(seed + 180 + a), top=False)
         for k in (a, b):
             amarre(mb, top[k] + V((0, 0, -0.03)), (0, 0, 1), 0.088, w=0.07, r=0.006, seed=seed + 190 + k)
-    ec.tarp(mb, [p + V((0, 0, 0.085)) for p in P], sag=0.17, mat="canvas", seed=seed + 5, guys=(None,) * 4, patches=3)
+    ec.tarp(mb, [p + V((0, 0, 0.085)) for p in P], sag=0.17, mat="lona", seed=seed + 5, guys=(None,) * 4, patches=3)
     # escalera de mano por el hueco
     ang = 11.0
     L = (TZ + 0.95) / math.cos(math.radians(ang))
@@ -239,4 +239,116 @@ def valla(L=2.85, ini="l", fin="", seed=0):
             if x1 - x0 < 0.40 and (x0 + x1) / 2 > L - 0.13:
                 kill += comp
         bmesh.ops.delete(mb.bm, geom=kill, context="VERTS")
+    return mb
+
+
+# ------------------------------------------------------------------------------------------------------------ mesa de radio del quiosco
+def curva(P, n=10):
+    """Cable suelto por los puntos P: Catmull-Rom centrípeta, sin quiebres."""
+    P = [Vector(p) for p in P]
+    E = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for a, b, c, d in zip(E, E[1:], E[2:], E[3:]):
+        t0, t1 = 0.0, max((b - a).length, 1e-6) ** 0.5
+        t2 = t1 + max((c - b).length, 1e-6) ** 0.5
+        t3 = t2 + max((d - c).length, 1e-6) ** 0.5
+        for k in range(n):
+            t = t1 + (t2 - t1) * k / n
+            A1 = a * ((t1 - t) / (t1 - t0)) + b * ((t - t0) / (t1 - t0))
+            A2 = b * ((t2 - t) / (t2 - t1)) + c * ((t - t1) / (t2 - t1))
+            A3 = c * ((t3 - t) / (t3 - t2)) + d * ((t - t2) / (t3 - t2))
+            B1 = A1 * ((t2 - t) / (t2 - t0)) + A2 * ((t - t0) / (t2 - t0))
+            B2 = A2 * ((t3 - t) / (t3 - t1)) + A3 * ((t - t1) / (t3 - t1))
+            out.append(B1 * ((t2 - t) / (t2 - t1)) + B2 * ((t - t1) / (t2 - t1)))
+    return out + [P[-1]]
+
+
+def mesa_radio(seed=1, col=(-1.96, 1.27)):
+    """La mesa de radio de la escuela con los cables de batería en curva suelta y las dos bajadas de antena llevadas a la columna del quiosco (col: su eje, visto
+    desde la mesa) y cinchadas a ella."""
+    from . import escuela_mando as ek
+    from . import municion as mu
+    from .parque import lathe
+    recto, baj = mu.wire, []
+
+    def suelto(mb, pts, r, mat="steel", **kw):
+        P = [Vector(p) for p in pts]
+        if max(p.z for p in P) > 1.7:                         # en la escuela sube por el muro
+            baj.append((P[0], P[1], r))
+        elif r >= 0.0035:
+            with mb.soft():
+                mb.tube(curva(P, 9), r, seg=16, mat=mat)
+        else:
+            recto(mb, pts, r, mat, **kw)
+    mu.wire = suelto
+    try:
+        mb = ek.radio_station(seed)
+    finally:
+        mu.wire = recto
+    c = Vector((col[0], col[1], 0))
+    for k, (a, b, r) in enumerate(baj):
+        d = Vector((0.83, -0.55, 0)).normalized()
+        d = Vector((d.x * math.cos(0.20 * k) - d.y * math.sin(0.20 * k), d.x * math.sin(0.20 * k) + d.y * math.cos(0.20 * k), 0))
+        q = lambda z, e=0.0660: c + d * (e + r) + Vector((0, 0, z))
+        P = [a, b, b + Vector((-0.05, 0.10, -0.10)), Vector((-0.80 - 0.05 * k, 0.485 + 0.012 * k, 0.50 - 0.06 * k)), Vector((-1.22, 0.54 + 0.012 * k, 0.43 - 0.05 * k)), Vector((-1.60, 0.90, 0.72)),
+             q(1.12, 0.10), q(1.30), q(1.65), q(2.0), q(2.35), q(2.70), q(2.88, 0.070), q(3.06, 0.135), q(3.30, 0.125), q(3.50, 0.10)]
+        with mb.soft():
+            mb.tube(curva(P, 9), r, seg=16, mat="rubber")
+    for z in (1.30, 1.98, 2.70):                              # cinchos
+        e = 0.0660 + 0.0110
+        lathe(mb, [(e - 0.0008, z - 0.0035), (e + 0.0008, z - 0.0035), (e + 0.0008, z + 0.0035), (e - 0.0008, z + 0.0035), (e - 0.0008, z - 0.0035)], "rubber", _T(c.x, c.y, 0), 48)
+    return mb
+
+
+# ------------------------------------------------------------------------------------------------------------ barda y azotea
+def barricada(L=3.0, h=2.2, seed=0, posts=True, mat="mix", front="pallet"):
+    """La barricada de lámina de la escuela con el traslape a la altura real de la onda (las hojas se montan, no se cruzan)."""
+    orig, n = ec.sheet, [0]
+
+    def hoja(mb, M, w, z0, H, m, **kw):
+        if kw.get("nz") == 16:
+            M = M.copy()
+            M.translation.y = -0.0385 - 0.0205 * (n[0] % 2)
+            n[0] += 1
+            kw["bend"] = 0.003
+        return orig(mb, M, w, z0, H, m, **kw)
+    ec.sheet = hoja
+    try:
+        return ec.scrap_wall(L, h, seed, posts, mat, front)
+    finally:
+        ec.sheet = orig
+
+
+def fieltro(w=2.4, l=1.0, seed=0):
+    """Parche de cartón mineralizado sobre la losa: orilla rasgada con chapopote embarrado, bolsas, arrugas largas, una esquina levantada y tierra en los hundidos."""
+    from .escuela_mob import surf
+    from .parque import nz
+    rr = rng(seed + 40)
+    a, b, c = rr.uniform(0, 9, 3)
+    q = (int(rr.integers(0, 2)), int(rr.integers(0, 2)))
+    mb = MB()
+    ruido = lambda x, y, k: nz(x * k + a, y * k + b, c)
+
+    def orilla(u, v, e):                                     # contorno irregular; e: cuánto rebasa
+        x, y = (u - 0.5) * w, (v - 0.5) * l
+        bx_, by_ = abs(2 * u - 1) ** 12, abs(2 * v - 1) ** 12
+        x += math.copysign(e + 0.022 * ruido(0, y, 7) + 0.010 * ruido(3, y, 23), x) * bx_
+        y += math.copysign(e + 0.022 * ruido(x, 5, 6) + 0.010 * ruido(x, 8, 21), y) * by_
+        return x, y
+
+    def alto(u, v):
+        x, y = orilla(u, v, 0.0)
+        f = min(1.0, min(u * w, (1 - u) * w, v * l, (1 - v) * l) / 0.10)
+        z = 0.0052 + f * (0.012 * max(0.0, ruido(x, y, 1.6)) ** 1.5 + 0.0035 * ruido(x, y, 7))
+        for k in range(3):                                   # arrugas de haberlo tendido en frío
+            g = 0.35 + 0.25 * k
+            d = x - w * (g - 0.5) * 0.9 - 0.10 * math.sin(y * 3 + k * 2 + a)
+            z += f * 0.017 * math.exp(-(d / 0.018) ** 2) * max(0.0, 0.35 + ruido(y, k, 2.0))
+        du, dv = (u if q[0] == 0 else 1 - u) * w, (v if q[1] == 0 else 1 - v) * l
+        z += 0.085 * max(0.0, 1 - (du + dv) / 0.34) ** 1.7    # esquina levantada
+        z += 0.012 * max(0.0, ruido(x, y, 3.1)) * (1 - f)
+        return x, y, max(z, 0.0045)
+    hondo = lambda u, v: alto(u, v)[2] < 0.0068 + 0.0030 * ruido(u * w, v * l, 16) and min(u * w, (1 - u) * w, v * l, (1 - v) * l) > 0.05
+    surf(mb, lambda u, v: orilla(u, v, 0.055 + 0.030 * ruido(u * w, v * l, 9)) + (0.0022 + 0.0012 * abs(ruido(u * w, v * l, 13)),), 90, 40, "rubber", thick=0.0026)
+    surf(mb, alto, int(w / 0.022), int(l / 0.022), "rubber", thick=0.0036, matf=lambda u, v: "debris_fine" if hondo(u, v) else "rubber")
     return mb

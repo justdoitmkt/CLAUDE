@@ -20,6 +20,7 @@ from kit import parque_juegos as pj  # noqa: F401
 from kit import parque_piel as pp  # noqa: F401
 import esc_basura as eb  # noqa: F401
 from kit import parque_troca as pt  # noqa: F401
+from kit import parque_tienda as td  # noqa: F401
 from kit.escuela import _Rx, _Ry, _Rz, _T
 
 PI = math.pi
@@ -183,7 +184,7 @@ def guardia(cx):
     z.p("wood_pile(0.9,0.5,3)", L - 0.26, 5.38, -90)
     z.crates(1.35, 5.05, 90, 2, 1)
     z.cans([(2.05, 6.98, 4, 0), (2.43, 6.96, -8, 0), (2.23, 6.96, 88, 0.203), (2.95, 6.98, 12, 0)])
-    z.p("co.notice_board(seed=2)", 1.55, z.LV - 0.006, 0, 1.25, solid=False)
+    z.p("co.notice_board(seed=2)", 0.70, z.LV - 0.006, 0, 1.28, solid=False)
     z.p("co.clock(seed=1)", 0.006, 3.85, 90, 2.25)
     z.p("ar.vest(seed=1)", L - 0.004, 2.60, -90, 1.80)
     z.p("ar.vest(seed=2)", L - 0.004, 2.98, -90, 1.80)
@@ -390,7 +391,7 @@ def portal(cx):
     z.p("po.drum(seed=5)", 13.50, 35.2)
     z.p("po.drum(seed=2)", 13.52, 37.9)
     z.p("cs.mop_bucket(seed=2)", 11.32, 38.55, 0)
-    for k, (y, w, m) in enumerate(((21.5, 2.9, "canvas"), (36.5, 2.9, "wool_blue"), (41.4, 2.6, "geotextile"))):
+    for k, (y, w, m) in enumerate(((21.5, 2.9, "lona"), (36.5, 2.9, "wool_blue"), (41.4, 2.6, "geotextile"))):
         z.p(f"pb.tela_columna({w},2.05,{k + 1},'{m}')", 13.80, y, 90, P.HP - P.PBM - FL - 0.05, solid=False)
     z.lights([(13.45, 14.6, 2.48), (13.45, 19.0, 2.55), (13.45, 24.0, 2.55), (13.45, 29.0, 2.55), (13.45, 34.0, 2.55), (13.45, 39.0, 2.55), (13.45, 43.4, 2.48)], 20, 3, P.HP - P.PBM - FL)
     z.debris(12.5, 41.5, 8, 0.7)
@@ -415,9 +416,9 @@ def azotea(cx):
         z.p(f"ec.solar_panel({k % 2},24,{k == 3})", 4.6 + 1.22 * (k % 3), 21.2 + 2.4 * (k // 3), 0)
     z.p("sv.water_tank(1,'high','service')", 8.6, 35.6, 0)
     z.raw(lambda t: hb._mast(t, 7.0, 30.0, 0.0, H=5.6, ring=3.9, guy_r=1.7))
-    z.p("er.felt_patch(2.4,1.0,1)", 6.3, 39.6, 20, solid=False)
-    z.p("er.felt_patch(2.4,1.0,2)", 5.1, 17.6, -30, solid=False)
-    z.p("er.felt_patch(2.4,1.0,0)", 9.2, 25.6, 80, solid=False)
+    z.p("pb.fieltro(2.4,1.0,1)", 6.3, 39.6, 20, solid=False)
+    z.p("pb.fieltro(2.4,1.0,2)", 5.1, 17.6, -30, solid=False)
+    z.p("pb.fieltro(2.4,1.0,0)", 9.2, 25.6, 80, solid=False)
     z.p("er.loose_bricks(1.4,1.0,16,3)", 5.0, 33.2, 0, solid=False)
     z.p("ut.duffel(2)", 9.0, 16.75, 20, 0.123, solid=False)
     z.p("em.sleeping_bag(9)", 6.4, 16.2, 88, 0.002)
@@ -458,7 +459,8 @@ def quiosco(cx):
     for (x, y, a) in ((35.55, 30.42, 172), (36.55, 32.12, -8), (34.62, 31.35, -96)):
         z.p("cp.folding_chair(seed=2)", x, y, a)
     # radio contra el costado poniente, armas al oriente
-    z.p("ek.radio_station(1)", 33.02, 31.2, 90)
+    z.p("pb.mesa_radio(1)", 33.02, 31.2, 90, solid=False)
+    cx.solids.append(("quiosco/mesa de radio", [(32.66, 30.34), (33.38, 30.34), (33.38, 32.06), (32.66, 32.06)], P.QZ, P.QZ + 1.0))
     z.p("em.school_chair(1)", 33.86, 31.0, -78)
     z.p("ek.car_battery(3)", 33.0, 32.35, 85)
     z.p("ek.car_battery(3)", 33.05, 32.62, 95)
@@ -472,7 +474,7 @@ def quiosco(cx):
     z.p("ut.tote(1)", 34.55, 28.15, 20, auto=0.9)
     z.p("ut.backpack(0,'paint_od')", 37.6, 33.9, 160, auto=0.6)
     # telas colgadas de columna a columna por el lado del sol
-    for k, (j, w, h, m) in enumerate(((180, 2.7, 1.75, "canvas"), (225, 2.4, 1.55, "wool_red"), (0, 2.6, 1.70, "geotextile"), (315, 2.3, 1.50, "burlap"))):
+    for k, (j, w, h, m) in enumerate(((180, 2.7, 1.75, "lona"), (225, 2.4, 1.55, "wool_red"), (0, 2.6, 1.70, "geotextile"), (315, 2.3, 1.50, "burlap"))):
         x, y = _polar(j, 4.05)
         z.p(f"pb.tela_columna({w},{h},{k + 5},'{m}')", x, y, j + 90, 2.92, solid=False)
     z.lig(36.0, 31.2, 2.4)
@@ -518,7 +520,7 @@ def entrada(cx):
     g.p("po.drum(seed=2)", 39.05, -2.2)
     g.p("tire_stack(3,2)", 33.0, -3.1)
     g.p("tire_stack(2,3)", 32.2, -2.95)
-    g.p("ec.scrap_wall(3.0,1.5,3,True,front='boards')", 40.3, -4.2, -12)
+    g.p("pb.barricada(3.0,1.5,3,True,front='boards')", 40.3, -4.2, -12)
 
 
 # =========================================================================================================== barda
@@ -535,7 +537,7 @@ def perimetro(cx):
         sd = 1 + (k * 7 + k // 5) % 3
         if t["caido"]:
             c = (a + b) / 2 - o * 0.42
-            z.p(f"ec.scrap_wall(3.0,2.3,{4 + k % 3},True,front='boards')", c.x, c.y, rot, 0, solid=False)
+            z.p(f"pb.barricada(3.0,2.3,{4 + k % 3},True,front='boards')", c.x, c.y, rot, 0, solid=False)
             q = a + o * 0.42
             z.p(f"pq.reja_tramo({L:.3f},{sd},'doblada')", q.x, q.y, rot, 0.10, solid=False, tilt=_Rx(84))
             c = (a + b) / 2 + o * 0.9
@@ -550,7 +552,7 @@ def perimetro(cx):
         if (kind == "caida" or r.random() < 0.55) and not (t["lado"] == "oeste" and 1.0 < (a.y + b.y) / 2 < 7) and max(abs((a + b).x / 2 - 1.7) + abs((a + b).y / 2 - 1.7), 0) > 3:
             v = (k * 5 + k // 9) % 9
             c = (a + b) / 2 - o * 0.34
-            z.p(f"ec.scrap_wall(3.0,{(2.2, 2.35, 2.05, 2.3, 2.15, 2.4, 2.1, 2.25, 2.0)[v]},{v + 1},{v % 2 == 0},front='{('pallet', 'none', 'boards', 'plate', 'none', 'door', 'boards', 'low', 'bare')[v]}')", c.x, c.y, rot, 0, solid=False)
+            z.p(f"pb.barricada(3.0,{(2.2, 2.35, 2.05, 2.3, 2.15, 2.4, 2.1, 2.25, 2.0)[v]},{v + 1},{v % 2 == 0},front='{('pallet', 'none', 'boards', 'plate', 'none', 'door', 'boards', 'low', 'bare')[v]}')", c.x, c.y, rot, 0, solid=False)
     # portón de carga al oriente: postes y reja
     y0, y1 = P.GATE2
     for y in (y0 - 0.06, y1 + 0.06):
@@ -655,14 +657,14 @@ def comedor(cx):
 
 
 # =========================================================================================================== tiendas de dormir
-TIENDAS = [(19.6, 13.6, 98, 1, "canvas"), (25.9, 9.9, 124, 2, "geotextile"), (45.9, 14.6, -98, 3, "canvas"), (45.2, 8.2, -132, 4, "wool_blue"), (47.0, 42.6, -40, 5, "canvas"), (17.6, 7.6, 110, 6, "burlap")]
+TIENDAS = [(19.6, 13.6, 98, 1, "lona"), (25.9, 9.9, 124, 2, "geotextile"), (45.9, 14.6, -98, 3, "lona"), (45.2, 8.2, -132, 4, "wool_blue"), (47.0, 42.6, -40, 5, "lona"), (17.6, 7.6, 110, 6, "burlap")]
 
 
 def tiendas(cx):
     for k, (x, y, a, sd, m) in enumerate(TIENDAS):
         ZB = ZP if k != 4 else 0.0                          # la quinta va fuera del pavimento
         z = Zone(cx, f"tienda {k + 1}", _T(x, y, ZB) @ _Rz(a), group="Camp", obra=True)
-        z.p(f"ec.patched_tent(4.0,3.0,2.2,{sd},mat='{m}')", 0, 0, 0, solid=False)
+        z.p(f"td.tienda(4.0,3.0,2.2,{sd},'{m}',{k in (1, 4)})", 0, 0, 0, solid=False)
         z.p("ek.rug(2.6,1.9,%d)" % (sd % 3 + 1), 0, -0.2, 90, 0.001, solid=False) if k % 2 == 0 else None
         if k % 3 == 0:
             z.p(f"em.field_cot({k % 3 + 1},bag=True)", -0.78, 0.45, 2)
@@ -718,7 +720,7 @@ def escenario(cx):
     z.p("er.plaster_crumbs(1.7,0.8,40,1)", 37.2, 53.0, 30, solid=False)
     z.paper(32.2, 51.5, 2.0, 1.2, 12, 4)
     # telón de cobijas en la boca, del lado roto
-    for k, (x, w, h, m, zz) in enumerate(((27.95, 1.5, 2.1, "wool_red", 2.55), (37.75, 1.6, 2.3, "canvas", 2.65))):
+    for k, (x, w, h, m, zz) in enumerate(((27.95, 1.5, 2.1, "wool_red", 2.55), (37.75, 1.6, 2.3, "lona", 2.65))):
         z.p(f"pb.tela_columna({w},{h},{k + 12},'{m}')", x, 52.0, 0, zz, solid=False)
 
 
@@ -865,7 +867,7 @@ def valla_cancha(cx):
     # barricada en la entrada: deja un paso en zigzag
     b = campo(cx, "entrada de la cancha", 0.0, "Fence")
     b.sw(51.05, 39.75, 90, 2.4, 7, 41)
-    b.p("ec.scrap_wall(3.0,1.5,3,True,front='boards')", 50.9, 33.1, -90)
+    b.p("pb.barricada(3.0,1.5,3,True,front='boards')", 50.9, 33.1, -90)
     b.p("ec.burn_barrel(1)", 50.7, 35.0, g="Camp")
 
 
@@ -879,7 +881,7 @@ def contenedores(cx):
     OBRA.append(_caja("contenedor munición", a, b - 6.06, a + 2.44, b, 0, 2.7))
     # lona entre los dos techos
     zt = ZC + 2.62
-    z.raw(lambda t: ec.tarp(t, [(65.2, 55.95, zt), (68.9, 54.5, zt), (68.9, 58.35, 2.75), (65.2, 58.1, zt)], 0.30, "canvas", 6, guys=((64.9, 55.95, zt), (68.9, 53.9, zt), (69.75, 58.75, 2.36), (64.9, 58.15, zt)), patches=2), "Camp")
+    z.raw(lambda t: ec.tarp(t, [(65.2, 55.95, zt), (68.9, 54.5, zt), (68.9, 58.35, 2.75), (65.2, 58.1, zt)], 0.30, "lona", 6, guys=((64.9, 55.95, zt), (68.9, 53.9, zt), (69.75, 58.75, 2.36), (64.9, 58.15, zt)), patches=2), "Camp")
 
     # armería: se entra por el oriente
     q = Zone(cx, "armería", _T(x + 5.93, y + 0.05, ZC + CF) @ _Rz(90), 2.338, 5.72, "Cargo", techo=2.36)
@@ -970,7 +972,7 @@ def taller(cx):
     z.sw(60.0, 30.2, 90, 2.4, 5, 47)
     z.p("fo.light_tower(seed=1)", 55.0, 56.9, 0)
     z.p("plank_pile(2.6,9,5)", 59.3, 45.4, 93)
-    z.p("ec.scrap_wall(3.0,1.5,2,True,front='none')", 58.6, 32.2, 14) if len(P.TRAMOS) < 0 else None
+    z.p("pb.barricada(3.0,1.5,2,True,front='none')", 58.6, 32.2, 14) if len(P.TRAMOS) < 0 else None
     # canasta que sigue en pie y juego de costal
     z.p("pj.tablero_poste(1)", 58.0, 29.05, 180)
     z.p("fa.wheelbarrow(seed=1)", 54.0, 41.9, 60)

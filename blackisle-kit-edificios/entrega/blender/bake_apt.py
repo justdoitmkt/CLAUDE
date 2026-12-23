@@ -247,14 +247,14 @@ TILE_TEX = {   # material -> (textura repetible, tamaño m, rugosidad, metal, ti
     "locker_grey": ("T25_lamina_gris.png", 1.2, 0.48, 0.15, (1, 1, 1)), "locker_green": ("T26_lamina_verde.png", 1.2, 0.46, 0.15, (1, 1, 1)),
     "chalkboard": ("T27_pizarron.png", 2.4, 0.8, 0.0, (1, 1, 1)),
     "slab_worn": ("T28_firme.png", 3.0, 0.9, 0.0, (1, 1, 1)), "debris_fine": ("T29_cascajo.png", 1.5, 0.95, 0.0, (1, 1, 1)),
-    "wood_worn": ("T30_barniz_gastado.png", 1.2, 0.62, 0.0, (1, 1, 1)), "bark": ("T31_corteza.png", 0.6, 0.95, 0.0, (1, 1, 1)),
+    "wood_worn": ("T30_barniz_gastado.png", 1.2, 0.62, 0.0, (1, 1, 1)), "bark": ("T31_corteza.png", 0.6, 0.95, 0.0, (1, 1, 1)), "lona": ("T32_lona_vieja.png", 2.0, 0.93, 0.0, (1, 1, 1)),
 }
 # materiales del kit que se pintan con un repetible ajeno: el escombro (montones, trozos) con concreto; antes iba como color liso
 # y en Three.js se leía como montones blancos de plástico (revisión de aceptación de B, verificada)
 TILE_ALIAS = {"rubble": "concrete", "cladding": "metal_paint", "container": "metal_paint", "cladding_tan": "paint_tan"}   # lámina: cara interior repetible
 # doble cara: láminas (lámina ondulada, tela, hierba) y la teja (piezas sueltas sin cara inferior: desde el ático se veía el cielo
 # y el sol pasaba, porque Three.js no dibuja la cara trasera ni la usa para la sombra)
-DOUBLE_SIDED = ("vegetation", "fabric", "roof_metal", "roof_metal_light", "tile", "linen", "wool_blue", "wool_red", "hay", "canvas", "net")
+DOUBLE_SIDED = ("vegetation", "fabric", "roof_metal", "roof_metal_light", "tile", "linen", "wool_blue", "wool_red", "hay", "canvas", "net", "lona")
 
 
 def vertex_ao(obj, samples, dist=0.5, inset=0.03, lift=0.001):
