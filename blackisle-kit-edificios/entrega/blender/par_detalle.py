@@ -270,6 +270,9 @@ def basura(cx):
             L.append((c.x, c.y, math.degrees(math.atan2(u.y, u.x)) + 180, 0.0))
     for i, x in enumerate(np.arange(27.5, 39.0, 2.6)):        # frente del escenario y rincón del fondo
         L += [(x, P.frente(x) - 0.75, 0, O.suelo(x, P.frente(x) - 0.75)), (x, 55.0, 0, P.SZ)]
+    for a in (14, 27, 41, 56, 71, 109, 124, 139, 153, 166):  # andén de atrás del cascarón
+        R, q = P.SR + P.ST + 0.75, math.radians(a)
+        L.append((P.SX + R * math.cos(q), P.SY + R * math.sin(q), a + 90, P.SZ))
     for (i, j) in P.ARRIATES:
         x0, y0, x1, y1 = P.arriate(i, j)
         L += [((x0 + x1) / 2, y0 + 0.75, 180, 0.0), (x0 + 0.75, (y0 + y1) / 2, -90 + 180, 0.0), ((x0 + x1) / 2, y0 - 0.6, 0, ZP), (x1 + 0.6, (y0 + y1) / 2, 90, ZP)]

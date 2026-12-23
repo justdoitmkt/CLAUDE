@@ -319,6 +319,44 @@ def _bare(n, L_, hh, dens=0.85, lo=0.0):
     return lambda u, v: any(math.hypot((u - a) / c, (v - b) / d) < 1.0 + 0.55 * _nz(u * 2.1 + s, v * 2.4, s) + 0.16 * _nz(u * 7.3, v * 8.1 + s, s) for (a, b, c, d) in B_)
 
 
+def _recorta_vanos(t, M, ops):
+    """Los tabiques a la vista que cruzan una jamba se cortan a 6 mm de ella: el aplanado de la mocheta los tapa."""
+    import bmesh
+    Mi, m = M.inverted(), 0.006
+    visto, islas = set(), []
+    for v in t.bm.verts:
+        if v in visto:
+            continue
+        visto.add(v)
+        I = [v]
+        for w in I:
+            for e in w.link_edges:
+                x = e.other_vert(w)
+                if x not in visto:
+                    visto.add(x)
+                    I.append(x)
+        islas.append(I)
+    for o in ops:
+        for I in islas:
+            Q = [Mi @ v.co for v in I]
+            D = [q for q in Q if o[0] - m < q.x < o[1] + m and o[2] - m < q.z < o[3] + m]
+            if not D:
+                continue
+            a, b = min(q.x for q in Q), max(q.x for q in Q)
+            if a < o[0] - m or b > o[1] + m:                 # cruza una jamba
+                eje, val = (0, o[0] - m) if a < o[0] - m else (0, o[1] + m)
+            else:                                             # cruza el dintel o el antepecho, o cayó entero en el vano
+                c = sum(q.z for q in Q) / len(Q)
+                eje, val = (2, o[2] - m) if c - o[2] < o[3] - c else (2, o[3] + m)
+            for v, q in zip(I, Q):
+                if o[0] - m < q.x < o[1] + m and o[2] - m < q.z < o[3] + m:
+                    q[eje] = val
+                    v.co = M @ q
+    for f in t.bm.faces:
+        f.normal_update()
+    bmesh.ops.delete(t.bm, geom=[f for f in t.bm.faces if f.calc_area() < 1e-8], context="FACES")
+
+
 NM = [0]
 BARE = []
 
@@ -348,7 +386,11 @@ def muro(mb, a, b, z0, hh, ops=(), right="ext", left="room", t=TW, bare=True, de
     if cut is not None:
         es.brick_edge(mb, M, L_, hh, t, cut, kw["cut"], seed=n)
     elif fn is not None:
-        es.brick_face(mb, M, L_, hh, bb, seed=n, mat=brick)
+        t_ = MB()
+        es.brick_face(t_, M, L_, hh, bb, seed=n, mat=brick)
+        _recorta_vanos(t_, M, ops)
+        mb.join(t_)
+        t_.bm.free()
         BARE.append(dict(M=M, u0=ua, u1=ub, v0=va, z0=z0))
     return M
 
@@ -586,13 +628,16 @@ def molduras(shell, inter):
         Mo = Matrix(((0, -s, 0, xw), (s, 0, 0, y0 if s > 0 else y1), (0, 0, 1, 0), (0, 0, 0, 1)))         # costado libre: x a lo largo, -y hacia afuera
         C = [(_T(x0, y0, 0), x1 - x0, [do], []), (Mo, L_, [], [(L_ / 2 - 0.65, L_ / 2 + 0.65, WZ + 1.35, WZ + 2.25)]), (_T(x1, y1, 0) @ _Rz(180), x1 - x0, [], [])]
         for M, L2, puertas, vent in C:
+            # frente y fondo doblan la esquina; el costado muere contra ellos (sin caras encimadas)
+            cost = bool(vent)
+            e = (lambda v: -0.021) if cost else (lambda v: v)
             cor = [0.0] + [v for d in puertas for v in (d[0] - 0.10, d[1] + 0.10)] + [L2]
             for a, b in zip(cor[::2], cor[1::2]):
-                bx(shell, (a - (0.035 if a == 0 else 0), -0.035, 0.0), (b + (0.035 if b == L2 else 0), 0.02, 0.40), "concrete", r=0.010, m=M)
+                bx(shell, (a - (e(0.035) if a == 0 else 0), -0.035, 0.0), (b + (e(0.035) if b == L2 else 0), 0.02, 0.40), "concrete", r=0.010, m=M)
             for u in (0.0, L2 - 0.32):
-                bx(shell, (u - (0.024 if u == 0 else 0), -0.024, 0.38), (u + 0.32 + (0.024 if u else 0), 0.02, WH - 0.16), "concrete", r=0.008, m=M)
+                bx(shell, (u - (e(0.024) if u == 0 else 0), -0.024, 0.385), (u + 0.32 + (e(0.024) if u else 0), 0.02, WH - 0.165), "concrete", r=0.008, m=M)
             es.loft(shell, [[(x, y, z) for (y, z) in ((0.02, WH - 0.18), (-0.060, WH - 0.18), (-0.060, WH - 0.160), (-0.048, WH - 0.160), (-0.048, WH - 0.150), (-0.072, WH - 0.150), (-0.075, WH - 0.146), (-0.075, WH + 0.076),
-                                                      (-0.066, WH + 0.088), (0.02, WH + 0.105))] for x in (-0.075, L2 + 0.075)], "concrete", M)
+                                                      (-0.066, WH + 0.088), (0.02, WH + 0.105))] for x in (-e(0.075), L2 + e(0.075))], "concrete", M)
             for (a, b, c, d) in vent:                         # marco colado de la ventana
                 for q in ((a - 0.11, c - 0.02, a - 0.005, d + 0.11), (b + 0.005, c - 0.02, b + 0.11, d + 0.11), (a - 0.005, d + 0.005, b + 0.005, d + 0.11)):
                     bx(shell, (q[0], -0.028, q[1]), (q[2], 0.02, q[3]), "concrete", r=0.007, m=M)
