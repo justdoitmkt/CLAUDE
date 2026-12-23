@@ -1111,6 +1111,9 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
 - Choques entre piezas, muros, columnas y giros de puerta: 0 avisos en 1 685 piezas.
 - Rendijas: 215 600 rayos desde todos los cuartos. Se encontraron y cerraron tres (losa del patio, esquinas del gimnasio y franja sobre el muro del
   gimnasio). Solo sale luz por ventanas, patio, escotilla y derrumbe.
+- Apoyo (`tools/apoyos.py`): desde el punto más bajo de cada celda de 3 cm de cada pieza se lanza un rayo hacia abajo; avisa si la pieza flota, se
+  hunde en una losa o tiene el centro de masa fuera de sus apoyos. La primera vuelta encontró unas 50 piezas en el aire (de 1 a 30 cm) y varias
+  hundidas (tabla de abajo). Los avisos que quedan son piezas recargadas, colgadas o de alambre y dos montones de escombro contra el muro, vistos uno por uno.
 - Recorrido (`tools/caminable.py`): vóxeles de 10 cm e inundación desde la calle. La primera vuelta encontró cuatro cuartos encerrados por puertas
   entornadas (armería, taller, aula y celda); se abrieron. Resultado final: 30 de 30 zonas alcanzadas.
 
@@ -1137,5 +1140,13 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
 | Cenefa de los tapetes rota (la reducción de malla se comía el dibujo) | tapete de telar nuevo con rombos escalonados, fuera de la reducción (`ALIGERA`) |
 | Grafitis que asomaban detrás de dos pizarrones | el colocador ahora mide también lo que cuelga pegado al muro |
 | Piso y losa del pórtico con el concreto cimbrado | firme gastado, igual que el patio |
+| Cosas de las mesas a 11 cm del tablero; quinqués, trastes y baterías en el aire sobre huacales abiertos | lo que se pone encima de algo baja solo hasta tocar (`Zone.caida`); los huacales que sirven de buró van boca abajo |
+| Patas del trípode de la ametralladora fuera de la tarima | dos estibas de tarimas a lo largo del arma |
+| Fusil del vigía suspendido sobre los sacos | culata en el tablón y guardamanos recargado en el saco |
+| Sillas y pupitres volcados, hundidos 12 cm o parados en dos puntos | postura estable calculada sobre la envolvente convexa (`escuela.asienta`); en la barricada, unos encimados patas arriba |
+| Cobijas de las camas de tarima atravesando el piso | se acuestan en el piso |
+| Antena parabólica de ménsula parada sola en la azotea, con el mástil a través de la losa | montada en el pretil |
+| Bolsas de dormir a medio aire en las gradas | cobijas dobladas |
+| Al sacar del piso los muebles volcados del aula, cerraban el paso (lo atrapó la prueba de recorrido) | pasillo de 1 m entre las filas |
 
 Texturas nuevas de la serie: T21 a T31 (`tools/texturas_escuela.py`, procedurales sobre las texturas del kit; sin costo de Higgsfield).
