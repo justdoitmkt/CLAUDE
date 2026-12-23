@@ -49,6 +49,7 @@ class _Cp:
 
 cp = _Cp()
 CEIL, BEAM = E.H - E.SL, E.H - E.BM            # lecho de losa y de trabe sobre el piso terminado
+FLUE = 0.14 + 0.876 - 0.014 + 1.18              # eje del tramo horizontal del tiro de las estufas de tambo
 
 
 class Ctx:
@@ -579,6 +580,7 @@ def guardia(cx):
     z.cans([(4.30, 6.92, 4, 0), (4.68, 6.90, -8, 0), (4.48, 6.90, 88, 0.203), (3.80, 6.93, 12, 0)])
     z.crates(5.85, 5.10, 90, 2, 1)
     z.p("ec.drum_stove(4,[(0,0,1.18),(0,1.75,1.18),(0,1.75,2.3)])", 1.62, 6.45, 0, foot=(-0.33, 0.33, -0.36, 0.40))
+    z.p("ep.pasamuro(2)", 1.62, 7.784, 0, FLUE, solid=False)
     z.p("wood_pile(0.9,0.5,3)", 2.45, 7.30, 0)
     z.p("cp.folding_chair(seed=2)", 1.30, 3.4, 60)
     z.p("fo.jerry_can(seed=1)", 5.95, 0.35, 90)
@@ -601,11 +603,12 @@ def guardia(cx):
 
 def vestibulo(cx):
     z = room(cx, "vestibulo")
-    z.p("fo.sandbag_wall(2.8,7,seed=5)", 3.55, 5.55, 0, g="Fence")
+    # nido de ametralladora: arma, tarimas y costales de cara a la hoja abierta de la reja (8,02; 7,40), no a la barricada
+    z.p("fo.sandbag_wall(2.2,7,seed=5)", 4.87, 5.72, -44, g="Fence")
     for k in range(3):
-        z.p(f"fa.pallet(seed={k})", 5.0, 4.75, 90, 0.122 * k)
-    z.p("ar.machine_gun_tripod(seed=1)", 5.0, 4.50, 90, 0.368, g="Cargo", solid=False)
-    z.cans([(4.05, 4.95, 3, 0), (4.05, 4.70, -4, 0), (4.05, 4.82, 5, 0.203), (5.9, 4.9, 80, 0)])
+        z.p(f"fa.pallet(seed={k})", 5.07, 4.33, 46, 0.122 * k)
+    z.p("ar.machine_gun_tripod(seed=1)", 4.90, 4.15, 46, 0.368, g="Cargo", solid=False)
+    z.cans([(3.90, 5.25, 3, 0), (3.90, 5.00, -4, 0), (3.90, 5.12, 5, 0.203), (5.95, 3.50, 40, 0)])
     z.p("fo.sandbag_wall(1.8,7,seed=6)", 9.90, 5.10, 0, g="Fence")
     z.p("ec.scrap_wall(2.7,2.45,3,front='boards')", 4.80, 7.22, 180, g="Fence")
     z.p("ec.bar_gate(2.86,2.55,2,open_deg=(0,64),chain=False)", 8.02, 7.70, 180, g="Fence", solid=False)
@@ -617,7 +620,7 @@ def vestibulo(cx):
     z.p("em.school_chair(4)", 9.7, 3.0, 180)
     z.p("papers(5,3,0.3,0.2)", 9.7, 3.6, 0, 0.761, solid=False)
     z.p("cp.hanging_sign('CHECKPOINT',1.2,seed=2)", 8.0, 5.95, 180, BEAM - 0.004, solid=False)
-    z.p("fo.floodlight_tripod(seed=3)", 7.35, 3.9, 90)
+    z.p("fo.floodlight_tripod(seed=3)", 7.35, 3.05, 90)
     z.p("co.notice_board(seed=3)", 1.6, 0.012, 180, 1.2)
     z.p("co.notice_board(seed=4)", 11.3, 0.012, 180, 1.2)
     z.p("po.drum(seed=2)", 2.7, 7.25)
@@ -632,7 +635,7 @@ def vestibulo(cx):
     z.debris(11.8, 6.4, 6)
     z.p("ep.archivero(1)", 9.0, 5.80, 4)
     z.p("ep.archivero(2)", 9.52, 5.85, -3)
-    z.p("ut.tote(2)", 5.95, 4.25, 20, auto=0.9)
+    z.p("ut.tote(2)", 5.20, 2.95, 20, auto=0.9)
     z.p("ut.duffel(2)", 3.45, 4.35, 8, auto=0.9)
     z.p("ut.radio_set(4,2)", 9.88, 3.70, 170, 0.761, solid=False)
     z.p("ut.lantern(1)", 1.35, 7.10, 0, 0.91, solid=False)
@@ -708,6 +711,7 @@ def comedor(cx):
             else:
                 z.p(f"ec.block_bench(1.9,{k % 3})", u + z.r.uniform(-0.08, 0.08), v + s * 0.76, z.r.uniform(-1.5, 1.5))
     z.p("ec.drum_stove(6,[(0,0,1.18),(0,1.25,1.18),(0,1.25,2.3)])", 8.45, 6.95, 0, foot=(-0.33, 0.33, -0.36, 0.40))
+    z.p("ep.pasamuro(3)", 8.45, 7.784, 0, FLUE, solid=False)
     z.p("wood_pile(1.1,0.55,5)", 12.6, 7.35, 0)
     z.board(0.004, 4.3, 90, 3.6, 1.2, 0.92, [("RATIONS", 0.12, -1.45, 0.93), ("2 MEALS PER DAY", 0.085, -1.45, 0.72), ("WATER 3 L EACH", 0.085, -1.45, 0.54), ("COOK: MAC / LENA", 0.085, -1.45, 0.36), ("CLEAN YOUR PLATE", 0.085, 0.25, 0.80), ("OR WASH ALL", 0.085, 0.25, 0.62)], seed=5)
     z.p("cs.water_dispenser()", 15.55, 5.35, -90)
@@ -800,7 +804,7 @@ def armeria(cx):
     z.p("cp.pegboard(2.0,1.2,seed=1)", z.LU - 0.004, 2.90, -90, 0.95)
     for k, dv in enumerate((-0.55, -0.05, 0.45)):
         z.p(f"ar.vest(seed={k + 1})", z.LU - 0.145, 2.90 + dv, -90, 1.90, solid=False)
-    z.p("st.ammo_cabinet(seed=1)", z.LU - 0.012, 1.10, -90)
+    z.p("ep.armario(1)", z.LU - 0.012, 1.10, -90)
     z.board(4.78, 0.004, 180, 2.85, 1.05, 0.78, [("SIGN OUT EVERY WEAPON", 0.085, -1.25, 0.80), ("CLEAN IT BEFORE RETURN", 0.080, -1.25, 0.60), ("9 MM LOW", 0.090, -1.25, 0.38), ("NO LOADED GUNS INSIDE", 0.080, -1.25, 0.18)], seed=6)
     z.p("cl.kitchen_table(seed=3)", 6.80, 5.10, 90)
     z.p("ar.hard_case(seed=2)", 6.75, 4.75, 85, 0.862, solid=False, g="Cargo")
@@ -930,7 +934,10 @@ def dormitorio_1(cx):
     z.p("LK(9,4)", 0.012, 3.70, 90)
     z.p("ek.sofa(2)", 3.55, 2.35, 180)
     z.p("ek.rug(2.2,1.5,1)", 3.55, 3.95, 0, solid=False)
-    z.p("ec.drum_stove(7,None)", 5.75, 3.85, 0)
+    z.p("ec.drum_stove(7,[(0,0,1.18),(0,4.35,1.18),(0,4.35,1.85)])", 5.76, 3.85, 0, foot=(-0.33, 0.33, -0.36, 0.40))
+    z.p("ep.pasamuro(1)", 5.76, 7.784, 0, FLUE, solid=False)
+    for v in (5.05, 6.75):                                    # cuatro metros de tiro: colgado de la losa cada 1,7 m
+        z.p(f"ep.colgante({CEIL - FLUE:.3f})", 5.76, v, 0, FLUE, solid=False)
     z.p("cp.folding_table(1.8,seed=2)", 8.6, 3.95, 0)
     z.p("tray_set(21,6,1.4,0.5)", 8.6, 3.95, 0, 0.742, solid=False)
     for (u, v, a) in ((8.1, 3.25, 180), (9.1, 3.22, 172), (8.3, 4.65, 8), (9.2, 4.68, -20)):

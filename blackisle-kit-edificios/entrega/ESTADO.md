@@ -1132,5 +1132,10 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
 | Cenefa de la alfombra en picos | cenefa recta |
 | Pasillos y aula saqueada demasiado oscuros | series de focos en los dos pasillos y un foco en el aula |
 | El mismo desconchón repetido en cada trabe | trabes y columnas arrancan en un punto distinto de la textura |
+| Ametralladora del vestíbulo de cara a la barricada cerrada | nido completo girado hacia la hoja abierta de la reja |
+| Estufa de un dormitorio sin chimenea | tiro de 6 in de 4 m colgado de la losa con abrazaderas; las tres estufas llevan placa pasamuro amarrada a la herrería |
+| Cenefa de los tapetes rota (la reducción de malla se comía el dibujo) | tapete de telar nuevo con rombos escalonados, fuera de la reducción (`ALIGERA`) |
+| Grafitis que asomaban detrás de dos pizarrones | el colocador ahora mide también lo que cuelga pegado al muro |
+| Piso y losa del pórtico con el concreto cimbrado | firme gastado, igual que el patio |
 
 Texturas nuevas de la serie: T21 a T31 (`tools/texturas_escuela.py`, procedurales sobre las texturas del kit; sin costo de Higgsfield).

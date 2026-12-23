@@ -54,7 +54,7 @@ PIEZAS = [
     ("nene", 14.6, 10.25, 1.5, S_, 1.3, 4), ("t2", 30.8, 10.25, 1.5, S_, 1.4, -2), ("t6", 17.8, 10.41, 1.35, N_, 1.4, 2), ("g1", 27.6, 10.41, 1.3, N_, 0.5, 0),
     ("miedo", 11.3, 8.08, 5.15, N_, 2.0, 0), ("nova", 27.5, 8.08, 5.15, N_, 2.0, 0),
     # pasillo del gimnasio
-    ("zoro", 12.4, 38.92, 2.0, S_, 3.0, 0), ("roll", 17.6, 38.92, 1.9, S_, 1.1, 0), ("safos", 29.2, 38.92, 2.0, S_, 2.7, 0), ("g6", 33.8, 38.92, 2.0, S_, 0.6, 0), ("ojo", 34.8, 38.92, 1.9, S_, 1.0, 0),
+    ("zoro", 12.4, 38.92, 2.0, S_, 3.0, 0), ("mascaras", 17.6, 38.92, 1.95, S_, 1.25, 0), ("safos", 29.2, 38.92, 2.0, S_, 2.7, 0), ("g6", 33.8, 38.92, 2.0, S_, 0.6, 0), ("ojo", 34.8, 38.92, 1.9, S_, 1.0, 0),
     ("corazon", 13.0, 38.92, 5.6, S_, 2.0, 0), ("kaos", 30.0, 38.92, 5.6, S_, 2.8, 0),
     # gimnasio por dentro: la placa de la banda arriba del escenario
     ("statik", 22.68, 56.7, 4.35, S_, 5.2, 0), ("calavera", 17.6, 56.7, 3.6, S_, 1.5, 0), ("mascaras", 27.8, 56.7, 3.7, S_, 1.6, 0),
@@ -64,7 +64,7 @@ PIEZAS = [
     ("topo", 9.64, 4.0, 2.2, W_, 1.3, 3), ("t2", 9.80, 5.0, 2.2, E_, 1.4, -3), ("t4", 16.12, 3.4, 2.2, W_, 1.4, 3), ("rexo", 29.24, 4.2, 2.3, E_, 1.6, 0), ("t3", 35.56, 4.0, 2.2, W_, 1.4, -2),
     ("nova", 35.72, 4.0, 2.2, E_, 2.0, 0), ("t6", 4.2, 10.41, 2.2, N_, 1.4, 2), ("sparky", 41.0, 20.14, 2.3, S_, 1.3, -3), ("t1", 41.0, 20.30, 2.2, N_, 1.4, 3), ("t5", 4.0, 36.51, 2.2, S_, 1.3, -4),
     ("vidaloca", 16.12, 4.0, 5.9, W_, 2.0, 0), ("t4", 16.28, 4.4, 5.9, E_, 1.4, 3), ("porvida", 25.84, 4.0, 5.9, W_, 1.7, 0), ("t2", 26.00, 4.4, 5.9, E_, 1.4, -3),
-    ("miedo", 35.56, 4.0, 5.9, W_, 2.0, 0), ("respeto", 4.0, 20.14, 5.9, S_, 2.0, 0), ("chispa", 4.0, 20.30, 5.9, N_, 1.4, 4), ("roll", 41.2, 20.14, 5.8, S_, 1.0, 0), ("t3", 41.2, 20.30, 5.9, N_, 1.4, -2),
+    ("miedo", 35.56, 4.0, 6.72, W_, 1.9, 0), ("respeto", 4.0, 20.14, 5.9, S_, 2.0, 0), ("chispa", 4.0, 20.30, 5.9, N_, 1.4, 4), ("roll", 41.2, 20.14, 5.8, S_, 1.0, 0), ("t3", 41.2, 20.30, 5.9, N_, 1.4, -2),
     ("nene", 41.2, 29.86, 5.9, S_, 1.2, 4), ("t6", 41.0, 30.02, 5.8, N_, 1.3, 0), ("topo", 41.0, 36.51, 5.8, S_, 1.2, -3), ("t5", 4.0, 10.41, 5.9, N_, 1.4, 3), ("corazon", 41.2, 10.41, 5.9, N_, 1.6, 0),
     # cerca de lámina, por fuera
     ("statik", 14.6, -12.4, 1.2, S_, 2.5, 0, "cerca"), ("kaos", -4.7, -12.4, 1.15, S_, 2.2, 0, "cerca"), ("t2", 36.5, -12.4, 1.2, S_, 1.5, 3, "cerca"), ("t5", 7.0, -12.4, 1.2, S_, 1.5, -3, "cerca"),
@@ -172,6 +172,17 @@ def decals(cx, mbs, log=print, name="ESC_1_escuela_Graffiti"):
                 c = not c
             k = i
         return c
+    # cajas de todas las piezas puestas: lo que cuelga pegado al muro (pizarrones, tableros, repisas) también tapa la pinta
+    loc, cajas = {}, []
+    for (key, M, g) in cx.place:
+        if key not in loc:
+            vs = [v.co for v in cx.cache[key].bm.verts]
+            loc[key] = [(min(v[i] for v in vs), max(v[i] for v in vs)) for i in range(3)] if vs else None
+        if loc[key] is None:
+            continue
+        (xa, xb), (ya, yb), (za, zb) = loc[key]
+        C = [M @ Vector((x, y, z)) for x in (xa, xb) for y in (ya, yb) for z in (za, zb)]
+        cajas.append([(min(q[i] for q in C), max(q[i] for q in C)) for i in range(3)])
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
     up = Vector((0, 0, 1))
@@ -184,6 +195,9 @@ def decals(cx, mbs, log=print, name="ESC_1_escuela_Graffiti"):
         U = up.cross(n)                                              # derecha de quien mira el muro
         c0 = Vector((x, y, z))
         near = [s for s in cx.solids if min(math.hypot(a[0] - x, a[1] - y) for a in s[1]) < 7]
+        en, eu, sg = (0, 1, n.x) if abs(n.x) > 0.5 else (1, 0, n.y)      # eje normal y eje a lo largo del muro
+        colg = [B for B in cajas if B[2][0] < z + 1.5 and B[2][1] > z - 1.5 and B[eu][0] < c0[eu] + 6 and B[eu][1] > c0[eu] - 6
+                and -0.03 < (B[en][0] - c0[en] if sg > 0 else c0[en] - B[en][1]) < 0.10] if not cerca else []
         best = None
         for dv in (0.0, 0.18, -0.18, 0.38):
             for i in range(0, 33):
@@ -201,7 +215,7 @@ def decals(cx, mbs, log=print, name="ESC_1_escuela_Graffiti"):
                         if r is not None and abs((r[0] - c0).dot(n) - pl) < (0.09 if cerca else 0.012) and r[2] in PINTABLE:
                             ok += 1
                         f = c0 + n * (pl + 0.13) + (p - c0) - n * (p - c0).dot(n)
-                        hid += any(s[2] < f.z < s[3] and inside(s[1], f.x, f.y) for s in near)
+                        hid += any(B[eu][0] < f[eu] < B[eu][1] and B[2][0] < f.z < B[2][1] for B in colg) or any(s[2] < f.z < s[3] and inside(s[1], f.x, f.y) for s in near)
                 R_ = (c, w, h)
                 over = any(uu[0] == tuple(n) and abs(uu[1].dot(n) - (c0 + n * pl).dot(n)) < 0.3 and abs((uu[1] - c).dot(U)) < (uu[2] + w) / 2 * 0.96
                            and abs(uu[1].z - c.z) < (uu[3] + h) / 2 * 0.96 for uu in used)

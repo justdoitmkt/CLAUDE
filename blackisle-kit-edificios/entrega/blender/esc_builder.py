@@ -528,10 +528,26 @@ def parapets(roof, shell, det):
 PX0, PX1, PY = 5 * B - 0.30, 9 * B + 0.30, -3.20
 
 
+def _cara_superior(mb, n0, mat):
+    """Cambia de material las caras horizontales de arriba creadas desde la cara n0 (firme gastado sobre concreto colado)."""
+    mb.bm.faces.ensure_lookup_table()
+    new = mb.bm.faces[n0:]
+    for f in new:
+        f.normal_update()
+    zt = max(f.calc_center_median().z for f in new)
+    for f in new:
+        if f.normal.z > 0.99 and abs(f.calc_center_median().z - zt) < 0.002:
+            f.material_index = mb.mi(mat)
+
+
 def portico(shell, inter):
+    n0 = len(inter.bm.faces)
     bx(inter, (PX0, PY, 0.0), (PX1, 0.0, Z1), "concrete", r=0.015)
+    _cara_superior(inter, n0, "slab_worn")
     zt = 3.74
+    n0 = len(shell.bm.faces)
     bx(shell, (PX0 - 0.25, PY - 0.25, zt - 0.16), (PX1 + 0.25, -0.05, zt), "concrete", r=0.012)
+    _cara_superior(shell, n0, "slab_worn")
     for z in (zt,):                                           # chaflán perimetral de la losa (retiene el agua, por eso está manchada)
         for (a, b) in (((PX0 - 0.19, PY - 0.19), (PX1 + 0.19, PY - 0.19)), ((PX0 - 0.19, PY - 0.07), (PX0 - 0.19, -0.05)), ((PX1 + 0.19, PY - 0.07), (PX1 + 0.19, -0.05))):
             _beam(shell, a, b, z + 0.08, w=0.12, h=0.085, mat="concrete")
@@ -672,7 +688,7 @@ def gym(shell, inter, det, roof, r):
 
 # ------------------------------------------------------------------------------------------------------------- armado
 ALIGERA = {   # piezas blandas u orgánicas muy tupidas: fracción de triángulos que se conserva (el contorno no cambia a 1 m)
-    "fo.sandbag_": 0.42, "tire_stack": 0.50, "ec.patched_tent": 0.45, "ek.sofa": 0.50, "em.sleeping_bag": 0.50, "wood_pile": 0.55, "ek.rug": 0.5,
+    "fo.sandbag_": 0.42, "tire_stack": 0.50, "ec.patched_tent": 0.45, "ek.sofa": 0.50, "em.sleeping_bag": 0.50, "wood_pile": 0.55,
     "er.rubble": 0.60, "er.slab_panel": 0.55, "fo.camo_net": 0.70, "ut.backpack": 0.7, "ut.boots": 0.7, "mu.crate_pallet": 0.8}
 
 

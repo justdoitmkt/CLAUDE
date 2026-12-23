@@ -353,6 +353,10 @@ def main():
     sc.collection.objects.link(so)
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
+    if bid.startswith("ESC_"):                                # 45 M de triángulos en escena: aceleración compacta y sin deshacer
+        sc.cycles.debug_use_compact_bvh = True
+        sc.render.use_persistent_data = False
+        bpy.context.preferences.edit.use_global_undo = False
     sc.cycles.samples = samples
     try:
         sc.cycles.use_denoising = True

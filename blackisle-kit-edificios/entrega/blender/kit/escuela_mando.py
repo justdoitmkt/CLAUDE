@@ -558,8 +558,9 @@ def wall_map(w=1.50, h=1.05, seed=0, pins=9):
     return mb
 
 
-def rug(w=2.2, d=1.5, seed=0, mat="fabric"):
-    """Alfombra gastada: ondas de piso, cenefa, orilla levantada, flecos en los extremos cortos."""
+def rug(w=2.2, d=1.5, seed=0, mat="wool_red"):
+    """Tapete de lana de telar gastado: rombos escalonados al centro, cenefa, ondas de piso, orilla levantada y flecos en los extremos
+    cortos. El dibujo va por celda de la malla (25 mm): no se debe reducir (ver ALIGERA)."""
     rr = rng(seed)
     o = nz_(off_(rr))
     mb = MB()
@@ -577,11 +578,18 @@ def rug(w=2.2, d=1.5, seed=0, mat="fabric"):
             q = max(1, int(round((b - a) / 0.025)))
             out += [a + (b - a) * (i + 1) / q for i in range(q)]
         return out
-    X, Y, m0 = ejes(w, 0.085), ejes(d, 0.085), 0.085
+    X, Y, m0, nr = ejes(w, 0.085), ejes(d, 0.085), 0.085, max(2, int(round(w / d * 2)))
 
     def banda(x, y):
         e = min(x, w - x, y, d - y) - m0
-        return "wool_blue" if 0.024 < e < 0.082 else ("linen" if (0.0 < e < 0.012 or 0.094 < e < 0.106) else mat)
+        if e < 0.106:
+            return "wool_blue" if 0.024 < e < 0.082 else ("linen" if (0.0 < e < 0.012 or e > 0.094) else mat)
+        P = (w - 2 * m0 - 0.212) / nr                         # rombos escalonados a lo largo del campo
+        px = (x - m0 - 0.106) % P - P / 2
+        a = abs(px) / (P * 0.5) + abs(y - d / 2) / (d / 2 - m0 - 0.106)
+        if a > 1.18:
+            return "wool_blue" if a > 1.62 else mat
+        return next(m for t, m in ((0.16, "linen"), (0.40, "wool_blue"), (0.50, "linen"), (0.86, mat), (0.98, "linen"), (9.0, "wool_blue")) if a <= t)
     nu, nv = len(X) - 1, len(Y) - 1
     surf(mb, lambda u, v: (X[int(round(u * nu))] - w / 2, Y[int(round(v * nv))] - d / 2, z(X[int(round(u * nu))] - w / 2, Y[int(round(v * nv))] - d / 2)), nu, nv, mat, thick=0.0065,
          matf=lambda u, v: banda((X[int(u * nu)] + X[int(u * nu) + 1]) / 2, (Y[int(v * nv)] + Y[int(v * nv) + 1]) / 2))

@@ -122,3 +122,69 @@ def armario(seed=1):
     """Vitrina de munición del kit con el cuerpo de lámina gastada."""
     from .store import ammo_cabinet
     return remap(ammo_cabinet(seed=seed), {"steel": "locker_green" if seed % 2 else "locker_grey"})
+
+
+def pasamuro(seed=1, r=0.076, w=0.44, h=0.42):
+    """Placa que tapa el hueco por donde sale el tiro de una estufa: lámina recortada, un poco abollada, con collarín remachado y
+    amarrada con alambre a la herrería de la ventana. Eje del tubo en Y; la cara de adentro mira a -Y."""
+    from .escuela_campo import lathe, nz_, off_
+    rr = rng(seed)
+    o = nz_(off_(rr))
+    mb = MB()
+    n, m = 64, 9
+    ang = [2 * PI * (k + 0.5) / n for k in range(n)]
+
+    def orilla(a):
+        c, s = math.cos(a), math.sin(a)
+        k = min((w / 2) / max(abs(c), 1e-6), (h / 2) / max(abs(s), 1e-6))
+        return k * c, k * s
+    V = {}
+    for cara, dy in ((0, -0.0007), (1, 0.0007)):
+        for j in range(m + 1):
+            t = j / m
+            for k, a in enumerate(ang):
+                ex, ez = orilla(a)
+                x = (r + 0.006) * math.cos(a) * (1 - t) + ex * t
+                z = (r + 0.006) * math.sin(a) * (1 - t) + ez * t
+                V[cara, j, k] = mb.bm.verts.new((x, dy - 0.0045 * t * max(0.0, o(x * 7, z * 7)), z))
+    with mb.soft():
+        for j in range(m):
+            for k in range(n):
+                q = (k + 1) % n
+                mb.face([V[0, j, k], V[0, j + 1, k], V[0, j + 1, q], V[0, j, q]][::-1], "galvanized")
+                mb.face([V[1, j, k], V[1, j + 1, k], V[1, j + 1, q], V[1, j, q]], "galvanized")
+    for j, f in ((0, 1), (m, -1)):
+        for k in range(n):
+            q = (k + 1) % n
+            mb.face([V[0, j, k], V[0, j, q], V[1, j, q], V[1, j, k]][::f], "galvanized")
+    M = _T(0, -0.0012, 0) @ Matrix.Rotation(PI / 2, 4, "X")
+    lathe(mb, [(r + 0.0030, 0.0), (r + 0.030, 0.0), (r + 0.030, 0.0014), (r + 0.0050, 0.0016), (r + 0.0044, 0.034), (r + 0.0030, 0.034), (r + 0.0030, 0.0)], "metal_rust", M, seg=48)
+    for k in range(6):
+        a = PI / 6 + k * PI / 3
+        mb.cyl(Vector(((r + 0.019) * math.cos(a), -0.0024, (r + 0.019) * math.sin(a))), Vector(((r + 0.019) * math.cos(a), -0.0052, (r + 0.019) * math.sin(a))), 0.0034, seg=16, mat="steel")
+    for sx in (-1, 1):                                        # amarres de alambre recocido, uno por esquina
+        for sz in (-1, 1):
+            x, z = sx * (w / 2 - 0.03), sz * (h / 2 - 0.03)
+            P = [Vector((x + 0.011 * math.sin(t * 2 * PI), -0.004 + 0.009 * math.cos(t * 2 * PI), z + 0.004 * t)) for t in np.linspace(0, 1, 15)]
+            P += [Vector((x + 0.0022 * math.cos(t), -0.013 - 0.0016 * t, z + 0.004 + 0.0022 * math.sin(t))) for t in np.linspace(0, 6 * PI, 30)]
+            mb.tube(P, 0.0009, seg=12, mat="metal_rust")
+    return mb
+
+
+def colgante(L=0.9, r=0.076):
+    """Abrazadera de solera con alambre a la losa para colgar un tramo de tiro (eje del tubo en Y; L = del eje al lecho)."""
+    from .escuela_campo import lathe
+    mb = MB()
+    M = _T(0, 0.0125, 0) @ Matrix.Rotation(PI / 2, 4, "X")
+    lathe(mb, [(r + 0.0026, 0.0), (r + 0.0040, 0.0), (r + 0.0040, 0.025), (r + 0.0026, 0.025), (r + 0.0026, 0.0)], "galvanized", M, seg=48)
+    for s in (-1, 1):
+        bx(mb, (s * 0.0035 - 0.0008, -0.0125, r + 0.002), (s * 0.0035 + 0.0008, 0.0125, r + 0.032), "galvanized", r=0.0004, seg=1)
+    mb.cyl(Vector((-0.011, 0, r + 0.020)), Vector((0.011, 0, r + 0.020)), 0.0030, seg=18, mat="steel")
+    mb.cyl(Vector((0.0045, 0, r + 0.020)), Vector((0.0085, 0, r + 0.020)), 0.0056, seg=6, mat="steel")
+    P = [Vector((0.0075 * math.cos(t), 0.0012 * t / PI, r + 0.0265 + 0.0065 * math.sin(t))) for t in np.linspace(-1.2 * PI, 0.5 * PI, 20)]
+    P += [Vector((0.0016 * math.cos(t), 0.0016 * math.sin(t), r + 0.036 + 0.0022 * t)) for t in np.linspace(0, 8 * PI, 44)]
+    P += [Vector((0, 0, L - 0.012))]
+    mb.tube(P, 0.0012, seg=12, mat="metal_rust")
+    mb.cyl(Vector((0, 0, L - 0.004)), Vector((0, 0, L)), 0.017, seg=28, mat="galvanized")
+    mb.cyl(Vector((0, 0, L - 0.016)), Vector((0, 0, L - 0.004)), 0.0045, seg=18, mat="steel")
+    return mb

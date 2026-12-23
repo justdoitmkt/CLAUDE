@@ -38,7 +38,7 @@ NORMAL_STRENGTH = {"wood_red": 6.0, "block": 5.0, "tile_clay": 4.0, "concrete": 
                    "wall_cream": 4.0, "wall_teal": 3.0, "wall_brick": 5.0, "wood_gym": 2.5, "locker_grey": 1.5, "locker_green": 1.5, "chalkboard": 1.2,
                    "slab_worn": 3.0, "debris_fine": 7.0, "wood_worn": 2.5, "bark": 8.0}
 COLOR_ONLY = ["aluminium", "fabric", "cable", "plastic", "sand", "vegetation", "mortar", "paper",
-              "plastic_blue", "linen", "sign_red", "sign_white", "sign_blue", "sign_green", "paint_yellow", "vinyl", "steel", "rubber", "wool_blue", "enamel",
+              "plastic_blue", "linen", "sign_red", "sign_white", "sign_blue", "sign_green", "paint_yellow", "vinyl", "steel", "rubber", "wool_blue", "wool_red", "enamel",
               "hay", "burlap", "cardboard", "amber", "copper", "radome", "brass", "gunmetal", "polymer"]
 FRONT = {   # rasgo que identifica la fachada principal (-y de Blender) para orientar cada modelo en el mapa
     "APT_A_5p": "pórtico de concreto con la entrada de PB entre cortinas metálicas, logias con barandal",
