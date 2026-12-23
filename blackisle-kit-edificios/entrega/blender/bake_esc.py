@@ -132,7 +132,9 @@ def mugre(o, org, pisos, zr):
     gt = fbm(p * np.array([0.55, 0.55, 0.2]), 41)
     aplica(techo * np.clip((gt - 0.56) / 0.07, 0, 1) * 0.55, (0.66, 0.52, 0.34))                                         # goteras
     aplica(techo * np.clip((gt - 0.66) / 0.05, 0, 1) * 0.5, (0.40, 0.33, 0.24))
-    aplica(piso * np.clip((fbm(p * 0.7, 51) - 0.42) / 0.25, 0, 1) * 0.45, (0.60, 0.52, 0.41))                            # tierra
+    ao0 = col[:, :3].mean(1)
+    aplica(piso * np.clip((0.96 - ao0) / 0.30, 0, 1) * (0.35 + 0.5 * g1), (0.46, 0.38, 0.28))                            # tierra junto a los muros
+    aplica(piso * np.clip((fbm(p * 0.7, 51) - 0.40) / 0.22, 0, 1) * 0.62, (0.55, 0.47, 0.36))                            # manchones de tierra
     aplica(piso * np.clip((fbm(p * 2.6, 61) - 0.60) / 0.12, 0, 1) * 0.35, (0.42, 0.38, 0.33))
     col[:, :3] *= m.astype(np.float32)
     ca.data.foreach_set("color", col.ravel())
@@ -344,7 +346,7 @@ def main():
             if sfx is None:
                 bb = np.array(q.bound_box)
                 dim = (bb.max(0) - bb.min(0)).round(3).tolist()
-                f.update(dim_m=dim, nanite=not all(r == "BLK_glass" for r in f["ranuras"]), colision="compleja" if max(dim) > 0.34 else "ninguna")
+                f.update(dim_m=dim, nanite=not all(r == "BLK_glass" for r in f["ranuras"]), colision="compleja" if max(dim) > 0.34 and dim[2] > 0.075 else "ninguna")
                 d = f
             else:
                 d["vidrio"] = f

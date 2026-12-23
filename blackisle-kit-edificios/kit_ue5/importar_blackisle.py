@@ -1,4 +1,4 @@
-"""importar_blackisle.py — importa el kit BLACKISLE (7 edificios) en Unreal Engine 5 desde el editor (Python).
+"""importar_blackisle.py — importa el kit BLACKISLE (edificios y asentamientos) en Unreal Engine 5 desde el editor (Python).
 
 Requisitos: UE 5.1 o posterior, plugin "Python Editor Script Plugin" activo e importador glTF (Interchange, activo por defecto
 en 5.1+). Todo lo que hace este script está descrito en manifiesto.json: si alguna llamada falla en tu versión del motor,
@@ -7,7 +7,7 @@ el manifiesto es la especificación y el script es una forma de cumplirla (ver L
 Uso (consola Python del editor: Output Log -> "Python"):
     import sys; sys.path.append(r"RUTA/A/kit_ue5")          # la carpeta que contiene este archivo
     import importar_blackisle as ib
-    ib.importar_todo()                                      # texturas + materiales + mallas de los 13 modelos (unos minutos)
+    ib.importar_todo()                                      # texturas + materiales + mallas de los modelos descomprimidos (unos minutos)
     ib.verificar()                                          # medidas, ranuras de material y ejes, modelo por modelo
     ib.colocar("APT_A_5p", unreal.Vector(0, 0, 0), yaw=0)   # pone un edificio (5 actores enganchados al de Estructura)
     ib.reemplazar("Edificio_Placeholder_01", "APT_A_5p")    # lo pone donde está un actor existente y oculta ese actor
@@ -268,6 +268,24 @@ def maestros():
         MEL.connect_material_property(_scalar(m, "Especular", 0.5, -350, 700), "", P.MP_SPECULAR)
         MEL.recompile_material(m)
     out["M_BLK_Vidrio"] = m
+    # --- M_BLK_Grafiti: calcas de malla enmascaradas (el alfa del atlas recorta la pintura; con tramado para suavizar el borde)
+    t_g = next((t for k, t in _tex.items() if k.endswith("_grafiti_BC")), None)
+    if t_g is not None:
+        m, new = _new_material("M_BLK_Grafiti")
+        if new:
+            m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+            m.set_editor_property("opacity_mask_clip_value", 0.33)
+            try:
+                m.set_editor_property("dithered_lod_transition", False)
+            except Exception:  # noqa: BLE001
+                pass
+            bc = _texp(m, "BC", t_g, S.SAMPLERTYPE_COLOR, -600, 0)
+            MEL.connect_material_property(bc, "RGB", P.MP_BASE_COLOR)
+            MEL.connect_material_property(bc, "A", P.MP_OPACITY_MASK)
+            MEL.connect_material_property(_scalar(m, "Rugosidad", 0.72, -300, 200), "", P.MP_ROUGHNESS)
+            _usage(m)
+            MEL.recompile_material(m)
+        out["M_BLK_Grafiti"] = m
     return out
 
 
@@ -342,6 +360,56 @@ def _collision(sm, mode):
             pass
 
 
+def _ficha(bid):
+    """Ficha completa de un modelo con piezas compartidas (None si el modelo no las trae)."""
+    rel = MAN["modelos"][bid].get("ficha")
+    return json.load(open(os.path.join(KIT, rel), encoding="utf-8")) if rel else None
+
+
+def _asigna(sm, donde):
+    for i, st in enumerate(sm.get_editor_property("static_materials")):
+        slot = st.get_editor_property("material_slot_name")
+        mi = _slot_material(slot)
+        if mi is None:
+            warn(donde, "ranura sin material del kit:", slot)
+        else:
+            sm.set_material(i, mi)
+
+
+def importar_piezas(bid):
+    """Mallas compartidas (muebles, armas, costales...): una por archivo, en Modelos/<ID>/Piezas."""
+    f = _ficha(bid)
+    if f is None:
+        return 0
+    folder = f"{ROOT}/Modelos/{bid}/Piezas"
+    lista = []                                                       # (ficha de malla, nanite, colisión)
+    for p in f["piezas"]:
+        lista.append((p, p["nanite"], p["colision"]))
+        if p.get("vidrio"):
+            lista.append((p["vidrio"], False, "ninguna"))
+    n, keep = 0, set()
+    with unreal.ScopedSlowTask(len(lista), f"BLACKISLE: piezas de {bid}") as barra:
+        barra.make_dialog(True)
+        for (p, nan, col) in lista:
+            if barra.should_cancel():
+                break
+            barra.enter_progress_frame(1, p["nombre"])
+            paths = _import([os.path.join(KIT, p["archivo"])], folder)[0]
+            sm = next((a for a in map(EAL.load_asset, paths) if isinstance(a, unreal.StaticMesh)), None)
+            if sm is None:
+                warn(bid, p["nombre"], "sin StaticMesh tras importar", paths)
+                continue
+            _asigna(sm, p["nombre"])
+            _nanite(sm, nan)
+            _collision(sm, "compleja" if col == "compleja" else "ninguna")
+            EAL.save_loaded_asset(sm)
+            keep.add(sm.get_path_name().split(".")[0])
+            n += 1
+    _limpiar_importados(folder, keep)
+    log(bid, "piezas:", n, "de", len(lista))
+    return n
+
+
 def _limpiar_importados(folder, keep):
     """Borra los materiales y texturas que el importador glTF crea por su cuenta (se usan las instancias del kit)."""
     for p in EAL.list_assets(folder, recursive=True, include_folder=False):
@@ -380,6 +448,7 @@ def importar_modelo(bid):
         meshes[parte] = sm
     _limpiar_importados(folder, {sm.get_path_name().split(".")[0] for sm in meshes.values()})
     log(bid, "mallas:", list(meshes))
+    importar_piezas(bid)
     return meshes
 
 
@@ -425,6 +494,64 @@ def blender_a_ue(p):
     return unreal.Vector(v[0], v[1], v[2])
 
 
+def _giro(filas):
+    """Matriz de giro 3x3 de Blender -> Rotator de Unreal (cambio de base con los ejes medidos)."""
+    if _ejes is None:
+        ejes()
+    A = [[0.0] * 3 for _ in range(3)]                                 # A[eje de Unreal][eje de Blender]
+    for j, k in enumerate("xyz"):
+        i, s = _ejes[k]
+        A[i][j] = float(s)
+    AR = [[sum(A[i][k] * filas[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    U = [[sum(AR[i][k] * A[j][k] for k in range(3)) for j in range(3)] for i in range(3)]
+    c = [unreal.Vector(U[0][j], U[1][j], U[2][j]) for j in range(3)]
+    return unreal.MathLibrary.make_rotation_from_axes(c[0], c[1], c[2])
+
+
+def colocar_piezas(bid, raiz, grupos=None):
+    """Un StaticMeshActor por mueble, arma, costal o tapia (se mueven, se borran o se vuelven recogibles por separado), enganchado a la
+    Estructura y ordenado en la carpeta BLK_<ID>/<grupo> del Outliner. grupos: p. ej. ("Furniture", "Upper") para poner solo esos."""
+    f = _ficha(bid)
+    if f is None:
+        return 0
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    tr = raiz.get_actor_transform()
+    folder = f"{ROOT}/Modelos/{bid}/Piezas"
+    nombres = dict(Furniture="Planta baja", Upper="Planta alta", Camp="Gimnasio y patio", Fence="Cerca", Cargo="Municion y viveres", Damage="Derrumbe",
+                   Details="Detalles", Wire="Alambre")
+    cache, n = {}, 0
+    with unreal.ScopedSlowTask(len(f["instancias"]), f"BLACKISLE: colocando {bid}") as barra:
+        barra.make_dialog(True)
+        for k, q in enumerate(f["instancias"]):
+            if barra.should_cancel():
+                break
+            barra.enter_progress_frame(1)
+            if grupos and q["g"] not in grupos:
+                continue
+            p = f["piezas"][q["p"]]
+            loc = unreal.MathLibrary.transform_location(tr, blender_a_ue(q["t"]))
+            rot = unreal.MathLibrary.transform_rotation(tr, _giro(q["r"]))
+            for (m, vid) in ((p, False), (p.get("vidrio"), True)):
+                if m is None:
+                    continue
+                if m["nombre"] not in cache:
+                    cache[m["nombre"]] = EAL.load_asset(f"{folder}/{m['nombre']}")
+                sm = cache[m["nombre"]]
+                if sm is None:
+                    continue
+                a = sub.spawn_actor_from_object(sm, loc, rot)
+                a.set_actor_label(f"{m['nombre'].replace('SM_' + bid + '_', '')}_{k:04d}")
+                c = a.static_mesh_component
+                c.set_collision_profile_name("BlockAll" if not vid and p["colision"] == "compleja" else "NoCollision")
+                if vid:
+                    c.set_editor_property("cast_shadow", False)
+                a.set_folder_path(f"BLK_{bid}/{nombres.get(q['g'], q['g'])}")
+                a.attach_to_actor(raiz, "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
+                n += 1
+    log(bid, "piezas colocadas:", n)
+    return n
+
+
 def frente(bid=None):
     """Dirección (local, Unreal) hacia la que mira la fachada principal: -y de Blender."""
     v = blender_a_ue((0.0, -1.0, 0.0))
@@ -459,7 +586,7 @@ def verificar():
 
 
 # ----------------------------------------------------------------------------------------------------------- colocación
-def colocar(bid, ubicacion=None, yaw=0.0, con_escombro=True, etiqueta=None):
+def colocar(bid, ubicacion=None, yaw=0.0, con_escombro=True, etiqueta=None, con_piezas=True):
     """Pone el edificio: actor BLK_<ID>_Estructura (raíz) + Detalle, Mobiliario, Perimetro, Malla, Carga (si los trae), Vidrio,
     Escombro y Colision enganchados a él. Sin Estructura (MIL_2_avanzada) la raíz es el Detalle. Para poner el puesto de
     avanzada junto al almacén: colocar("MIL_2_avanzada", ubicacion_del_almacen + (950, 1110, 6) cm en ejes de Unreal
@@ -501,6 +628,8 @@ def colocar(bid, ubicacion=None, yaw=0.0, con_escombro=True, etiqueta=None):
         if a is not root and root is not None:
             a.attach_to_actor(root, "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD,
                               unreal.AttachmentRule.KEEP_WORLD, False)
+    if con_piezas and root is not None and d.get("ficha"):
+        colocar_piezas(bid, root)
     log(bid, "colocado en", loc, "yaw", yaw, "| raíz:", root.get_actor_label() if root else None)
     return root
 

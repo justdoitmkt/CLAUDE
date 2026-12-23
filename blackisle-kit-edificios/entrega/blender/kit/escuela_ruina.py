@@ -544,16 +544,16 @@ def _tear():
     return mb
 
 
-def plaster_crumbs(w=1.6, d=0.5, n=34, seed=0, paint="wall_brick"):
+def plaster_crumbs(w=1.6, d=0.5, n=34, seed=0, paint="wall_brick", free=False):
     """Cascotes al pie de un desconchón: lajas de aplanado de 12-20 mm con su pintura por una cara, pedacería de tabique y polvo grueso.
-    Se amontonan contra el muro (y = 0) y ralean hacia afuera (-y)."""
+    Se amontonan contra el muro (y = 0) y ralean hacia afuera (-y); free: caído del plafón, regado en redondo y sin tabique."""
     rr = rng(seed)
     mb = MB()
     top = []
     for k in range(3 * n):
         big = k < n * 0.30
         R_ = rr.uniform(0.05, 0.13) if big else (rr.uniform(0.014, 0.05) if k < n else rr.uniform(0.005, 0.014))
-        y = -abs(rr.normal(0, d * 0.42)) - R_ * 0.7
+        y = rr.normal(0, d * 0.42) if free else -abs(rr.normal(0, d * 0.42)) - R_ * 0.7
         x = rr.normal(0, w * 0.27)
         t = rr.uniform(0.012, 0.020) if k < n else R_ * rr.uniform(0.6, 1.3)
         m = int(rr.integers(15, 21)) if big else int(rr.integers(8, 12)) if k < n else 6
@@ -573,6 +573,6 @@ def plaster_crumbs(w=1.6, d=0.5, n=34, seed=0, paint="wall_brick"):
         c1, c2 = ("mortar", paint) if up else (paint, "mortar")
         es.loft(mb, rings, [c1, c1, "mortar", c2, c2], m=M)
         top.append((x, y, R_, z + t + R_ * 0.12))
-    for k in range(3):
+    for k in range(0 if free else 3):
         brick(mb, _T(rr.normal(0, w * 0.25), -rr.uniform(0.10, d), 0.001) @ _Rz(rr.uniform(0, 360)), L=rr.uniform(0.07, 0.15), cut=(True, k == 0), seed=seed * 17 + k)
     return mb

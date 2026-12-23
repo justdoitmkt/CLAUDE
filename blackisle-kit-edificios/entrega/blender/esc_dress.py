@@ -1477,10 +1477,11 @@ ALL = [enfermeria, guardia, vestibulo, herramienta, colapsada, comedor, cocina, 
 
 def dress(mbs, only=None, log=print, inst=False):
     import time
+    import esc_basura
     import esc_exterior as ex
-    globals()["ex"] = ex
+    globals().update(ex=ex, eb=esc_basura)
     cx = Ctx(mbs, inst)
-    for f in ALL + ex.ALL:
+    for f in ALL + ex.ALL + [esc_basura.basura]:
         if only and getattr(f, "tag", f.__name__) not in only:
             continue
         t, n = time.time(), cx.n

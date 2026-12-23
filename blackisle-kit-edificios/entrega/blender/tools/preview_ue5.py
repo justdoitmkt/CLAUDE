@@ -20,7 +20,12 @@ ENT = os.path.abspath(os.path.join(HERE, "..", ".."))
 PREFIX = {"APT_A_5p": "A", "APT_B_4p": "B", "APT_C_3p": "C", "APT_D_4p": "D", "CAB_1_tablones": "CAB_1",
           "CAB_2_pilotes": "CAB_2", "CAB_3_ladrillo": "CAB_3", "MUE_1_carga": "MUE_1",
           "HOS_1_pueblo": "HOS_1", "GRA_1_tienda": "GRA_1", "COM_1_antena": "COM_1",
-          "MIL_1_almacen": "MIL_1", "MIL_2_avanzada": "MIL_2"}
+          "MIL_1_almacen": "MIL_1", "MIL_2_avanzada": "MIL_2", "ESC_1_escuela": "ESC_1"}
+
+
+def _esc(v):
+    o = Vector((22.68, 28.5, 0.0))
+    return [(k, tuple(Vector(a) - o), tuple(Vector(b) - o), ln) for k, (a, b, ln) in v.items()]
 
 
 COMPANIONS = {   # modelo -> [(pieza suelta, posición en el pivote del modelo, giro en z)] que se renderiza junto a él
@@ -43,6 +48,18 @@ EXTRA_VIEWS = {   # (nombre, cámara, objetivo, lente mm) en ejes de Blender
                       ("puerta", (-2.6, -4.0, 1.7), (-5.4, 0.0, 2.2), 24), ("racks", (-10.0, 2.4, 2.9), (-10.0, 12.0, 2.6), 16),
                       ("jaula", (6.5, 9.0, 2.9), (6.5, 14.0, 1.8), 18), ("perimetro", (-27.0, -27.0, 2.5), (-18.0, -10.0, 3.0), 28),
                       ("avanzada", (-4.5, -16.0, 1.7), (6.0, -10.5, 1.6), 22)],
+    "ESC_1_escuela": _esc({      # coordenadas de planta (origen en la esquina de la fachada), como en esc_builder
+        "hero": ((57.0, -21.0, 5.2), (27.0, 6.0, 3.6), 30), "frente": ((17.5, -21.0, 1.75), (21.5, 0.0, 3.6), 24), "entrada": ((25.5, -9.4, 1.7), (21.6, -1.0, 2.0), 22),
+        "derrumbe": ((52.5, -8.5, 1.9), (41.0, 4.0, 3.4), 22), "costado": ((-10.5, 2.0, 1.75), (1.0, 24.0, 3.2), 22), "aerea": ((66.0, -28.0, 34.0), (24.0, 26.0, 1.0), 32),
+        "cerca": ((12.0, -21.5, 1.7), (20.0, -12.0, 1.4), 26), "patio": ((12.6, 12.6, 5.6), (27.0, 28.0, 0.3), 19), "patio2": ((33.6, 34.6, 2.0), (18.0, 17.0, 1.2), 20),
+        "azotea": ((12.0, -1.0, 11.4), (24.0, 7.0, 7.9), 24), "vestibulo": ((26.0, 7.2, 2.1), (19.6, 1.4, 1.3), 18), "pasillo": ((3.0, 9.0, 2.05), (30.0, 9.3, 1.4), 22),
+        "guardia": ((15.6, 7.2, 2.2), (10.8, 1.6, 1.2), 18), "enfermeria": ((1.0, 7.3, 2.3), (8.2, 1.8, 1.0), 18), "bodega": ((35.0, 7.2, 2.2), (30.0, 1.4, 1.1), 18),
+        "comedor": ((7.2, 10.9, 2.3), (2.0, 22.5, 1.0), 19), "cocina": ((7.2, 36.0, 2.3), (2.0, 29.5, 1.1), 18), "armeria": ((38.2, 19.6, 2.3), (43.8, 12.8, 1.0), 18),
+        "taller": ((39.6, 29.4, 2.3), (43.8, 22.5, 1.0), 18), "dorm1": ((15.4, 7.4, 5.9), (4.0, 2.2, 4.7), 18), "dorm2": ((26.4, 7.4, 5.9), (34.0, 2.0, 4.8), 18),
+        "dorm3": ((7.4, 11.0, 5.9), (1.8, 18.0, 4.7), 18), "dorm4": ((6.4, 29.4, 5.9), (1.8, 22.4, 4.7), 18), "mando": ((25.2, 1.2, 5.9), (18.6, 6.2, 4.7), 18),
+        "aula": ((38.4, 20.0, 6.0), (43.6, 12.0, 4.7), 18), "municiones": ((38.6, 29.2, 5.9), (43.8, 22.6, 4.7), 18), "celda": ((38.3, 31.4, 5.8), (43.8, 35.0, 4.7), 18),
+        "nido": ((36.9, 7.3, 5.9), (43.2, 2.0, 4.7), 18), "galeria": ((9.9, 34.5, 5.7), (9.0, 14.0, 4.8), 24), "gimnasio": ((23.2, 39.6, 3.4), (20.0, 55.0, 1.0), 18),
+        "gimnasio2": ((33.4, 55.6, 4.4), (13.0, 41.0, 0.6), 18), "escalera": ((12.2, 24.8, 1.9), (9.6, 20.0, 2.6), 20)}),
     "MIL_2_avanzada": [("frente", (-2.5, -13.0, 1.7), (0.0, -2.0, 1.5), 24), ("mostrador", (0.0, -5.8, 1.6), (-1.0, -1.5, 1.1), 22),
                        ("dentro", (-4.2, -1.8, 1.6), (2.0, 1.8, 1.2), 16), ("lado", (9.0, 4.0, 1.7), (0.0, 0.5, 1.5), 24)],
 }
@@ -180,8 +197,38 @@ def build_material(name, spec, tdir_c, tdir_m):
         nt.l(tr.outputs[0], b.inputs["Transmission Weight"])
         b.inputs["Base Color"].default_value = (0.82, 0.88, 0.86, 1)          # tinte de la transmisión (vidrio común verdoso)
         b.inputs["IOR"].default_value = 1.52
+    elif kind == "M_BLK_Grafiti":
+        t = tex(nt, os.path.join(tdir_m, spec["texturas"]["BC"] + ".png"), uvn.outputs[0])
+        nt.l(t.outputs[0], b.inputs["Base Color"])
+        nt.l(t.outputs[1], b.inputs["Alpha"])
+        b.inputs["Roughness"].default_value = spec["Rugosidad"]
     mat.use_backface_culling = not spec.get("dos_caras", False)
     return mat
+
+
+def pon_piezas(kit, d, sc):
+    """Piezas compartidas de la ficha: una malla por archivo y un objeto enlazado por instancia (como el importador de Unreal)."""
+    f = json.load(open(os.path.join(kit, d["ficha"])))
+    lib = {}
+    for i, p in enumerate(f["piezas"]):
+        lib[i] = []
+        for m in (p, p.get("vidrio")):
+            if m:
+                before = set(bpy.data.objects)
+                bpy.ops.import_scene.gltf(filepath=os.path.join(kit, m["archivo"]))
+                for o in set(bpy.data.objects) - before:
+                    if o.type == "MESH":
+                        o.data.transform(o.matrix_world)
+                        lib[i].append(o.data)
+                    bpy.data.objects.remove(o)
+    for q in f["instancias"]:
+        M = Matrix([r + [t] for r, t in zip(q["r"], q["t"])] + [[0, 0, 0, 1]])
+        for me in lib[q["p"]]:
+            o = bpy.data.objects.new(me.name, me)
+            o["pieza"] = q["p"]
+            sc.collection.objects.link(o)
+            o.matrix_world = M
+    print("[preview] piezas", len(lib), "instancias", len(f["instancias"]), flush=True)
 
 
 AUDIT_VIEWS = {   # --audit: recorrido a la altura de los ojos por cada zona (revisión de coherencia, render_qa/ue5/auditoria)
@@ -226,6 +273,8 @@ def main():
         if parte == "Colision":
             continue
         bpy.ops.import_scene.gltf(filepath=os.path.join(kit, info["archivo"]))
+    if d.get("ficha"):
+        pon_piezas(kit, d, sc)
     specs = dict(man["materiales"])
     specs.update(d["materiales_atlas"])
     for (cid, (cx, cy, cz), rot) in COMPANIONS.get(bid, ()):     # piezas sueltas que van junto al modelo (p. ej. MIL_2 junto a MIL_1)
@@ -242,8 +291,7 @@ def main():
     tdir_c = os.path.join(kit, "comun", "texturas")
     tdir_m = os.path.join(kit, "modelos", bid, "texturas")
     built = {}
-    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
-        me = o.data
+    for me in {o.data.name: o.data for o in bpy.data.objects if o.type == "MESH"}.values():
         if len(me.color_attributes):
             me.color_attributes[0].name = "Color"
         for i, m in enumerate(me.materials):
@@ -305,7 +353,9 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     sc.view_settings.view_transform = "AgX" if "AgX" in [v.identifier for v in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-    sc.render.resolution_x, sc.render.resolution_y = 1600, 900
+    sc.render.resolution_x, sc.render.resolution_y = (int(v) for v in argv[argv.index("--res") + 1].split("x")) if "--res" in argv else (1600, 900)
+    if os.environ.get("THR"):
+        sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ["THR"])
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
     sc.camera = cam
@@ -325,9 +375,9 @@ def main():
     if solo is None or "exterior" in solo:
         bpy.ops.render.render(write_still=True)
         print("[preview] exterior", sc.render.filepath, flush=True)
-    if bid.startswith(("HOS_", "GRA_", "COM_", "MIL_")):        # en uso: luminarias encendidas (focos de la ficha)
+    if bid.startswith(("HOS_", "GRA_", "COM_", "MIL_", "ESC_")):        # en uso: luminarias encendidas (focos de la ficha)
         for i, p in enumerate(d.get("focos_m_blender", [])):
-            gra = bid.startswith("GRA_")
+            gra = bid.startswith(("GRA_", "ESC_"))
             Lf = bpy.data.lights.new(f"foco{i}", "POINT" if gra else "AREA")   # granero: foco desnudo de 100 W
             Lf.energy = 140.0 if gra else (320.0 if bid.startswith("MIL_1") else 30.0)    # almacén: luminarias de nave a 7 m
             if gra:
@@ -338,13 +388,21 @@ def main():
             lf = bpy.data.objects.new(f"foco{i}", Lf)
             lf.location = (p[0], p[1], p[2] - 0.01)
             sc.collection.objects.link(lf)
+    piezas = [o for o in bpy.data.objects if "pieza" in o]
     for (nm, c, t, lens) in EXTRA_VIEWS.get(bid, ()):
         if solo is not None and nm not in solo:
             continue
+        for o in piezas:                                             # modelo grande: fuera de cuadro o muy lejos no se carga a la escena
+            bb = [o.matrix_world @ Vector(q) for q in o.bound_box]
+            e = Vector(t) - Vector(c)
+            o.hide_render = max((q - Vector(c)).dot(e.normalized()) for q in bb) < -1.5 or \
+                (c[2] < 6.5 and "--todo" not in argv and min((q - Vector(c)).length for q in bb) > 45)
         look(Vector(c), t, lens=lens)
         sc.render.filepath = os.path.join(out, f"{bid}_ue5_{nm}.png")
         bpy.ops.render.render(write_still=True)
         print("[preview]", nm, sc.render.filepath, flush=True)
+    if not os.path.exists(os.path.join(ENT, "visor", "recorrido", f"shots_{PREFIX[bid]}.json")):
+        return
     shots = json.load(open(os.path.join(ENT, "visor", "recorrido", f"shots_{PREFIX[bid]}.json")))
     s = next((x for x in shots if x.get("lampA")), shots[0])
     for k in ("lampA", "lampB"):

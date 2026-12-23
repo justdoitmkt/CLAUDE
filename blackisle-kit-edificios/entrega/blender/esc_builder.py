@@ -116,7 +116,7 @@ def slabs(inter, roof):
             cut_ys=fy, seed=5, jitter=0.028)
     e = 0.35
     hatch = (*HATCH,)
-    es.slab(roof, -e, W + e, -e, YG, ZR, SL, top="concrete", bottom="wall_cream", edge="concrete", holes=[(YA - 0.30, W - YA + 0.30, YA - 0.30 + 0.60, YP - 0.30), hatch],
+    es.slab(roof, -e, W + e, -e, YG, ZR, SL, top="concrete", bottom="wall_cream", edge="concrete", holes=[(YA - 0.26, W - YA + 0.26, YA - 0.30 + 0.60, YP - 0.30), hatch],
             cut=lambda x, y: hole_roof(x, y), cut_xs=[x for x in np.arange(12 * B, W + e, 0.08)], cut_ys=[y for y in np.arange(-e, 5.2, 0.08)],
             seed=6, jitter=0.028)
 
@@ -249,6 +249,8 @@ def beams(shell, inter):
         band(XI[2] + 0.15, GX0 - 0.02, YG - 0.25, YG + 0.03)
         band(GX1 + 0.02, XI[12] - 0.15, YG - 0.25, YG + 0.03)
         _beam(inter, (GX0 - 0.02, YG - 0.125), (GX1 + 0.02, YG - 0.125), zt)
+        if lv == 2:                                           # trabe de liga: cierra entre el muro del gimnasio (alero más bajo) y la losa
+            bx(inter, (GX0 - 0.02, YG - 0.24, ZR - BM - 0.62), (GX1 + 0.02, YG, ZR - BM + 0.01), "wall_cream", r=0.012, seg=2)
 
 
 # ------------------------------------------------------------------------------------------------------------- muros
@@ -354,8 +356,8 @@ def exterior(shell):
                 fn = east_gone_1 if lv == 1 else east_gone_2
                 cut = lambda u, z, y0=y0, fn=fn: fn(y0 + u, z)
             ext_bay(shell, lv, (W, y0), (W, y1), c, ef, cut)
-        for (a, b, c) in ((XI[0] + 0.35, XI[1] - 0.15, "W"), (XI[1] + 0.15, XI[2] - 0.15, "W"), (XI[2] + 0.15, GX0 - 0.02, "-"),
-                          (GX1 + 0.02, XI[12] - 0.15, "-"), (XI[12] + 0.15, XI[13] - 0.15, "W"), (XI[13] + 0.15, XI[14] - 0.35, "W")):
+        for (a, b, c) in ((XI[0] + 0.35, XI[1] - 0.15, "W"), (XI[1] + 0.15, XI[2] - 0.15, "W"), (XI[2] + 0.15, GX0 + 0.06, "-"),
+                          (GX1 - 0.06, XI[12] - 0.15, "-"), (XI[12] + 0.15, XI[13] - 0.15, "W"), (XI[13] + 0.15, XI[14] - 0.35, "W")):
             ext_bay(shell, lv, (b, YG), (a, YG), c, "gal")
 
 
@@ -443,6 +445,7 @@ def doors(det, r):
     for k, d in enumerate(DOORS):
         state = st[int(r.integers(len(st)))]
         ang = float(r.choice([0.0, 18.0, 55.0, 78.0, 88.0], p=[0.12, 0.2, 0.23, 0.25, 0.2]))
+        ang = {0.0: 86.0, 18.0: 81.0, 55.0: 76.0}.get(ang, ang)     # todas dejan pasar a un jugador (≥ 0,65 m libres): ver tools/caminable.py
         d["state"], d["ang"] = state, ang
         det.join(es.school_door(d["w"], 2.10, 0.45, seed=int(r.integers(1e6)), angle=ang, state=state), d["M"])
 

@@ -1,7 +1,7 @@
 """kit_ue5_comun.py — parte común del kit UE5: texturas PBR de los materiales repetibles, máscara de suciedad del vidrio,
 marcador de ejes y manifiesto (kit_ue5/manifiesto.json) a partir de las fichas de cada modelo (kit_ue5/modelos/<ID>/<ID>.json).
 
-Uso: /root/blk-venv/bin/python tools/kit_ue5_comun.py [--out carpeta_del_kit] [--solo-manifiesto]
+Uso: /root/blk-venv/bin/python tools/kit_ue5_comun.py [--out carpeta_del_kit] [--solo-manifiesto | --faltantes]
 Texturas: kit_ue5/comun/texturas/T_BLK_<material>_{BC.png, N.png (DirectX), ORM.png (R AO, G rugosidad, B metal)}.
 Los valores de color, tinte, rugosidad, metal y escala salen de las mismas tablas que usa el GLB web (bake_apt.TILE_TEX y
 lookdev.BASE_COLORS): el tono es el mismo; en el motor se añaden normal, rugosidad por píxel y vidrio translúcido.
@@ -25,13 +25,16 @@ import texture_tools as tt  # noqa: E402
 
 ENT = os.path.abspath(os.path.join(BL, ".."))
 IDS = ["APT_A_5p", "APT_B_4p", "APT_C_3p", "APT_D_4p", "CAB_1_tablones", "CAB_2_pilotes", "CAB_3_ladrillo", "MUE_1_carga",
-       "HOS_1_pueblo", "GRA_1_tienda", "COM_1_antena", "MIL_1_almacen", "MIL_2_avanzada"]
+       "HOS_1_pueblo", "GRA_1_tienda", "COM_1_antena", "MIL_1_almacen", "MIL_2_avanzada", "ESC_1_escuela"]
+# texturas de la serie de asentamientos: viajan en el ZIP "base" (con manifiesto e importador) para no rehacer el ZIP común de 100 MB
+SERIE_2 = ["wall_cream", "wall_teal", "wall_brick", "wood_gym", "locker_grey", "locker_green", "chalkboard"]
 # relieve por material para el normal derivado del albedo (madera y ladrillo marcados; aplanado y metal suaves)
 NORMAL_STRENGTH = {"wood_red": 6.0, "block": 5.0, "tile_clay": 4.0, "concrete": 4.0, "plaster": 3.0, "wood": 6.0, "wood_dark": 6.0, "wood_grey": 6.0, "brick": 7.0, "tile": 5.0,
                    "metal_rust": 3.5, "metal_paint": 3.0, "roof_metal": 3.5, "roof_metal_light": 3.0,
                    "terrazzo": 1.2, "tile_white": 2.5, "ceiling_tile": 2.0, "paint_mint": 0.6, "paint_green": 0.6, "paint_white": 0.6,
                    "wood_varnish": 3.0, "galvanized": 1.2, "gravel": 7.0, "canvas": 1.5, "sandbag": 3.0, "geotextile": 2.0,
-                   "wood_od": 4.0, "net": 1.0, "plywood": 3.0, "paint_od": 0.6, "paint_tan": 0.6, "rack_orange": 0.6, "rack_blue": 0.6}
+                   "wood_od": 4.0, "net": 1.0, "plywood": 3.0, "paint_od": 0.6, "paint_tan": 0.6, "rack_orange": 0.6, "rack_blue": 0.6,
+                   "wall_cream": 4.0, "wall_teal": 3.0, "wall_brick": 5.0, "wood_gym": 2.5, "locker_grey": 1.5, "locker_green": 1.5, "chalkboard": 1.2}
 COLOR_ONLY = ["aluminium", "fabric", "cable", "plastic", "sand", "vegetation", "mortar", "paper",
               "plastic_blue", "linen", "sign_red", "sign_white", "sign_blue", "sign_green", "paint_yellow", "vinyl", "steel", "rubber", "wool_blue", "enamel",
               "hay", "burlap", "cardboard", "amber", "copper", "radome", "brass", "gunmetal", "polymer"]
@@ -48,6 +51,7 @@ FRONT = {   # rasgo que identifica la fachada principal (-y de Blender) para ori
     "GRA_1_tienda": "hastial del granero con el portón corredizo; la tienda COMMUNITY STORE queda al oriente (+x), su pórtico también hacia -y",
     "COM_1_antena": "portón doble del compound y la puerta de la caseta; la torre queda al fondo a la derecha (+x, +y)",
     "MIL_1_almacen": "portón vehicular de la malla del frente y el andén con las dos cortinas; muros T al fondo y a los lados",
+    "ESC_1_escuela": "pórtico de concreto con la barricada y el letrero de la escuela; el gimnasio queda al fondo (+y) y la esquina derrumbada al frente a la derecha (+x)",
     "MIL_2_avanzada": "costado largo de la tienda enrollado con el mostrador y la red de camuflaje; generador al fondo (+y)",
 }
 
@@ -63,9 +67,12 @@ def luma_mean(path):
     return float((lin @ np.array([0.2126, 0.7152, 0.0722])).mean())
 
 
-def tile_textures(tdir):
-    out = {}
+def tile_textures(tdir, previos=None):
+    """previos: repetibles.json existente -> solo se crean las texturas que falten (las publicadas no se reescriben)."""
+    out = dict(previos or {})
     for name, (fn, size, rough, metal, tint) in ba.TILE_TEX.items():
+        if name in out and all(os.path.exists(os.path.join(tdir, f"T_BLK_{name}_{k}.png")) for k in ("BC", "N", "ORM")):
+            continue
         src = os.path.join(ld.TEX, fn)
         bc = os.path.join(tdir, f"T_BLK_{name}_BC.png")
         Image.open(src).convert("RGB").save(bc, optimize=True)
@@ -125,6 +132,10 @@ def manifest(kit, tiles):
         d["fachada_principal"] = dict(eje_blender="-y", rasgo=FRONT[bid])
         d["materiales_atlas"] = {f"{bid}_{aid}": dict(maestro="M_BLK_Atlas", texturas=tex, AOFuerza=1.0)
                                  for aid, tex in d["texturas"].items()}
+        d["materiales_atlas"].update(d.pop("materiales_extra", {}))
+        if d.pop("instancias", None) is not None:                  # piezas compartidas: la lista completa se queda en la ficha del modelo
+            d["ficha"] = f"modelos/{bid}/{bid}.json"
+            d["piezas"] = len(d["piezas"])
         models[bid] = d
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ENT, capture_output=True, text=True).stdout.strip()
     man = dict(
@@ -145,6 +156,8 @@ def manifest(kit, tiles):
                        nota="malla ciclónica del frente, portón y rollo de concertina (MIL_1); colisión en cajas dentro de Colision"),
             Carga=dict(nanite=True, colision="ninguna",
                        nota="carga: tarimas de los racks (MIL_1); armas, munición y cajas de la tienda (MIL_2); colisión en cajas dentro de Colision"),
+            Grafiti=dict(nanite=True, colision="ninguna",
+                         nota="calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1)"),
             Escombro=dict(nanite=False, colision="compleja como simple",
                           nota="escombro exterior suelto (sin terreno): se puede mover o borrar sin afectar al edificio"),
             Vidrio=dict(nanite=False, colision="ninguna", sombra=False, nota="todo el vidrio; material translúcido"),
@@ -166,6 +179,9 @@ def main():
     os.makedirs(os.path.join(kit, "comun", "geometria"), exist_ok=True)
     if "--solo-manifiesto" in argv:
         tiles = json.load(open(os.path.join(tdir, "repetibles.json")))
+    elif "--faltantes" in argv:
+        tiles = tile_textures(tdir, json.load(open(os.path.join(tdir, "repetibles.json"))))
+        json.dump(tiles, open(os.path.join(tdir, "repetibles.json"), "w"), indent=1, ensure_ascii=False)
     else:
         tiles = tile_textures(tdir)
         glass_grime(tdir)

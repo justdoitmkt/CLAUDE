@@ -1,7 +1,7 @@
-"""empaquetar_kit_ue5.py — ZIPs de descarga del kit UE5 (GitHub limita a 100 MB por archivo: uno común + uno por modelo).
+"""empaquetar_kit_ue5.py — ZIPs de descarga del kit UE5 (GitHub limita a 100 MB por archivo: base + común + uno por modelo).
 
-Uso: python3 scripts/empaquetar_kit_ue5.py [--solo ID1,ID2]
-  --solo: rehace solo el común y los modelos indicados (los ZIP de los demás no cambian: no se reescriben en el historial).
+Uso: python3 scripts/empaquetar_kit_ue5.py [--solo ID1,ID2] [--comun]
+  --solo: rehace solo el paquete base y los modelos indicados (los ZIP de los demás no cambian: no se reescriben en el historial).
 Escribe blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_comun.zip y BLACKISLE_UE5_<ID>.zip. Todos llevan rutas que
 empiezan por kit_ue5/: al descomprimirlos en la misma carpeta queda el kit completo tal como lo espera LEEME_UE5.md.
 Un ZIP (común o de modelo) que no cabe en 95 MB se reparte por archivos en BLACKISLE_UE5_<X>.zip, BLACKISLE_UE5_<X>_parte2.zip,
@@ -9,6 +9,7 @@ Un ZIP (común o de modelo) que no cabe en 95 MB se reparte por archivos en BLAC
 """
 import json
 import os
+import re
 import sys
 import zipfile
 
@@ -78,7 +79,15 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     man = json.load(open(os.path.join(KIT, "manifiesto.json")))
     head = [os.path.join(KIT, n) for n in ("LEEME_UE5.md", "manifiesto.json", "importar_blackisle.py")]
-    sizes = pack("comun", _files(KIT, "comun"), head)
+    # base: manifiesto, importador, LEEME y texturas de la serie de asentamientos (chico: se rehace con cada edificio nuevo);
+    # comun: lo de los 13 primeros modelos, que ya no cambia (se rehace solo con --comun)
+    src = open(os.path.join(ENT, "blender", "tools", "kit_ue5_comun.py")).read()
+    serie2 = re.findall(r'"([a-z_0-9]+)"', re.search(r"SERIE_2 = \[(.*?)\]", src, re.S).group(1))
+    es2 = lambda f: any(os.path.basename(f).startswith(f"T_BLK_{k}_") for k in serie2) or f.endswith("repetibles.json")  # noqa: E731
+    com = _files(KIT, "comun")
+    sizes = pack("base", [f for f in com if es2(f)], head)
+    if "--comun" in sys.argv:
+        sizes.update(pack("comun", [f for f in com if not es2(f)]))
     solo = sys.argv[sys.argv.index("--solo") + 1].split(",") if "--solo" in sys.argv else None
     for bid in man["modelos"]:
         if solo is not None and bid not in solo:
