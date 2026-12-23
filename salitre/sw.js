@@ -1,6 +1,6 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "2d28708ee198", F = [
-  ["index.html",21741,"8d1e0a93a4"],
+const V = "19d8955ce90a", F = [
+  ["index.html",21737,"60e1c3981f"],
   ["manifest.webmanifest",659,"b7366f1d98"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
@@ -20,7 +20,7 @@ const V = "2d28708ee198", F = [
   ["js/70-mecanicas.js",33514,"d80f73732f"],
   ["js/71-piezas.js",42050,"dd8d64f97d"],
   ["js/72-historia.js",47722,"a451162673"],
-  ["js/75-interfaz.js",48333,"3b7adbb035"],
+  ["js/75-interfaz.js",49242,"7b6a9ea0e6"],
   ["js/80-juego.js",59855,"e627a1c0d9"],
   ["iconos/180.png",21665,"92b3e2e4d2"],
   ["iconos/192.png",23410,"4487f9b5f3"],
