@@ -1,5 +1,5 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "8fc58b1b2b00", F = [
+const V = "a886dc88a465", F = [
   ["index.html",21966,"1d12a08f68"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
@@ -12,11 +12,11 @@ const V = "8fc58b1b2b00", F = [
   ["js/30-edificios.js",50814,"d2c00056e7"],
   ["js/40-sectores.js",47988,"ab69483664"],
   ["js/50-objetos.js",19308,"5638b9c00c"],
-  ["js/55-audio.js",17142,"8a85200f9a"],
+  ["js/55-audio.js",17226,"991a0f4601"],
   ["js/59-cerebro.js",9570,"2b9d5747d4"],
-  ["js/60-enemigos.js",79657,"24815787ac"],
+  ["js/60-enemigos.js",79677,"e96eb307cd"],
   ["js/62-manos.js",61116,"5dcbb4642c"],
-  ["js/65-jugador.js",32504,"3c547dbbf4"],
+  ["js/65-jugador.js",32828,"12993bbf62"],
   ["js/70-mecanicas.js",33514,"d80f73732f"],
   ["js/71-piezas.js",42050,"dd8d64f97d"],
   ["js/72-historia.js",47722,"a451162673"],
@@ -39,7 +39,7 @@ const V = "8fc58b1b2b00", F = [
   ["datos/r_doowop.mp3",968665,"d421319352"],
   ["datos/r_norteno.mp3",898135,"922ef03d18"],
   ["datos/r_swing.mp3",890298,"f767f95eb7"],
-  ["datos/sonidos.bin",8198846,"9d679eeec4"],
+  ["datos/sonidos.bin",8213940,"c6c6d5506f"],
   ["datos/texturas.jpg",483297,"d6fa5f9dc2"]
 ];
 const N = 'salitre-archivos', T = F.reduce((a, f) => a + f[1], 0), url = f => new URL(f[0], self.registration.scope).href, llave = f => url(f) + '?h=' + f[2];

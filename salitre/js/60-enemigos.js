@@ -375,7 +375,7 @@ const Ent = {
     // Sacudida por impactos: resortes amortiguados en cabeceo y ladeo
     for (let k = 0; k < 2; k++) { const h = dt / 2; e.vsx = (e.vsx || 0) + (-(e.sx || 0) * 120 - (e.vsx || 0) * 13) * h; e.sx = (e.sx || 0) + e.vsx * h; e.vsz = (e.vsz || 0) + (-(e.sz || 0) * 120 - (e.vsz || 0) * 13) * h; e.sz = (e.sz || 0) + e.vsz * h; e.vsc = (e.vsc || 0) + (-(e.sc || 0) * 160 - (e.vsc || 0) * 14) * h; e.sc = (e.sc || 0) + e.vsc * h; }
     const sa = Math.sin(e.a), ca_ = Math.cos(e.a), vF = e.vx * sa + e.vz * ca_, vL = e.vx * ca_ - e.vz * sa, S = Math.sin((e.cic || 0) * TAU), w = J.t * 1.4 + s * 20; const ac = lim((vF - (e.vfS || 0)) * .09, -.22, .28); e.vfS = mez(e.vfS || 0, vF, Math.min(1, dt * 5)); e.agS = mez(e.agS || 0, e.ag || 0, Math.min(1, dt * 8)); e.apS = mez(e.apS || 0, e.apu_ || 0, Math.min(1, dt * 10));
-    const co = suave(2.2, 3.8, v), jefe = e.ti === 'bruto'; c.marcha(e, dt, { agacha: e.agS, rx: ac * .5 + co * .06, rz: 0, pisa: jefe ? () => Son.pon('bruto_paso', { x: e.x, y: e.y, z: e.z, al: 45, v: .9 }) : e.d < 22 && v > 2.4 ? () => Son.pon('ps_arena', { x: e.x, y: e.y, z: e.z, al: 18, v: .5 }) : null });
+    const co = suave(2.2, 3.8, v), jefe = e.ti === 'bruto'; c.marcha(e, dt, { agacha: e.agS, rx: ac * .5 + co * .06, rz: 0, pisa: jefe ? () => Son.pon('bruto_paso', { x: e.x, y: e.y, z: e.z, al: 45, v: .9 }) : e.d < 22 && v > 2.4 ? () => Son.pon(pisada(e.x, e.y, e.z), { x: e.x, y: e.y, z: e.z, al: 18, v: .55, rv: .1 }) : null });
     const cw = c.cad2 || 0, g = Math.sin(Math.min(1, e.gol) * Math.PI), al = e.gol > .5 ? 1 : e.gol * 2, sx = e.sx || 0, sz = e.sz || 0, sc = e.sc || 0, res = Math.sin(w * .9) * .015;
     if (t.hum) this.armado(e, dt, co, ac, cw, sx, sz, sc, res, vL);
     else if (jefe) {

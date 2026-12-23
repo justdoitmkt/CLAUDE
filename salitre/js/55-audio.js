@@ -19,7 +19,7 @@ const Son = {
       const buf = this.paq || await recurso('sonidos.bin'), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
       const ns = Object.keys(ix); for (const k of ns) { const m = /^(.*)_(\d+)$/.exec(k); if (m && !/^(v|vr|s|r|m)$/.test(m[1])) (this.var[m[1]] || (this.var[m[1]] = [])).push(k); }
       for (const k of ns) if (/^(h|c|p|q|v|vr)_|^v_/.test(k) && !/^v_(alerta|recargo)$/.test(k)) { const [o, l] = ix[k]; this.crudo[k] = buf.slice(B + o, B + o + l); } for (let i = ns.length - 1; i >= 0; i--) if (this.crudo[ns[i]]) ns.splice(i, 1);
-      const urge = ['ui', 'estatica', 'dial', 'puerta', 'ps_mad', 'ps_con', 'barreta', 'radio', 'bomba', 'beber', 'tajo', 'carne', 'recarga', 'p45', 'corredera']; ns.sort((a, b) => urge.some(u => b.startsWith(u)) - urge.some(u => a.startsWith(u)));
+      const urge = ['ui', 'estatica', 'dial', 'puerta', 'ps_', 'barreta', 'radio', 'bomba', 'beber', 'tajo', 'carne', 'recarga', 'p45', 'corredera']; ns.sort((a, b) => urge.some(u => b.startsWith(u)) - urge.some(u => a.startsWith(u)));
       for (let i = 0; i < ns.length; i += 8) await Promise.all(ns.slice(i, i + 8).map(async k => { const [o, l] = ix[k]; try { this.b[k] = await this.dec(buf.slice(B + o, B + o + l)); } catch (e) { } }));
       this.paq = null; this.listo = true;
     } catch (e) { console.warn('audio', e.message); }
@@ -27,7 +27,7 @@ const Son = {
   dec(b) { return new Promise((ok, mal) => { const p = this.ctx.decodeAudioData(b, ok, mal); if (p && p.catch) p.catch(mal); }); },
   // Las voces largas se guardan comprimidas y se abren al momento de hablar
   async abre(n) { if (this.b[n]) return this.b[n]; const c = this.crudo[n]; if (!c || !this.ctx) return null; try { return await this.dec(c.slice(0)); } catch (e) { return null; } },
-  busca(n) { let v = this.var[n]; if (!v && !this.b[n]) v = this.var[n.replace(/_\d+$/, '')]; return this.b[v ? v[Math.random() * v.length | 0] : n]; },
+  busca(n) { let v = this.var[n]; if (!v && !this.b[n]) v = this.var[n.replace(/_\d+$/, '')]; if (!v) return this.b[n]; let i = Math.random() * v.length | 0; if (i === v.ult && v.length > 1) i = (i + 1) % v.length; v.ult = i; return this.b[v[i]]; },
   // Efecto suelto. o: {v volumen, r ritmo, x,y,z posición, al alcance, seco, voz}
   pon(n, o = {}) {
     if (!this.ctx || this.vivos > 42) return null; const b = this.busca(n); if (!b) return null; const C = this.ctx, s = C.createBufferSource(); s.buffer = b; s.playbackRate.value = (o.r || 1) * (o.voz || o.fijo ? 1 : 1 + (Math.random() - .5) * .08) * (o.voz ? 1 : this.lento || 1); let v = o.v ?? 1; const g = C.createGain(); s.connect(g); let sal = g, d = 0;
