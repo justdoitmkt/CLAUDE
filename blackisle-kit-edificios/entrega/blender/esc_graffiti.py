@@ -139,7 +139,7 @@ def decals(cx, mbs, log=print, name="ESC_1_escuela_Graffiti"):
         T.append((BVHTree.FromBMesh(b), b, mbs[g].mats))
     fence = []
     for (key, M, g) in cx.place:
-        if str(key).startswith("ec.scrap_wall(3.0"):
+        if str(key).startswith(("ec.scrap_wall(3.0", "pb.barricada(3.0")):
             fence.append((M, M.inverted(), key))
     fb = {}
 
