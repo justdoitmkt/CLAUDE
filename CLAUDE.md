@@ -54,6 +54,14 @@ aulas... tampoco algo inmenso, pero sí algo que puedas explorar con tiempo"; "h
   puestos de vigilancia. Interior completo y recorrible.
 - Primero referencias en Higgsfield, luego el modelo; un edificio a la vez.
 
+## R-DESCARGAS · Conservar los archivos y sus enlaces (orden del usuario, 2026-12-23)
+Cita: "Necesito que conserves en tu computadora o donde existan (esos enlaces azules con los archivos) porque ando desde el móvil y regreso a
+la pc en 2 semanas."
+- Los ZIP de `blackisle-kit-edificios/kit_ue5_descargas/` no se borran, no se renombran ni se mueven, y la rama
+  `claude/gracious-dirac-5f11li` no se borra ni se reescribe. El ZIP base se puede rehacer con cada edificio nuevo: conserva su nombre.
+- `blackisle-kit-edificios/DESCARGAS.md` es la página fija de enlaces. Cada entrega nueva se agrega ahí y se comprueba que cada enlace responda.
+- El usuario lee desde el móvil: en los reportes, enlaces directos e imágenes, no rutas de archivo.
+
 ## Otras reglas vigentes (resumen; detalle en blackisle-kit-edificios/entrega/ESTADO.md)
 - R4: contenido seguro. Lettering con palabras inocuas; prohibidos nombres, números, siglas o símbolos de pandillas reales,
   símbolos de odio, personas reales y marcas comerciales. Crews ficticios.
