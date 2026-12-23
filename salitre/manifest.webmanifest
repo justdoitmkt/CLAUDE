@@ -4,7 +4,7 @@
   "description": "Shooter de mundo abierto en el yermo de Sonora.",
   "lang": "es-MX",
   "id": "./",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

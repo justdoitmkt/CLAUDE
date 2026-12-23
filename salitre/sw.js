@@ -1,7 +1,7 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "19d8955ce90a", F = [
-  ["index.html",21737,"60e1c3981f"],
-  ["manifest.webmanifest",659,"b7366f1d98"],
+const V = "8fc58b1b2b00", F = [
+  ["index.html",21966,"1d12a08f68"],
+  ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
   ["lib/three.min.js",669884,"170c6789f4"],
@@ -11,7 +11,7 @@ const V = "19d8955ce90a", F = [
   ["js/25-modelos.js",1550,"0cc5655c81"],
   ["js/30-edificios.js",50814,"d2c00056e7"],
   ["js/40-sectores.js",47988,"ab69483664"],
-  ["js/50-objetos.js",19018,"fd9b5e556e"],
+  ["js/50-objetos.js",19308,"5638b9c00c"],
   ["js/55-audio.js",17142,"8a85200f9a"],
   ["js/59-cerebro.js",9570,"2b9d5747d4"],
   ["js/60-enemigos.js",79657,"24815787ac"],
@@ -20,8 +20,8 @@ const V = "19d8955ce90a", F = [
   ["js/70-mecanicas.js",33514,"d80f73732f"],
   ["js/71-piezas.js",42050,"dd8d64f97d"],
   ["js/72-historia.js",47722,"a451162673"],
-  ["js/75-interfaz.js",49242,"7b6a9ea0e6"],
-  ["js/80-juego.js",59855,"e627a1c0d9"],
+  ["js/75-interfaz.js",49253,"cffbae953a"],
+  ["js/80-juego.js",60037,"bb08551841"],
   ["iconos/180.png",21665,"92b3e2e4d2"],
   ["iconos/192.png",23410,"4487f9b5f3"],
   ["iconos/512.png",100881,"5a6188c392"],
@@ -45,7 +45,7 @@ const V = "19d8955ce90a", F = [
 const N = 'salitre-archivos', T = F.reduce((a, f) => a + f[1], 0), url = f => new URL(f[0], self.registration.scope).href, llave = f => url(f) + '?h=' + f[2];
 let n = 0, listo = false;
 const avisa = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ k: 'red', n: listo ? T : Math.min(n, T - 1), t: T }); };
-const trae = async f => { for (let i = 0; ; i++) { try { const r = await fetch(url(f), { cache: i ? 'reload' : 'no-cache' }); if (!r.ok) throw new Error(f[0] + ' ' + r.status); return r; } catch (e) { if (i > 3) throw e; await new Promise(s => setTimeout(s, 900 * (i + 1))); } } };
+const trae = async f => { for (let i = 0; ; i++) { try { const r = await fetch(url(f), { cache: i ? 'reload' : 'no-cache' }); if (!r.ok || (/text\/html/.test(r.headers.get('content-type')) && !/\.html$/.test(f[0]))) throw new Error(f[0] + ' ' + r.status); return r.redirected ? new Response(await r.blob(), { headers: { 'content-type': r.headers.get('content-type') || '' } }) : r; /* Safari no abre páginas guardadas que vengan de una redirección */ } catch (e) { if (i > 3) throw e; await new Promise(s => setTimeout(s, 900 * (i + 1))); } } };
 // Sólo descarga lo que cambió: cada archivo se guarda con su huella
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(N), cola = F.slice(); n = 0;

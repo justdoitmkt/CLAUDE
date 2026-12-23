@@ -3,7 +3,7 @@ const V = /*V*/, F = /*F*/;
 const N = 'salitre-archivos', T = F.reduce((a, f) => a + f[1], 0), url = f => new URL(f[0], self.registration.scope).href, llave = f => url(f) + '?h=' + f[2];
 let n = 0, listo = false;
 const avisa = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ k: 'red', n: listo ? T : Math.min(n, T - 1), t: T }); };
-const trae = async f => { for (let i = 0; ; i++) { try { const r = await fetch(url(f), { cache: i ? 'reload' : 'no-cache' }); if (!r.ok) throw new Error(f[0] + ' ' + r.status); return r; } catch (e) { if (i > 3) throw e; await new Promise(s => setTimeout(s, 900 * (i + 1))); } } };
+const trae = async f => { for (let i = 0; ; i++) { try { const r = await fetch(url(f), { cache: i ? 'reload' : 'no-cache' }); if (!r.ok || (/text\/html/.test(r.headers.get('content-type')) && !/\.html$/.test(f[0]))) throw new Error(f[0] + ' ' + r.status); return r.redirected ? new Response(await r.blob(), { headers: { 'content-type': r.headers.get('content-type') || '' } }) : r; /* Safari no abre páginas guardadas que vengan de una redirección */ } catch (e) { if (i > 3) throw e; await new Promise(s => setTimeout(s, 900 * (i + 1))); } } };
 // Sólo descarga lo que cambió: cada archivo se guarda con su huella
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(N), cola = F.slice(); n = 0;
