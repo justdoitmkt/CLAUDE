@@ -320,7 +320,8 @@ def barricada(L=3.0, h=2.2, seed=0, posts=True, mat="mix", front="pallet"):
 
 
 def fieltro(w=2.4, l=1.0, seed=0):
-    """Parche de cartón mineralizado sobre la losa: orilla rasgada con chapopote embarrado, bolsas, arrugas largas, una esquina levantada y tierra en los hundidos."""
+    """Parche de cartón asfáltico sobre la losa: orilla rasgada con chapopote embarrado, bolsas, arrugas largas, una esquina levantada y desgarres por los que se
+    ve la losa (ahí la hoja baja de z = 0: el contorno del agujero sale del corte con el piso, no de la malla)."""
     from .escuela_mob import surf
     from .parque import nz
     rr = rng(seed + 40)
@@ -328,6 +329,8 @@ def fieltro(w=2.4, l=1.0, seed=0):
     q = (int(rr.integers(0, 2)), int(rr.integers(0, 2)))
     mb = MB()
     ruido = lambda x, y, k: nz(x * k + a, y * k + b, c)
+    suave = lambda t: (lambda k: k * k * (3 - 2 * k))(max(0.0, min(1.0, t)))
+    H = [(float(rr.uniform(-0.40, 0.40)) * w, float(rr.uniform(-0.30, 0.30)) * l, float(rr.uniform(0.07, 0.20)), float(rr.uniform(0.5, 1.7)), float(rr.uniform(0, PI))) for _ in range(4)]
 
     def orilla(u, v, e):                                     # contorno irregular; e: cuánto rebasa
         x, y = (u - 0.5) * w, (v - 0.5) * l
@@ -336,19 +339,32 @@ def fieltro(w=2.4, l=1.0, seed=0):
         y += math.copysign(e + 0.022 * ruido(x, 5, 6) + 0.010 * ruido(x, 8, 21), y) * by_
         return x, y
 
+    def hoyo(x, y):                                          # > 0 dentro de un desgarre; distancia aproximada al borde (m)
+        d = -1.0
+        for (hx, hy, R, k, g) in H:
+            dx, dy = (x - hx) * math.cos(g) + (y - hy) * math.sin(g), -(x - hx) * math.sin(g) + (y - hy) * math.cos(g)
+            d = max(d, R - math.hypot(dx / k, dy * k) * (1 + 0.22 * ruido(x, y, 9)) + 0.022 * ruido(x, y, 17) + 0.009 * ruido(x, y, 41))
+        return d
+
     def alto(u, v):
         x, y = orilla(u, v, 0.0)
         f = min(1.0, min(u * w, (1 - u) * w, v * l, (1 - v) * l) / 0.10)
-        z = 0.0052 + f * (0.012 * max(0.0, ruido(x, y, 1.6)) ** 1.5 + 0.0035 * ruido(x, y, 7))
+        z = 0.0058 + f * (0.014 * max(0.0, ruido(x, y, 1.6)) ** 1.5 + 0.0030 * abs(ruido(x, y, 7)) + 0.0011 * ruido(x, y, 33))
         for k in range(3):                                   # arrugas de haberlo tendido en frío
             g = 0.35 + 0.25 * k
             d = x - w * (g - 0.5) * 0.9 - 0.10 * math.sin(y * 3 + k * 2 + a)
             z += f * 0.017 * math.exp(-(d / 0.018) ** 2) * max(0.0, 0.35 + ruido(y, k, 2.0))
         du, dv = (u if q[0] == 0 else 1 - u) * w, (v if q[1] == 0 else 1 - v) * l
         z += 0.085 * max(0.0, 1 - (du + dv) / 0.34) ** 1.7    # esquina levantada
-        z += 0.012 * max(0.0, ruido(x, y, 3.1)) * (1 - f)
-        return x, y, max(z, 0.0045)
-    hondo = lambda u, v: alto(u, v)[2] < 0.0068 + 0.0030 * ruido(u * w, v * l, 16) and min(u * w, (1 - u) * w, v * l, (1 - v) * l) > 0.05
-    surf(mb, lambda u, v: orilla(u, v, 0.055 + 0.030 * ruido(u * w, v * l, 9)) + (0.0022 + 0.0012 * abs(ruido(u * w, v * l, 13)),), 90, 40, "rubber", thick=0.0026)
-    surf(mb, alto, int(w / 0.022), int(l / 0.022), "rubber", thick=0.0036, matf=lambda u, v: "debris_fine" if hondo(u, v) else "rubber")
+        z = max(z, 0.0050)
+        h = hoyo(x, y)
+        z += 0.010 * suave((h + 0.05) / 0.05) * max(0.0, 0.4 + ruido(x, y, 11))    # la orilla del desgarre se enrosca hacia arriba
+        return x, y, z - 0.060 * suave((h + 0.004) / 0.016)
+
+    def brea(u, v):
+        x, y = orilla(u, v, 0.055 + 0.030 * ruido(u * w, v * l, 9))
+        h = hoyo(x, y)
+        return x, y, 0.0022 + 0.0012 * abs(ruido(x, y, 13)) - 0.020 * suave((h - 0.012 - 0.03 * abs(ruido(x, y, 8))) / 0.014)
+    surf(mb, brea, int(w / 0.014), int(l / 0.014), "rubber", thick=0.0016)
+    surf(mb, alto, int(w / 0.010), int(l / 0.010), "rubber", thick=0.0036)
     return mb
