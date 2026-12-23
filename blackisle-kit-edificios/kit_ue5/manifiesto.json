@@ -1,6 +1,6 @@
 {
  "kit": "BLACKISLE · edificios y cabañas para Unreal Engine 5",
- "version_repo": "3ce4b51",
+ "version_repo": "86e6fe5",
  "unidades": "Los GLB están en metros (glTF): el importador de Unreal los pasa a centímetros (x100).",
  "ejes": "Blender: z arriba, fachada principal hacia -y. La conversión de ejes la hace el importador glTF; comun/geometria/SM_BLK_Ejes.glb (caja de 1,0 x 0,5 x 0,25 m en +x, +y, +z de Blender) dice a dónde fue cada eje.",
  "partes": {
@@ -33,6 +33,11 @@
    "nanite": true,
    "colision": "ninguna",
    "nota": "carga: tarimas de los racks (MIL_1); armas, munición y cajas de la tienda (MIL_2); colisión en cajas dentro de Colision"
+  },
+  "Grafiti": {
+   "nanite": false,
+   "colision": "ninguna",
+   "nota": "calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1)"
   },
   "Escombro": {
    "nanite": false,
@@ -787,6 +792,153 @@
    "MacroFuerza": 0.3,
    "dos_caras": false,
    "nota": "T8_pintura_lisa.png a 2.0 m por repetición; rugosidad 0.45, metal 0.1 (en el ORM)"
+  },
+  "BLK_wall_cream": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_wall_cream_BC",
+    "N": "T_BLK_wall_cream_N",
+    "ORM": "T_BLK_wall_cream_ORM"
+   },
+   "UVEscala": 0.83333,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.4016,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T21_muro_crema.png a 2.4 m por repetición; rugosidad 0.86, metal 0.0 (en el ORM)"
+  },
+  "BLK_wall_teal": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_wall_teal_BC",
+    "N": "T_BLK_wall_teal_N",
+    "ORM": "T_BLK_wall_teal_ORM"
+   },
+   "UVEscala": 0.83333,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.2225,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T22_muro_turquesa.png a 2.4 m por repetición; rugosidad 0.62, metal 0.0 (en el ORM)"
+  },
+  "BLK_wall_brick": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_wall_brick_BC",
+    "N": "T_BLK_wall_brick_N",
+    "ORM": "T_BLK_wall_brick_ORM"
+   },
+   "UVEscala": 0.83333,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.0965,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T23_muro_ladrillo.png a 2.4 m por repetición; rugosidad 0.66, metal 0.0 (en el ORM)"
+  },
+  "BLK_wood_gym": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_wood_gym_BC",
+    "N": "T_BLK_wood_gym_N",
+    "ORM": "T_BLK_wood_gym_ORM"
+   },
+   "UVEscala": 0.87719,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.1247,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T24_duela.png a 2.28 m por repetición; rugosidad 0.55, metal 0.0 (en el ORM)"
+  },
+  "BLK_locker_grey": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_locker_grey_BC",
+    "N": "T_BLK_locker_grey_N",
+    "ORM": "T_BLK_locker_grey_ORM"
+   },
+   "UVEscala": 1.66667,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.1511,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T25_lamina_gris.png a 1.2 m por repetición; rugosidad 0.48, metal 0.15 (en el ORM)"
+  },
+  "BLK_locker_green": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_locker_green_BC",
+    "N": "T_BLK_locker_green_N",
+    "ORM": "T_BLK_locker_green_ORM"
+   },
+   "UVEscala": 1.66667,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.04,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T26_lamina_verde.png a 1.2 m por repetición; rugosidad 0.46, metal 0.15 (en el ORM)"
+  },
+  "BLK_chalkboard": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_chalkboard_BC",
+    "N": "T_BLK_chalkboard_N",
+    "ORM": "T_BLK_chalkboard_ORM"
+   },
+   "UVEscala": 0.83333,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.0441,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": false,
+   "nota": "T27_pizarron.png a 2.4 m por repetición; rugosidad 0.8, metal 0.0 (en el ORM)"
   },
   "BLK_aluminium": {
    "maestro": "M_BLK_Color",

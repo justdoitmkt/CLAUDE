@@ -54,8 +54,9 @@ kit_ue5/
                           ficha la lista `instancias` con la posición y el giro de cada copia
 ```
 **Descarga:** el kit llega en ZIP: `BLACKISLE_UE5_base.zip` (este archivo, manifiesto, script y texturas de la serie de
-saqueadores), `BLACKISLE_UE5_comun.zip` (texturas compartidas) y uno por modelo. **Base y común van siempre.** Al bajar un modelo
-nuevo, baja también la base otra vez y reemplaza la anterior: trae el manifiesto al día. Un ZIP de más de 95 MB viene en partes
+saqueadores), `BLACKISLE_UE5_comun.zip` (texturas compartidas) y uno por modelo. **Base y común van siempre, y la base se
+descomprime al final, reemplazando lo que haya:** la común trae una copia vieja de este archivo, del manifiesto y del script. Con cada
+modelo nuevo se vuelve a bajar la base; la común ya no cambia. Un ZIP de más de 95 MB viene en partes
 (`BLACKISLE_UE5_comun_parte2.zip`, `..._<ID>_parte2.zip`): se descomprimen **todas** en la misma carpeta; las rutas de
 adentro ya empiezan por `kit_ue5/` y arman el árbol de arriba.
 

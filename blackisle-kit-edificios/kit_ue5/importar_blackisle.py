@@ -22,6 +22,11 @@ import unreal
 KIT = os.path.dirname(os.path.abspath(__file__))
 ROOT = "/Game/BlackIsle"
 MAN = json.load(open(os.path.join(KIT, "manifiesto.json"), encoding="utf-8"))
+for _bid, _d in MAN["modelos"].items():      # manda la ficha que viene en el ZIP de cada modelo: siempre corresponde a sus GLB
+    _p = os.path.join(KIT, "modelos", _bid, f"{_bid}.json")
+    if os.path.exists(_p):
+        _f = json.load(open(_p, encoding="utf-8"))
+        _d.update({k: _f[k] for k in ("mallas", "medidas_m", "medidas_estructura_m", "focos_m_blender") if k in _f})
 
 AT = unreal.AssetToolsHelpers.get_asset_tools()
 EAL = unreal.EditorAssetLibrary

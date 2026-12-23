@@ -80,7 +80,8 @@ def main():
     man = json.load(open(os.path.join(KIT, "manifiesto.json")))
     head = [os.path.join(KIT, n) for n in ("LEEME_UE5.md", "manifiesto.json", "importar_blackisle.py")]
     # base: manifiesto, importador, LEEME y texturas de la serie de asentamientos (chico: se rehace con cada edificio nuevo);
-    # comun: lo de los 13 primeros modelos, que ya no cambia (se rehace solo con --comun)
+    # comun: lo de los 13 primeros modelos, que ya no cambia (se rehace solo con --comun; el publicado es el de noviembre y trae además
+    # una copia vieja del manifiesto y del importador, por eso el LEEME pide descomprimir la base al final)
     src = open(os.path.join(ENT, "blender", "tools", "kit_ue5_comun.py")).read()
     serie2 = re.findall(r'"([a-z_0-9]+)"', re.search(r"SERIE_2 = \[(.*?)\]", src, re.S).group(1))
     es2 = lambda f: any(os.path.basename(f).startswith(f"T_BLK_{k}_") for k in serie2) or f.endswith("repetibles.json")  # noqa: E731

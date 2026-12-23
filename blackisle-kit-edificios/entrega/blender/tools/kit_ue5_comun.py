@@ -122,9 +122,20 @@ def materials(tiles):
     return m
 
 
+# Entregados y cerrados (orden del usuario, 2026-12-23): su entrada del manifiesto se conserva tal cual quedó en la entrega final (f6aabfc)
+# aunque en el disco haya fichas de otra versión.
+CERRADOS = ("APT_A_5p", "APT_B_4p", "APT_C_3p", "APT_D_4p", "CAB_1_tablones", "CAB_2_pilotes", "CAB_3_ladrillo", "MUE_1_carga", "HOS_1_pueblo",
+            "GRA_1_tienda", "COM_1_antena", "MIL_1_almacen", "MIL_2_avanzada")
+
+
 def manifest(kit, tiles):
     models = {}
+    base = os.path.join(ENT, "..", "kit_ue5", "manifiesto.json")
+    prev = json.load(open(base))["modelos"] if os.path.exists(base) else {}
     for bid in IDS:
+        if bid in CERRADOS and bid in prev:
+            models[bid] = prev[bid]
+            continue
         f = os.path.join(kit, "modelos", bid, f"{bid}.json")
         if not os.path.exists(f):
             continue
