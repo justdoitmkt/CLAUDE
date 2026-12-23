@@ -1113,3 +1113,24 @@ pasada: vidrio, hojarasca, aplanado caído), `esc_graffiti.py` (calcas), `bake_e
   gimnasio). Solo sale luz por ventanas, patio, escotilla y derrumbe.
 - Recorrido (`tools/caminable.py`): vóxeles de 10 cm e inundación desde la calle. La primera vuelta encontró cuatro cuartos encerrados por puertas
   entornadas (armería, taller, aula y celda); se abrieron. Resultado final: 30 de 30 zonas alcanzadas.
+
+**Segunda vuelta de detalle, sobre las 33 vistas con los materiales de Unreal** (lo que se vio mal y cómo quedó):
+| Defecto visto | Corrección |
+|---|---|
+| La veta de la madera cruzaba los postes y las patas (parecían bloques apilados) | `bake_esc.veta()`: UV por tabla. La veta corre a lo largo, cada tabla toma una sola tabla de la textura (sin juntas pintadas a media cara) y arranca en otro punto; testas aparte |
+| Todo el maderamen era tabla blanca descarapelada | tres de cada cuatro tablas son madera cruda; una conserva pintura |
+| El firme del patio y la azotea llevaba concreto cimbrado y se leía como duela | textura propia `slab_worn` (T28), juntas cada 3,24 m azolvadas de tierra y zacate de junta en piezas sueltas |
+| Muñones de columna con punta redonda, tipo bala | `er.stub` nuevo: caras planas, recubrimiento botado, fractura inclinada en lascas con el agregado a la vista |
+| Montones de escombro con parches blancos en zigzag | textura propia `debris_fine` (T29); los tabiques sueltos ya no traen juntas de mortero pintadas |
+| Muebles de madera recién barnizados | `wood_worn` (T30): barniz perdido, rayones y cercos de vaso |
+| Leña blanca | leños con corteza (`bark`, T31), rajados o rollizos, con testa |
+| Pupitres de la barricada acomodados y de pie | volcados, de lado y encimados |
+| Cerca toda del mismo rojo | seis acabados de lámina mezclados |
+| Lámina del puesto de vigía en el aire | largueros clavados a los postes y láminas atornilladas |
+| Gabinetes con óxido en cuadros, archiveros y vitrinas impecables | gabinete nuevo (`ep.cabinet`), lámina gastada en archiveros y vitrinas |
+| Cilindros de oxígeno medicinal en la cocina | tanques de gas con múltiple y regulador |
+| Cenefa de la alfombra en picos | cenefa recta |
+| Pasillos y aula saqueada demasiado oscuros | series de focos en los dos pasillos y un foco en el aula |
+| El mismo desconchón repetido en cada trabe | trabes y columnas arrancan en un punto distinto de la textura |
+
+Texturas nuevas de la serie: T21 a T31 (`tools/texturas_escuela.py`, procedurales sobre las texturas del kit; sin costo de Higgsfield).

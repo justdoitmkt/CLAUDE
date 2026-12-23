@@ -198,6 +198,10 @@ alrededor de un patio y un gimnasio de estructura metálica al fondo. La cerca d
 - **Colisión:** muros, pisos y escaleras en la pieza Colision; cada pieza mayor de 34 cm lleva la suya (*Complex as Simple*). Para jugar en
   consola conviene cambiarlas por colisiones simples.
 - **Grafiti:** calcas de malla a 1,5 mm del muro con el material enmascarado `M_BLK_Grafiti`; se oculta o se borra completo con la pieza Grafiti.
+- **Madera:** cada tabla trae su propio UV (la veta corre a lo largo y cada pieza toma una sola tabla de la textura). No cambies `UVEscala` en los materiales
+  `wood*`, `bark` y `brick`: se correrían las juntas.
+- **Hierba y tierra del patio:** matas de zacate y juntas azolvadas son piezas sueltas (`SM_…_weed_*`, `SM_…_joint_*`). No hay terreno ni pasto fundido con el edificio;
+  si no las quieres, selecciónalas en el Outliner y bórralas.
 - **Sin atlas de muros:** los muros usan texturas repetibles (~850 px/m) y la mugre va en el color por vértice de la malla. Si se pierde el color por
   vértice, el edificio se ve limpio y plano (§5).
 
