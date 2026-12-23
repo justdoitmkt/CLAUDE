@@ -1172,7 +1172,7 @@ más `_parte2` y `_parte3`. El ZIP común y los de los 13 modelos cerrados no se
 - El fusil del sofá del escenario queda a 1 cm del cojín; dos montones de escombro del derrumbe entran 3 cm en el firme.
 
 ## PAR_1_parque (campamento de saqueadores en un parque abandonado) · referencias (2026-12-23)
-Segundo asentamiento de la serie. `nano_banana_2_1` a 1k: 12 imágenes, 0 rechazos, 1,5 créditos cada una (**18**; saldo inicial 583,79).
+Segundo asentamiento de la serie. `nano_banana_2_1` a 1k: 12 imágenes, 0 rechazos, 1,5 créditos cada una (**18**; saldo 583,79 -> 565,79).
 Ancla de la primera vista: ESC_1 hero (55a5a106) y `ref_grafiti_planta_baja_1`; las otras 11 usan PAR_1 hero. En
 `refs_higgsfield/PAR_1_parque/`, revisadas una por una:
 | Vista | job | Qué fija |
@@ -1197,5 +1197,5 @@ Ancla de la primera vista: ESC_1 hero (55a5a106) y `ref_grafiti_planta_baja_1`; 
   se amplía a 9 m) ([plano](https://www.zapopan.gob.mx/wp-content/uploads/2025/01/PL-EB-DET-08.pdf)); tablero de 1,80 × 1,05 m a 1,20 m
   de la línea de fondo y aro a 3,05 m ([FIBA 2026](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-equipment-v1-0.pdf));
   contenedor de 20 pies de 6,06 × 2,44 × 2,59 m ([Conexwest](https://www.conexwest.com/blog/shipping-container-sizes)); domo comercial de 15 pies de diámetro
-  por 8 de alto ([AAA State of Play](https://www.aaastateofplay.com/geodome-climbers/)).
+  por 8 de alto ([Pacific Domes](https://pacificdomes.com/playground-domes)).
 - **Medidas por verificar antes de modelar:** columpios, resbaladilla, carrusel y gradas.
