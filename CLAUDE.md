@@ -45,6 +45,15 @@ mediante uno por uno. Así yo puedo trabajar otras cosas."
   modelo por modelo, uno tras otro, cuidando el límite de uso del usuario.
 - Antes de cualquier tarea grande, avisar el plan y el orden; nada de ráfagas de agentes.
 
+## R-SAQ · Asentamientos de saqueadores (orden del usuario, 2026-12-23)
+Cita: "asentamientos o bases que se puedan usar, que sean de gran tamaño, pero orientado a los saqueadores... construcciones
+con interiores completos, bien detallados y estilo asset realista de juego AAA"; "que sea una escuela completa con varias
+aulas... tampoco algo inmenso, pero sí algo que puedas explorar con tiempo"; "haces uno a la vez".
+- Los 13 modelos anteriores (APT, CAB, MUE, HOS, GRA, COM, MIL) están cerrados: no se tocan.
+- Cada edificio está abandonado **y** acondicionado por la banda: casilleros de munición, armamento, provisiones, dormitorios,
+  puestos de vigilancia. Interior completo y recorrible.
+- Primero referencias en Higgsfield, luego el modelo; un edificio a la vez.
+
 ## Otras reglas vigentes (resumen; detalle en blackisle-kit-edificios/entrega/ESTADO.md)
 - R4: contenido seguro. Lettering con palabras inocuas; prohibidos nombres, números, siglas o símbolos de pandillas reales,
   símbolos de odio, personas reales y marcas comerciales. Crews ficticios.

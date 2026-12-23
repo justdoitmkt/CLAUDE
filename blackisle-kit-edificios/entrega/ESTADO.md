@@ -1047,3 +1047,35 @@ Notas honestas:
 - APT_A, COM_1, MIL_1 y MIL_2 `_ue.blend` pasan de 100 MB y no están en la rama; van en los ZIP de la entrega final.
 - Entrega final en la carpeta del proyecto de Claude Duet: `black-isle-modelos/final/` (6 ZIP de menos de 480 MB, porque la
   carpeta no acepta archivos de más de ~500 MiB: kit UE5 en tres partes y los 13 `_ue.blend` en tres) y `black-isle-vistas/` (vistas y una hoja por modelo).
+
+## Serie nueva: asentamientos de saqueadores (orden del usuario, 2026-12-23)
+Los 13 modelos anteriores quedan cerrados: no se tocan. La serie nueva son construcciones grandes, abandonadas y
+acondicionadas por bandas de saqueadores (armas, casilleros de munición, provisiones, dormitorios), con interior completo.
+Un edificio a la vez. Orden: (1) escuela, (2) parque o campamento al aire libre, (3) edificio de departamentos derrumbado y
+abierto donde solo sirven las escaleras; después, los que pida el usuario.
+
+## ESC_1_escuela (escuela tomada por saqueadores) · referencias (2026-12-23)
+Generado con `nano_banana_2_1` a 1k: 12 imágenes, 0 rechazos, **18 créditos** (saldo 601,79 -> 583,79). Ancla de estilo de la
+primera vista: APT_B hero (media ed7e8cdc) y `ref_grafiti_planta_baja_1`; las otras 11 usan ESC_1 hero como referencia.
+Revisadas con mis ojos; en `refs_higgsfield/ESC_1_escuela/`:
+| Vista | job | Qué fija |
+|---|---|---|
+| hero | 55a5a106 | dos pisos, marco de concreto aparente, aplanado crema con guardapolvo rojo ladrillo, ventanales de herrería, pórtico, PUBLIC SCHOOL en el pretil, esquina derecha colapsada, vigía de andamio y costales en la azotea, generador, tambos |
+| frente | 5fb789d3 | ritmo de ventanas, entrada estrechada con costales, pupitres y lámina, ventanas de planta baja tapiadas |
+| aérea | ddd6bf4e | planta en U con patio, galerías en los dos pisos, 2 escaleras de concreto, gimnasio de lámina al fondo, tinacos, paneles solares, mástil de radio, cerca de lámina y llantas |
+| patio | dcaecad6 | corazón del campamento: tiendas remendadas, fogata, bancas, banco de trabajo, tendederos, puesto de costales arriba |
+| pasillo | f0aa2242 | casilleros con munición y latas, barricada a media altura, terrazo, alarma de latas, tablero de corcho |
+| dormitorio | f66805fa | aula con literas, catres, tarimas, tendedero, pizarrón con marcas, guardapolvo turquesa interior |
+| armería | d74d2c43 | jaula de malla con candado, armeros, casilleros abiertos con latas de munición, tablero con chalecos, banco con prensa |
+| comedor | 31e966d2 | barra de azulejo con cortina, estufa de tambo con tiro, mesas de puerta sobre tambos, costales, báscula, congelador |
+| gimnasio | 570a0baf | marcos de acero, duela, gradas, escenario del jefe, tiendas, mirador de andamio, mesa de planeación, puesto de costales |
+| mando | 1d12fdc2 | dirección con lambrín, radios y baterías, mapa, archiveros, caja fuerte, sofá, armero |
+| derrumbe | 4ce6b429 | aula abierta con hueco en la losa, rampa de escombro, tablón, escalera de cuerda, red y nido de tirador |
+| materiales | d4e32715 | aplanado, herrería, terrazo, casillero, pupitre, duela, canto de losa roto, ventana tapiada |
+- **No se copia de las imágenes:** los tags ilegibles (se usa la biblioteca de grafiti existente); el techo de lámina con
+  armadura de `derrumbe` (el edificio lleva losa plana, como en las demás); el mapa de `mando`, que parece una costa real (irá
+  uno ficticio); los textos sin sentido del pizarrón.
+- **Planta propuesta** (`ESC_1_planta_propuesta.png`): 45,4 × 56,9 m, dos pisos, ~2 800 m² techados más un patio de
+  24 × 26 m. Medidas de la SEP: módulo de 3,24 m por 8,00 m de fondo, salón de 9,72 × 8,00 m, pasillo volado de 2,25 m como
+  mínimo (aquí 2,50 m)
+  ([Criterios normativos de secundaria](https://www.gob.mx/cms/uploads/attachment/file/118773/Criterios_Arquitecto_nicos_Secundaria_1_LR.pdf)).
