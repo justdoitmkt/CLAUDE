@@ -559,12 +559,12 @@ def cloth_over(mb, M, W, L, H, y0, y1, x_in, hang, mat, seed=0, gather=0.5, amp=
     surf(mb, fn, nu, nv, mat, M=M, thick=thick)
 
 
-def _blanket(mb, M, W, L, H, mat, var=0, seed=0):
+def _blanket(mb, M, W, L, H, mat, var=0, seed=0, floor=None):
     """Cobija aventada: cuatro acomodos distintos (cuelga hacia -X, que es el lado de entrada)."""
     y0, y1, xi, hang, g, sk = ((-0.92, 0.34, -0.26, 0.22, 0.7, 0.35), (-0.90, 0.10, -0.33, 0.12, 1.0, -0.5), (-0.55, 0.46, -0.20, 0.30, 0.5, 0.6),
                                (-0.93, 0.48, -0.30, 0.09, 0.35, 0.2))[var % 4]
     cloth_over(mb, M @ _Rz(180), W, L, H, -y1, -y0, xi, hang, mat,
-               seed=seed + var, gather=g, skew=sk)
+               seed=seed + var, gather=g, skew=sk, floor=floor)
 
 
 def used_mattress(mb, M, L, W, H, seed=0, mat="linen", sag=0.022, dip=None):

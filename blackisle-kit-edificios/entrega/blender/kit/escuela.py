@@ -1006,3 +1006,39 @@ def stair_parapet(mb, M, y0, nose, run, y_top, z_top, z_base, soffit, h=0.92, t=
     tm.sweep([(b, a) for (a, b) in pr], path, "concrete", normal=nrm)
     mb.join(tm)
     tm.bm.free()
+
+
+def asienta(mb, R):
+    """Postura en la que `mb`, girada aproximadamente con R, queda de verdad quieta sobre el piso: busca la cara de su envolvente
+    convexa más cercana a «abajo» que contiene la vertical del centro de masa y la acuesta en z = 0. Devuelve el giro completo."""
+    from scipy.spatial import ConvexHull
+    A = np.array(R.to_3x3())
+    V = np.array([v.co[:] for v in mb.bm.verts]) @ A.T
+    w, c = 0.0, np.zeros(3)
+    for f in mb.bm.faces:                                     # centro de masa: caras pesadas por área
+        a = f.calc_area()
+        w, c = w + a, c + a * np.array(f.calc_center_median())
+    c = A @ (c / w)
+    H = ConvexHull(V)
+    best = None
+    N, D = H.equations[:, :3], H.equations[:, 3]
+    seen = np.zeros(len(N), bool)
+    for i in np.argsort(N[:, 2]):
+        if seen[i] or N[i, 2] > -0.2:
+            continue
+        g = (N @ N[i] > 0.9998) & (np.abs(D - D[i]) < 0.002)
+        seen |= g
+        P = V[np.unique(H.simplices[g])]
+        n = Vector(N[i])
+        Q = n.rotation_difference(Vector((0, 0, -1))).to_matrix()
+        q, cq = P @ np.array(Q).T, np.array(Q @ Vector(c))
+        if len(P) < 3:
+            continue
+        dirs = [np.array((math.cos(a), math.sin(a))) for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)]
+        m = min((q[:, :2] @ d).max() - cq[:2] @ d for d in dirs)                       # margen antes de volcarse
+        if m > 0.012 and (best is None or -N[i, 2] > best[0] + 0.02):
+            best = (-N[i, 2], Q)
+    Q = best[1] if best else Matrix.Identity(3)
+    M = (Q @ R.to_3x3()).to_4x4()
+    z = (V @ np.array(Q).T)[:, 2].min()
+    return Matrix.Translation((0, 0, -z + 0.0008)) @ M

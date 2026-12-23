@@ -146,19 +146,20 @@ def portico(cx):
     z.p("fo.sandbag_wall(2.95,5,seed=6)", PX[3] + 0.20, yc, 0, Z1)
     for (x, a) in ((E.PX0 + 0.02, 90), (E.PX1 - 0.02, 90)):   # costados del pórtico
         z.p("ec.scrap_wall(2.55,1.75,2,False,front='low')", x + (0.05 if x < 20 else -0.05), -1.50, a if x > 20 else -a, Z1, solid=False)
-    # pupitres volcados y encimados de barricada, como en la referencia: giro = (rx, ry) y z medida para que apoye en el piso
+    # pupitres volcados y encimados de barricada, como en la referencia: giro = (rx, ry); dz > 0: patas arriba sobre otro
     M = {k: cx.mk(f"em.school_desk({k})") for k in range(3)}
     M.update({f"s{k}": cx.mk(f"em.school_chair({k})") for k in range(2)})
     for (k, x, y, a, rx, ry, dz) in (
-            (0, 13.2, -4.35, 14, 0, 90, 0), (1, 14.15, -4.55, -38, 96, 0, 0), (2, 15.05, -4.30, 62, 0, -88, 0), (0, 14.0, -5.45, 25, 180, 6, 0), (1, 15.0, -5.55, -12, 0, 90, 0),
-            (2, 15.95, -5.20, 40, -84, 0, 0), (1, 14.45, -5.05, -50, 24, 168, 0.40), ("s0", 16.35, -4.45, 70, 88, 0, 0), ("s1", 13.15, -5.40, 210, 0, 92, 0),
-            (0, 24.5, -4.60, -20, 0, -90, 0), (2, 25.45, -4.75, 48, 94, 0, 0), (1, 26.35, -4.55, -70, 180, -5, 0), (0, 25.05, -5.75, 18, -88, 0, 0), (2, 26.0, -5.60, -35, 0, 90, 0),
-            (0, 25.65, -5.15, 80, 160, 18, 0.40), ("s0", 27.2, -5.35, 200, 0, 88, 0), ("s1", 24.1, -5.65, 120, -90, 0, 0)):
+            (0, 13.2, -4.35, 14, 0, 90, 0), (1, 14.15, -4.55, -38, 96, 0, 0), (2, 15.05, -4.30, 62, 0, -88, 0), (0, 14.0, -5.45, 25, 0, 0, 0), (1, 15.0, -5.55, -12, 0, 90, 0),
+            (2, 15.95, -5.20, 40, -84, 0, 0), (1, 14.03, -5.42, 34, 180, 0, 1.0), ("s0", 16.35, -4.45, 70, 88, 0, 0), ("s1", 13.15, -5.40, 210, 0, 92, 0),
+            (0, 24.5, -4.60, -20, 0, -90, 0), (2, 25.45, -4.75, 48, 94, 0, 0), (1, 26.35, -4.55, -70, 0, 0, 0), (0, 25.05, -5.75, 18, -88, 0, 0), (2, 26.0, -5.60, -35, 0, 90, 0),
+            (0, 26.32, -4.58, -84, 180, 0, 1.0), ("s0", 27.2, -5.35, 200, 0, 88, 0), ("s1", 24.1, -5.65, 120, -90, 0, 0)):
         R = _Rx(rx) @ _Ry(ry)
-        me = M[k]
-        zz = -min((R @ v.co).z for v in me.bm.verts) + dz
         kind = f"em.school_chair({k[1]})" if isinstance(k, str) else f"em.school_desk({k})"
-        z.p(kind, x, y, a, zz + 0.002, solid=False, tilt=R, g="Camp")
+        if not dz:
+            z.p(kind, x, y, a, 0.0, solid=False, tilt=cx.tumba(kind, R), g="Camp")
+        else:                                                 # el de encima cae hasta trabarse con los de abajo
+            z.p(kind, x, y, a, dz - min((R @ v.co).z for v in M[k].bm.verts), solid=False, tilt=R, g="Camp", cae=dz)
     for (u0, u1, v) in ((12.75, 16.7, -4.9), (23.85, 27.6, -5.15)):
         cx.solids.append(("portico/barricada", [(u0, v - 0.95), (u1, v - 0.95), (u1, v + 0.95), (u0, v + 0.95)], 0.0, 0.9))
     z.p("fo.sandbag_wall(2.4,4,seed=12)", 23.6, -6.7, 4, 0)
@@ -182,9 +183,9 @@ def portico(cx):
     t = D.Zone(cx, "losa_portico", _T(0, 0, 3.74), group="Camp")
     t.p("fo.floodlight_tripod(seed=2)", 18.0, -2.2, 10)
     t.p("fo.floodlight_tripod(seed=2)", 27.6, -2.2, -12)
-    t.p("fa.crate(seed=2)" if hasattr(D.fa, "crate") else "st.wood_crate(seed=2)", 22.4, -2.4, 6)
-    t.p("st.wood_crate(seed=1)", 23.0, -2.35, -8)
-    t.p("st.wood_crate(seed=3)", 22.7, -2.38, 3, 0.304, solid=False)
+    t.p("st.wood_crate(seed=2)", 22.4, -2.4, 6, tilt=D.BURO)
+    t.p("st.wood_crate(seed=1)", 23.0, -2.35, -8, tilt=D.BURO)
+    t.p("st.wood_crate(seed=3)", 22.7, -2.38, 3, 0.304, solid=False, cae=True)
     t.p("tire_stack(1,3)", 24.1, -2.1)
 
 
@@ -229,9 +230,9 @@ def azotea(cx):
     cx.solids.append(("subida/escalera", [(hx - 1.1, hy - 0.26), (hx + 0.45, hy - 0.26), (hx + 0.45, hy + 0.26), (hx - 1.1, hy + 0.26)], Z2, ZR - 0.2))
     # vigía sobre la entrada
     z.p("ex.vigia(1)", 17.9, 2.55, 0)
-    v = D.Zone(cx, "vigia", _T(17.9, 2.55, ZR + 2.114), group="Roof")
+    v = D.Zone(cx, "vigia", _T(17.9, 2.55, ZR + 2.105), group="Roof")   # cara de arriba de los tablones
     v.p("em.school_chair(1)", 0.35, 0.05, 160, solid=False)
-    v.p("ar.rifle(seed=302,kind='dmr')", -0.15, -1.18, 92, 0.655, solid=False, g="Cargo")
+    v.p("ar.rifle(seed=302,kind='dmr')", -0.15, -0.755, -90, -0.0004, solid=False, g="Cargo", tilt=_Ry(-38))      # culata en el tablón, guardamanos en el saco
     v.cans([(-0.55, 0.75, 85, 0), (-0.55, 0.45, 95, 0)], solid=False)
     v.p("ut.handset(1)" if hasattr(D.ut, "handset") else "ut.radio_set(1,1)", 0.60, 0.70, 200, 0.0, solid=False)
     # agua, luz y radio
@@ -241,12 +242,12 @@ def azotea(cx):
     z.p("sv.water_tank(3)", 41.6, 33.2, -90)
     for k, (x, y) in enumerate(((30.3, 4.6), (31.45, 4.6), (32.6, 4.6), (30.3, 6.9), (31.45, 6.9))):
         z.p(f"ec.solar_panel({k % 2},24,{k == 3})", x, y, 0)
-    z.p("st.wood_crate(seed=2)", 33.7, 6.5, 90)
-    z.p("ek.car_battery(1)", 33.62, 6.42, 90, 0.303, solid=False)
-    z.p("ek.car_battery(2)", 33.62, 6.68, 90, 0.303, solid=False)
+    z.p("st.wood_crate(seed=2)", 33.7, 6.55, 90, tilt=D.BURO)
+    z.p("ek.car_battery(1)", 33.70, 6.42, 90, 0.303, solid=False)
+    z.p("ek.car_battery(2)", 33.70, 6.68, 90, 0.303, solid=False)
     z.raw(lambda t: D.hb._mast(t, 28.0, 7.4, 0.0, H=5.6, ring=3.9, guy_r=1.7))
     cx.solids.append(("azotea/mastil", [(27.8, 7.2), (28.2, 7.2), (28.2, 7.6), (27.8, 7.6)], ZR, ZR + 5))
-    z.p("sv.satellite_dish(1)", 26.2, 6.0, 20)
+    z.p("sv.satellite_dish(1)", 26.2, 0.151, 180, 0.62)               # ménsula de muro: va en la cara interior del pretil
     z.raw(lambda t: t.join(D.ut.cable_run([(33.4, 6.4, 0.03), (31.0, 8.4, 0.022), (28.1, 8.7, 0.022), (hx + 0.62, hy + 0.1, 0.022)], 3, 0.0, 31, hook=False)))
     # puestos de tiro en las otras esquinas y sobre el patio
     z.p("fo.sandbag_ring(1.15,6,seed=4,opening_deg=95)", 2.2, 2.1, 45)
@@ -312,8 +313,8 @@ def perimetro(cx):
     z.p("fo.sandbag_wall(3.0,5,seed=3)", GATE[0] - 4.3, FY0 + 1.9, 0)
     z.p("em.school_chair(1)", GATE[1] + 2.1, FY0 + 2.4, 20, solid=False, g="Camp")
     z.p("ec.burn_barrel(3)", GATE[0] - 1.3, FY0 + 3.2, 0, g="Camp")
-    z.p("fo.concertina(8.0,0.75,1)", GATE[0] - 9.6, FY0 - 1.4, 0, 0, solid=False, g="Wire")
-    z.p("fo.concertina(8.0,0.75,1)", GATE[1] + 1.6, FY0 - 1.4, 0, 0, solid=False, g="Wire")
+    z.p("fo.concertina(8.0,0.75,1)", GATE[0] - 9.6, FY0 - 1.4, 0, -0.008, solid=False, g="Wire")
+    z.p("fo.concertina(8.0,0.75,1)", GATE[1] + 1.6, FY0 - 1.4, 0, -0.008, solid=False, g="Wire")
 
 
 ALL = [derrumbe, fachada, azotea, perimetro]

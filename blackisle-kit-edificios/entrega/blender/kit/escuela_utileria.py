@@ -10,7 +10,7 @@ from mathutils import Matrix, Vector
 from . import escuela_campo as ec
 from . import escuela_mob as em
 from .common import MB, rng
-from .escuela import _Rx, _Ry, _Rz, _T, bx, disc, hexbolt
+from .escuela import _Rx, _Ry, _Rz, _T, asienta, bx, disc, hexbolt
 
 PI = math.pi
 
@@ -457,9 +457,8 @@ def chair_pile(seed=0):
     zt = max(v.co.z for v in D.bm.verts)
     zc = max(v.co.z for v in C[0].bm.verts)
     mb.join(D, _T(0.02, -0.42, zt * 2 + 0.001) @ _Rz(-5) @ _Rx(180))      # mesabanco patas arriba sobre el otro
-    lo = [min(v.co.y for v in C[1].bm.verts), max(v.co.y for v in C[1].bm.verts)]
-    mb.join(C[1], _T(-1.25, -0.55, -lo[0] * 0 + 0.215) @ _Rz(38) @ _Rx(-94))
-    mb.join(C[0], _T(1.28, -0.62, 0.215) @ _Rz(-30) @ _Rx(-94))
+    mb.join(C[1], _T(-1.25, -0.55, 0) @ _Rz(38) @ asienta(C[1], _Rx(-94)))
+    mb.join(C[0], _T(1.28, -0.62, 0) @ _Rz(-30) @ asienta(C[0], _Rx(-94)))
     del zc
     for q in (*C, D):
         q.bm.free()

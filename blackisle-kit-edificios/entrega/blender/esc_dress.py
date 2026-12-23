@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import esc_builder as E
 import hos_builder as hb  # noqa: F401
@@ -50,11 +51,15 @@ class _Cp:
 cp = _Cp()
 CEIL, BEAM = E.H - E.SL, E.H - E.BM            # lecho de losa y de trabe sobre el piso terminado
 FLUE = 0.14 + 0.876 - 0.014 + 1.18              # eje del tramo horizontal del tiro de las estufas de tambo
+# lo que se pone encima de otra cosa: baja solo hasta tocar la geometría que tenga debajo (Zone.caida)
+ENCIMA = ("ut.lantern", "tray_set", "ut.desk_lamp", "ut.camp_stove", "ut.radio_set", "ut.handset", "ut.tote", "mu.", "ar.hard_case", "ar.rifle", "ar.pistol", "ar.magazine", "ek.car_battery", "papers",
+          "ec.steel_plates(0.9", "em.sleeping_bag", "FB(", "st.first", "st.gauze", "st.bandage", "st.syringe", "st.machete", "st.battery_box", "st.rope_coil", "st.bottle_crate", "st.carton")
 
 
 class Ctx:
     def __init__(s, mbs, inst=False):
         s.inst, s.place = inst, []                            # inst: cada pieza se arma una vez y se coloca como instancia
+        s.poses, s.hist, s.bajas = {}, [], []                              # lo colocado (malla, matriz, caja) y lo que bajó hasta su apoyo
         s.mbs, s.cache, s.solids, s.warn, s.n, s.count = mbs, {}, [], [], 0, {}
         s.pillars = []
         ys = [4.0, E.F] + E.YJ
@@ -84,7 +89,17 @@ class Ctx:
             out += [(k * st * math.cos(2 * PI * j / n + k), k * st * math.sin(2 * PI * j / n + k)) for j in range(n)]
         return out
 
+    def tumba(s, spec, R):
+        """Giro de un mueble volcado, asentado en una postura estable (escuela.asienta)."""
+        k = ("tumba", spec, tuple(round(v, 4) for r in R.to_3x3() for v in r))
+        if k not in s.poses:
+            s.poses[k] = es.asienta(s.mk(spec), R)
+        return s.poses[k]
+
     def put(s, key, mb, M, g):
+        lo, hi = s.bbox(mb)
+        C = np.array([M @ Vector((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+        s.hist.append((mb, M.copy(), C.min(0), C.max(0)))
         if s.inst:
             if not isinstance(key, str):
                 key = f"{key[0]}#{len(s.cache)}"
@@ -92,6 +107,30 @@ class Ctx:
             s.place.append((key, M.copy(), g))
         else:
             s.mbs[g].join(mb, M)
+
+    def caida(s, mb, M, piso, lim=0.40):
+        """Distancia vertical que `mb`, colocada con M, puede bajar antes de tocar lo ya colocado o el piso de la zona."""
+        if not hasattr(mb, "_co"):
+            mb._co = np.array([v.co[:] for v in mb.bm.verts])
+        W = mb._co @ np.array(M.to_3x3()).T + np.array(M.translation)
+        W = W[np.argsort(W[:, 2])]
+        _, i = np.unique(np.floor(W[:, :2] / 0.02).astype(np.int64), axis=0, return_index=True)        # el punto más bajo de cada celda de 2 cm
+        P = W[i][:: max(1, len(i) // 1500)]
+        lo, hi = P.min(0), W.max(0)
+        g = min(lim, float((P[:, 2] - piso).min()))
+        for (o, Mo, a, b) in s.hist:
+            if o is mb and (Mo.translation - M.translation).length < 1e-6 or (a[:2] > hi[:2]).any() or (b[:2] < lo[:2]).any() or b[2] < lo[2] - lim or a[2] > hi[2]:
+                continue
+            if not hasattr(o, "_bvh"):
+                o._bvh = BVHTree.FromBMesh(o.bm)
+            Mi = Mo.inverted()
+            d = (Mi.to_3x3() @ Vector((0, 0, -1))).normalized()
+            for q in P:
+                if a[0] <= q[0] <= b[0] and a[1] <= q[1] <= b[1]:
+                    h = o._bvh.ray_cast(Mi @ Vector((q[0], q[1], q[2] + 0.02)), d, g + 0.02)
+                    if h[0] is not None and h[3] - 0.02 > -0.004:
+                        g = min(g, h[3] - 0.02)
+        return g
 
     @staticmethod
     def bbox(mb):
@@ -135,7 +174,7 @@ class Zone:
     def at(s, u, v, rot=0.0, z=0.0):
         return s.M @ _T(u, v, z) @ _Rz(rot)
 
-    def p(s, spec, u, v, rot=0.0, z=0.0, solid=True, g=None, tilt=None, tag=None, foot=None, auto=0.0):
+    def p(s, spec, u, v, rot=0.0, z=0.0, solid=True, g=None, tilt=None, tag=None, foot=None, auto=0.0, cae=None):
         mb = s.cx.mk(spec)
         if z > 0.25:                                          # lo que va encima sigue a la pieza que se recorrió
             for (a, b), (du, dv) in s.shift.items():
@@ -153,6 +192,15 @@ class Zone:
                 return None
             s.shift[u0, v0] = (u - u0, v - v0)
         M = s.at(u, v, rot, z) @ (tilt or Matrix.Identity(4))
+        if cae or (cae is None and z > 0.02 and isinstance(spec, str) and spec.startswith(ENCIMA)):
+            lim = cae if cae and cae is not True else 0.40
+            d = s.cx.caida(mb, M, s.M.translation.z, lim)
+            if d >= lim - 1e-6:
+                s.cx.warn.append(f"SIN APOYO {s.name}/{spec} ({u:.2f}, {v:.2f})")
+            elif d > 0.0004:
+                M = _T(0, 0, 0.0003 - d) @ M
+                if d > 0.008:
+                    s.cx.bajas.append((d, f"{s.name}/{spec}"))
         s.cx.put(spec if isinstance(spec, str) else (tag or "pieza",), mb, M, g or s.g)
         s.cx.n += 1
         s.cx.count[spec if isinstance(spec, str) else (tag or "pieza")] = s.cx.count.get(spec if isinstance(spec, str) else (tag or "pieza"), 0) + 1
@@ -172,7 +220,7 @@ class Zone:
         if foot:
             lo, hi = np.array([foot[0], foot[2], lo[2]]), np.array([foot[1], foot[3], hi[2]])
         C = [M @ Vector((x, y, zz)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for zz in (lo[2], hi[2])]
-        if tilt is None:
+        if tilt is None or tilt is BURO:
             poly = [tuple((M @ Vector(q))[:2]) for q in ((lo[0], lo[1], 0), (hi[0], lo[1], 0), (hi[0], hi[1], 0), (lo[0], hi[1], 0))]
         else:
             xs, ys = [c.x for c in C], [c.y for c in C]
@@ -263,7 +311,7 @@ class Zone:
         """Equipo de quien duerme aquí: huacal con lámpara y taza, botas y mochila o bolsa. Ocupa 1,1 m de frente por 0,5."""
         A = s.M.inverted() @ s.at(u, v, rot)
         c = A @ Vector((0, 0, 0))
-        s.p("st.wood_crate(seed=%d)" % (k % 3 + 1), c.x, c.y, rot + 4, auto=0.8)
+        s.p("st.wood_crate(seed=%d)" % (k % 3 + 1), c.x, c.y, rot + 4, auto=0.8, tilt=BURO)
         for (spec, x, a) in (("ut.lantern(%d)" % (k % 3), -0.10, 30 * k), ("tray_set(%d,2,0.18,0.12)" % (100 + k % 3), 0.12, 0)):
             c = A @ Vector((x, 0.0, 0))
             s.p(spec, c.x, c.y, rot + a, 0.303, solid=False)
@@ -277,6 +325,9 @@ class Zone:
 
     def board(s, u, v, rot, w=3.6, h=1.2, z=0.92, lines=(), tally=0, seed=0):
         s.p(em.chalkboard(w, h, seed, lines, tally), u, v, rot, z, tag="pizarron")
+
+
+BURO = _T(0, 0, 0.30) @ _Rx(180)               # huacal boca abajo: el fondo queda de cubierta
 
 
 def _at(t, M, fn):
@@ -426,7 +477,7 @@ def pallet_bed(seed=0, var=0):
     M = _T(0, 0, 0.127) @ _Rz(rr.uniform(-3, 3))
     em.used_mattress(mb, M, 1.88, 0.94, 0.14, seed, str(rr.choice(["linen", "canvas"])))
     em.sg.pillow(mb, M @ _T(rr.uniform(-0.12, 0.12), 0.70, 0.128) @ _Rz(rr.uniform(-16, 16)), seed=int(rr.integers(5)), w=0.60, d=0.40, mat="linen")
-    em._blanket(mb, M, 0.94, 1.88, 0.138, str(rr.choice(["wool_blue", "canvas", "fabric"])), var, seed)
+    em._blanket(mb, M, 0.94, 1.88, 0.138, str(rr.choice(["wool_blue", "canvas", "fabric"])), var, seed, floor=-0.126)
     return mb
 
 
@@ -539,7 +590,7 @@ def enfermeria(cx):
     z.p("cs.sink(seed=2)", z.LU - 0.012, 2.85, -90)
     M = z.p("cl.kitchen_table(seed=1)", 6.35, 3.55, 0)
     del M
-    for (u, v, a, s) in ((5.80, 3.55, 8, "st.first_aid_kit()"), (6.05, 3.70, -20, "st.gauze_pack(1)"), (6.35, 3.45, 30, "st.bandage_roll()"), (6.45, 3.62, 0, "st.bandage_roll()"), (6.72, 3.60, 0, "st.syringe_pack()")):
+    for (u, v, a, s) in ((5.80, 3.55, 8, "st.first_aid_kit()"), (6.05, 3.70, -20, "st.gauze_pack(1)"), (6.35, 3.45, 30, "st.bandage_roll()"), (6.55, 3.38, 0, "st.bandage_roll()"), (6.72, 3.60, 0, "st.syringe_pack()")):
         z.p(s, u, v, a, 0.862, solid=False)
     z.board(z.LU - 0.004, 5.30, -90, 2.4, 1.1, 0.95, [("PATIENTS", 0.085, -0.15, 0.86), ("BED 1 FEVER", 0.070, -0.15, 0.68), ("BED 2 LEG", 0.070, -0.15, 0.53), ("MEDS LOW", 0.085, -0.15, 0.32)], seed=3)
     z.p("cl.wheelchair(seed=1)", 7.95, 6.60, 28)
@@ -605,9 +656,10 @@ def vestibulo(cx):
     z = room(cx, "vestibulo")
     # nido de ametralladora: arma, tarimas y costales de cara a la hoja abierta de la reja (8,02; 7,40), no a la barricada
     z.p("fo.sandbag_wall(2.2,7,seed=5)", 4.87, 5.72, -44, g="Fence")
-    for k in range(3):
-        z.p(f"fa.pallet(seed={k})", 5.07, 4.33, 46, 0.122 * k)
-    z.p("ar.machine_gun_tripod(seed=1)", 4.90, 4.15, 46, 0.368, g="Cargo", solid=False)
+    for k in range(3):                                        # dos estibas a lo largo del arma: el trípode abre 1,45 x 1,06 m
+        z.p(f"fa.pallet(seed={k})", 5.159, 4.418, 136, 0.122 * k)
+        z.p(f"fa.pallet(seed={(k + 1) % 3})", 4.450, 3.685, 136, 0.122 * k)
+    z.p("ar.machine_gun_tripod(seed=1)", 4.810, 4.057, 46, 0.40, g="Cargo", solid=False, cae=True)
     z.cans([(3.90, 5.25, 3, 0), (3.90, 5.00, -4, 0), (3.90, 5.12, 5, 0.203), (5.95, 3.50, 40, 0)])
     z.p("fo.sandbag_wall(1.8,7,seed=6)", 9.90, 5.10, 0, g="Fence")
     z.p("ec.scrap_wall(2.7,2.45,3,front='boards')", 4.80, 7.22, 180, g="Fence")
@@ -680,10 +732,10 @@ def colapsada(cx):
     """Lo que quedó del salón al pie del derrumbe (el escombro y la varilla van con la esquina)."""
     z = room(cx, "colapsada")
     z.board(z.LU - 0.004, 3.4, -90, 3.6, 1.2, 0.92, (), 0, 7)
-    for k, (u, v, a, t) in enumerate(((8.1, 2.3, 100, None), (8.3, 4.2, 70, None), (7.2, 3.4, 95, None), (6.6, 5.0, 130, _T(0, 0, 0.30) @ _Rx(92)), (8.6, 6.4, 20, _T(0, 0, 0.26) @ _Ry(88)), (5.6, 2.6, 80, None))):
-        z.p(f"em.school_desk({k % 3})", u, v, a, 0.0, tilt=t, solid=t is None)
-    for k, (u, v, a, t) in enumerate(((7.4, 2.35, 80, None), (7.6, 4.8, 220, _T(0, 0, 0.21) @ _Rx(-94)), (6.0, 3.6, 30, _T(0, 0, 0.22) @ _Ry(90)), (8.7, 3.4, 120, None))):
-        z.p(f"em.school_chair({k % 2})", u, v, a, 0.0, tilt=t, solid=t is None)
+    for k, (u, v, a, t) in enumerate(((8.1, 2.3, 100, None), (8.3, 4.2, 70, None), (7.2, 3.4, 95, None), (6.6, 5.0, 130, _Rx(92)), (8.6, 6.4, 20, _Ry(88)), (5.6, 2.6, 80, None))):
+        z.p(f"em.school_desk({k % 3})", u, v, a, 0.0, tilt=t and cx.tumba(f"em.school_desk({k % 3})", t), solid=t is None)
+    for k, (u, v, a, t) in enumerate(((7.4, 2.35, 80, None), (7.6, 4.8, 220, _Rx(-94)), (6.0, 3.6, 30, _Ry(90)), (8.7, 3.4, 120, None))):
+        z.p(f"em.school_chair({k % 2})", u, v, a, 0.0, tilt=t and cx.tumba(f"em.school_chair({k % 2})", t), solid=t is None)
     z.debris(7.4, 5.9, 9, 0.9)
     z.debris(6.0, 1.6, 8, 0.8)
     z.trash(7.8, 1.4, 12, 1)
@@ -707,7 +759,7 @@ def comedor(cx):
                     z.p(f"em.school_chair({k % 2})", u + du, v + s * 0.80 + z.r.uniform(-0.05, 0.05), (180 if s < 0 else 0) + z.r.uniform(-14, 14))
             elif k == 4:
                 for du in (-0.55, 0.5):
-                    z.p("st.beer_crate(0)" if False else "st.wood_crate(seed=2)", u + du, v + s * 0.80, z.r.uniform(-10, 10))
+                    z.p("st.beer_crate(0)" if False else "st.wood_crate(seed=2)", u + du, v + s * 0.80, z.r.uniform(-10, 10), tilt=BURO)
             else:
                 z.p(f"ec.block_bench(1.9,{k % 3})", u + z.r.uniform(-0.08, 0.08), v + s * 0.76, z.r.uniform(-1.5, 1.5))
     z.p("ec.drum_stove(6,[(0,0,1.18),(0,1.25,1.18),(0,1.25,2.3)])", 8.45, 6.95, 0, foot=(-0.33, 0.33, -0.36, 0.40))
@@ -747,7 +799,8 @@ def cocina(cx):
     z.p("cs.sink(seed=3,mirror=False)", 4.45, 7.74)
     z.p("cs.sink(seed=1,mirror=False)", 5.05, 7.74)
     z.p("cl.kitchen_table(seed=2)", 7.70, 7.20)
-    z.p("tray_set(11,8,1.3,0.55)", 7.70, 7.15, 0, 0.862, solid=False)
+    z.p("tray_set(11,4,0.55,0.5)", 7.24, 7.18, 0, 0.80, solid=False)       # a los lados de lo que la mesa ya trae
+    z.p("tray_set(13,3,0.30,0.35)", 7.98, 7.32, 0, 0.80, solid=False)
     z.p("cs.fridge(seed=1)", z.LU - 0.39, 5.10, -90)
     z.p("cs.fridge(seed=2)", z.LU - 0.39, 5.85, -90)
     z.p("st.grocery_shelving(seed=1)", z.LU - 0.012, 1.55, -90)
@@ -795,8 +848,6 @@ def armeria(cx):
     z.rack(0.30, 1.95, 90, 6, 5, 2)
     z.rack(0.30, 2.90, 90, 6, 2, 1)
     z.p("cp.crate_counter(2.4,seed=2)", 4.35, 2.95, 0)
-    z.gun(3.75, 2.90, 6, 1.032, "dmr", 302)
-    z.p("ar.hard_case(seed=1)", 4.95, 2.90, 5, 1.032, solid=False, g="Cargo")
     z.p("cp.folding_chair(seed=1)", 4.3, 3.80, 10)
     z.p("cp.workbench(seed=2)", 5.00, 7.22, 0)
     z.gun(4.75, 7.05, -5, 0.93, "assault", 301)
@@ -807,11 +858,15 @@ def armeria(cx):
     z.p("ep.armario(1)", z.LU - 0.012, 1.10, -90)
     z.board(4.78, 0.004, 180, 2.85, 1.05, 0.78, [("SIGN OUT EVERY WEAPON", 0.085, -1.25, 0.80), ("CLEAN IT BEFORE RETURN", 0.080, -1.25, 0.60), ("9 MM LOW", 0.090, -1.25, 0.38), ("NO LOADED GUNS INSIDE", 0.080, -1.25, 0.18)], seed=6)
     z.p("cl.kitchen_table(seed=3)", 6.80, 5.10, 90)
-    z.p("ar.hard_case(seed=2)", 6.75, 4.75, 85, 0.862, solid=False, g="Cargo")
     for k in range(6):
-        z.p(f"mu.cardboard_ammo_box(seed={k % 3})", 6.60 + 0.13 * (k % 3), 5.55 + 0.10 * (k // 3), 90, 0.862, solid=False, g="Cargo")
+        z.p(f"mu.cardboard_ammo_box(seed={k % 3})", 6.95 + 0.085 * (k % 3), 5.36 + 0.122 * (k // 3), 90 + (k * 37 % 5) - 2, 0.862, solid=False, g="Cargo")
     for k in range(4):
-        z.p("ar.magazine(seed=1)", 6.95, 5.20 + 0.06 * k, 170, 0.874, solid=False, g="Cargo", tilt=_Rx(90))
+        z.p("ar.magazine(seed=1)", 6.45 + 0.115 * k, 5.50, (k * 29 % 9) - 4, 0.874, solid=False, g="Cargo", tilt=_Rx(90))
+    for k in range(3):
+        z.p("ar.magazine(seed=1)", 6.52 + 0.125 * k, 4.78, (k * 31 % 11) - 5, 0.874, solid=False, g="Cargo", tilt=_Rx(90))
+    z.p("ar.hard_case(seed=2)", 7.62, 5.10, 88, 0.0, g="Cargo")         # estuches estibados junto a la mesa, con el fusil encima
+    z.p("ar.hard_case(seed=1)", 7.61, 5.12, 93, 0.17, solid=False, g="Cargo")
+    z.gun(7.66, 4.62, 90, 0.33, "dmr", 302)
     z.cans([(7.6, 7.25, 0, 0), (7.6, 7.05, -3, 0), (7.6, 7.15, 4, 0.203), (8.05, 7.25, 2, 0), (8.05, 7.05, 5, 0), (3.6, 7.2, 0, 0), (3.6, 7.0, -4, 0)])
     z.p("cp.extinguisher_station(seed=1)", 1.60, 0.012, 180, solid=False)
     z.tubes((1.6, 4.8, 8.0), (2.2, 5.4), 0.2)
@@ -971,7 +1026,7 @@ def mando(cx):
     z.p("ek.wood_desk(1)", 3.6, 4.35, 180, 0.0085)
     z.p("co.office_chair(seed=1)", 3.55, 5.40, -10)
     z.p("papers(9,5,0.5,0.35)", 3.85, 4.35, 0, 0.770, solid=False)
-    z.p("ar.pistol(seed=2)", 3.20, 4.55, 200, 0.786, solid=False, g="Cargo", tilt=_Rx(90))
+    z.p("ar.pistol(seed=2)", 3.60, 4.62, 200, 0.786, solid=False, g="Cargo", tilt=_Rx(90))
     z.p("mu.ammo_can(seed=1)", 4.15, 4.20, 30, 0.770, solid=False, g="Cargo")
     z.p("tray_set(31,2,0.3,0.2)", 3.05, 4.25, 0, 0.770, solid=False)
     z.p("ek.radio_station(1)", 0.395, 3.55, 90)
@@ -995,7 +1050,7 @@ def mando(cx):
     z.tubes((8.0,), (2.2, 5.8), 0.0)
     z.trash(6.4, 4.6, 4, 2)
     z.p("ut.desk_lamp(1)", 4.22, 4.62, 200, 0.770, solid=False)
-    z.p("ut.radio_set(1,3)", 2.95, 4.62, 170, 0.770, solid=False)
+    z.p("ut.radio_set(1,3)", 3.17, 4.62, 170, 0.770, solid=False)
     z.p("LK(3,1,'ammo')", z.LU - 0.012, 2.45, -90)
     z.p("LK(3,1)", z.LU - 0.012, 6.10, -90)
     z.p("ut.tote(2)", 0.42, 2.10, 90, auto=0.9)
@@ -1048,11 +1103,11 @@ def nido(cx):
     z.cans([(7.70, 6.02, 30, 0), (7.62, 6.25, 24, 0)], solid=False)
     z.p("em.sleeping_bag(3)", 8.75, 3.3, 4)
     z.board(z.LU - 0.004, 3.9, -90, 3.6, 1.2, 0.92, [("GATE 60 M", 0.10, -1.3, 0.90), ("ROAD 140 M", 0.10, -1.3, 0.70), ("WATER TOWER 310 M", 0.10, -1.3, 0.50), ("DO NOT SHOOT AT DOGS", 0.09, 0.1, 0.30)], 9, 8)
-    for k, (u, v, a, t) in enumerate(((5.9, 1.5, 85, None), (5.2, 2.3, 100, None), (8.6, 1.6, 70, _T(0, 0, 0.30) @ _Rx(92)))):
-        z.p(f"em.school_desk({k % 3})", u, v, a, 0, tilt=t, solid=t is None)
-    z.p("em.school_chair(1)", 5.35, 1.55, 120, 0, tilt=_T(0, 0, 0.21) @ _Rx(-94), solid=False)
+    for k, (u, v, a, t) in enumerate(((5.9, 1.5, 85, None), (5.2, 2.3, 100, None), (8.6, 1.6, 70, _Rx(92)))):
+        z.p(f"em.school_desk({k % 3})", u, v, a, 0, tilt=t and cx.tumba(f"em.school_desk({k % 3})", t), solid=t is None)
+    z.p("em.school_chair(1)", 5.35, 1.55, 120, 0, tilt=cx.tumba("em.school_chair(1)", _Rx(-94)), solid=False)
     z.p("fo.jerry_can(seed=1)", 9.1, 5.1, 80)
-    z.p("st.wood_crate(seed=2)", 9.05, 6.6, 85)
+    z.p("st.wood_crate(seed=2)", 9.05, 6.6, 85, tilt=BURO)
     z.debris(5.4, 3.6, 10, 0.9)
     z.debris(4.0, 1.3, 9, 0.8)
     z.trash(8.0, 2.2, 6, 5)
@@ -1074,7 +1129,7 @@ def dormitorio_3(cx):
     z.board(0.004, 3.2, 90, 3.6, 1.2, 0.92, (), 24, 12)
     z.p("LK(9,2)", 4.95, 0.012, 180)
     z.p("ek.rug(2.2,1.5,5)", 4.3, 3.2, 4, solid=False)
-    z.p("st.wood_crate(seed=1)", 4.2, 3.2, 20, 0.008)
+    z.p("st.wood_crate(seed=1)", 4.2, 3.2, 20, 0.008, tilt=BURO)
     z.p("tray_set(51,3,0.3,0.2)", 4.2, 3.2, 0, 0.312, solid=False)
     for (u, v, a) in ((3.4, 3.4, 80), (5.1, 2.9, -70)):
         z.p("em.school_chair(0)", u, v, a, 0.008)
@@ -1127,19 +1182,19 @@ def aula(cx):
     z.p("ek.wood_desk(4,1.4,0.70)", 8.35, 5.85, 84)
     z.p("em.school_chair(2)", 9.24, 5.95, 80)
     for i, u in enumerate((1.05, 2.35, 3.65, 4.95, 6.15)):
-        for j, v in enumerate((1.75, 3.15, 4.55, 5.95)):
+        for j, v in enumerate((1.60, 2.95, 4.80, 6.10)):              # pasillo de 1 m al centro: los volcados no cierran el paso
             q = r.random()
             if (i, j) in ((4, 0), (0, 3), (2, 2)):
                 continue
             du, dv, da = r.uniform(-0.10, 0.10), r.uniform(-0.10, 0.10), r.uniform(-9, 9)
             if q < 0.16:
-                z.p(f"em.school_desk({(i + j) % 3})", u + du, v + dv, 90 + da, 0, tilt=_T(0, 0, 0.30) @ _Ry(90))
+                z.p(f"em.school_desk({(i + j) % 3})", u + du, v + dv, 90 + da, 0, tilt=cx.tumba(f"em.school_desk({(i + j) % 3})", _Ry(90)))
             else:
                 z.p(f"em.school_desk({(i + j) % 3})", u + du, v + dv, 90 + da)
                 if q > 0.7:
                     z.p(f"papers({i + j},2,0.2,0.15)", u + du, v + dv, 90, 0.761, solid=False)
             if q < 0.30:
-                z.p(f"em.school_chair({j % 2})", u - 0.62, v + dv, 90 + da * 3, 0, tilt=_T(0, 0, 0.21) @ _Rx(-94), solid=False)
+                z.p(f"em.school_chair({j % 2})", u - 0.62, v + dv, 90 + da * 3, 0, tilt=cx.tumba(f"em.school_chair({j % 2})", _Rx(-94)), solid=False)
             elif q < 0.88:
                 z.p(f"em.school_chair({j % 2})", u + du - 0.50, v + dv, 90 + da)
     z.p("ek.bookcase(12,0.9,0.30,1.7,4,0.5,0)", 2.0, 0.165, 180)
@@ -1216,12 +1271,12 @@ def celda(cx):
     z.p("em.school_chair(1)", 1.35, 1.55, 180)
     z.p("tray_set(71,2,0.25,0.2)", 1.35, 2.2, 0, 0.761, solid=False)
     z.p("LK(6,2)", z.LU - 0.012, 1.9, -90)
-    z.gun(0.9, 0.55, 5, 0.452, "assault", 303)
     z.p("st.bench(1.6,seed=2)", 1.35, 0.55, 180)
+    z.gun(0.66, 0.55, 5, 0.452, "assault", 303)
     z.bulb(3.2, 2.4)
     z.debris(3.6, 7.0, 6, 0.5)
     z.trash(4.4, 5.6, 4, 2)
-    z.p("ut.lantern(1)", 1.75, 0.55, 0, 0.452, solid=False)
+    z.p("ut.lantern(1)", 1.98, 0.55, 0, 0.452, solid=False)
     z.p("ut.boots(2,True)", 1.35, 5.35, 100, auto=0.9)
     z.p("ut.radio_set(1,2)", 1.55, 2.05, 180, 0.761, solid=False)
     z.p("ut.wall_shelf(1.2,1,2,'radio')", 0.004, 2.55, 90, 1.40)
@@ -1289,7 +1344,7 @@ def pasillos(cx):
     z.p("ep.archivero(2)", 34.55, 9.98, 178)
     z.p("ut.duffel(1)", 6.9, 9.95, 6, auto=0.9)
     z.p("cl.wheelchair(seed=1)", 14.1, 9.72, 200)
-    z.p("st.wood_crate(seed=1)", 4.45, 10.0, 4)
+    z.p("st.wood_crate(seed=1)", 4.45, 10.0, 4, tilt=BURO)
     z.p("ut.lantern(1)", 4.45, 10.0, 0, 0.303, solid=False)
     z.p("ut.tote(1)", 8.42, 24.35, 90, auto=0.9)
     z.p("ut.tote(2)", 36.95, 21.4, 92, auto=0.9)
@@ -1320,14 +1375,14 @@ def gimnasio(cx):
     s.crates(cxm - 4.4, 55.9, 0, 3, 0)
     s.crates(cxm - 3.6, 56.0, 0, 2, 1)
     s.p("fo.floodlight_tripod(seed=2)", cxm - 4.3, 53.7, -60)
-    s.p("st.wood_crate(seed=2)", cxm - 1.2, 54.0, 20, 0.008)
+    s.p("st.wood_crate(seed=2)", cxm - 1.2, 54.0, 20, 0.008, tilt=BURO)
     s.p("tray_set(82,3,0.3,0.2)", cxm - 1.2, 54.0, 0, 0.312, solid=False)
     s.gun(cxm - 0.7, 55.25, 12, 0.46, "assault", 300)
     # gradas con ropa y bolsas
     z.p("ec.bleachers(9.0,5,3,missing={(1,'f'),(3,'s')})", 11.75, 46.3, 90)
     for (k, y, sd) in ((0, 43.4, 1), (2, 45.2, 2), (4, 47.6, 3), (1, 49.3, 4)):
         zz = 0.432 + 0.203 * k
-        z.p(f"em.sleeping_bag({sd},1.7,0.60)" if k in (0, 4) else f"FB({sd})", 11.75 - 0.16 - 0.61 * k, y, 0, zz + 0.003, solid=False)
+        z.p(f"FB({sd})", 11.75 - 0.16 - 0.61 * k, y, 0, zz + 0.03, solid=False)
     z.p("ec.basket(1)", 8.52, 47.9, 90, solid=False)
     z.p("ec.basket(2,1.2,0.9)", 36.84, 47.9, -90, solid=False)
     for k, y in enumerate((42.45, 45.4, 48.35)):
@@ -1395,7 +1450,7 @@ def gimnasio(cx):
     z.p("ut.tote(2)", 28.7, 41.45, 88, auto=0.9)
     z.p("ut.radio_set(1,3)", 27.45, 42.35, 90, 0.777, solid=False)
     z.p("ut.desk_lamp(1)", 27.25, 44.05, 150, 0.777, solid=False)
-    z.p("ut.lantern(1)", 27.65, 43.0, 0, 0.777, solid=False)
+    z.p("ut.lantern(1)", 27.5, 43.98, 0, 0.777, solid=False)
     z.p("ut.duffel(1)", 13.6, 41.2, 60, auto=0.9)
     z.p("ut.duffel(2)", 32.6, 44.2, 20, auto=0.9)
     s.p("ut.lantern(2)", cxm + 2.15, 55.1, 0, 0.761, solid=False)
@@ -1520,6 +1575,8 @@ def dress(mbs, only=None, log=print, inst=False):
         f(cx)
         if time.time() - t > 4:
             log(f"   {f.__name__}: {cx.n - n} piezas, {time.time() - t:.1f} s")
+    for d, w in cx.bajas:
+        log(f"   BAJA {d * 1000:4.0f} mm  {w}")
     for w in cx.warn:
         log("  !", w)
     log(f"  vestido: {cx.n} piezas, {len(cx.warn)} avisos")
