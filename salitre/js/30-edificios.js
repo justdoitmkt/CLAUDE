@@ -95,6 +95,8 @@ const CUARTOS = {
   mina: { p: T.TIERRA, m: T.ROCA, f: [['tarima', 2], ['tambos', 2], ['estante', 1]], c: ['cajas3'], req: ['banco'], l: 'quimico' }
 };
 // Usos → distribución. modo: tienda | pasillo | libre
+// Edificios donde siempre hay banco de trabajo en la planta baja, y en qué cuarto se busca primero
+const BANCO = { taller: ['taller', 'almacen'], bodega: ['bodega', 'almacen'], armeria: ['armeria'], granero: ['granero'], mina: ['mina', 'almacen'], policia: ['policia', 'cuartel', 'computo'], gasolinera: ['almacen', 'abarrotes'], cuartel: ['cuartel', 'oficina'], campamento: ['almacen', 'cuartel'] };
 const USOS = {
   casa: { m: 'libre', k: ['sala', 'cocina', 'recamara', 'bano', 'recamara', 'sala'], alto: ['recamara', 'recamara', 'bano', 'recamara'], v: .55 },
   deptos: { m: 'pasillo', k: ['sala', 'cocina', 'recamara', 'bano', 'recamara', 'sala'], v: .7, rot: 21 },
@@ -360,7 +362,7 @@ function interiorPiso(M, e, f) {
     for (let j = 0; j < d; j++) for (let i = 0; i <= w; i++) vano(1, e.x + i * 4, e.z + j * 4, P.vx[i + j * ew]); for (let j = 0; j <= d; j++) for (let i = 0; i < w; i++) vano(0, e.x + i * 4, e.z + j * 4, P.vz[i + j * w]);
     const llega = () => { vi.fill(0); let h = 0, t = 0; const s0 = me.find(q => ab[q] || !bl[q]); if (s0 === undefined) return; vi[s0] = 1; fi[t++] = s0; while (h < t) { const q = fi[h++], i = q % W; for (const r2 of [i ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (r2 >= 0 && r2 < n && !vi[r2] && (ab[r2] || !bl[r2])) { vi[r2] = 1; fi[t++] = r2; } } };
     llega(); const ok = me.filter(q => vi[q]);
-    return { raya, libre() { llega(); return ok.every(q => vi[q]); } };
+    return { raya, libre() { llega(); return ok.every(q => vi[q]); }, pisa: (x, z) => !!vi[cel(x, z)] }; // pisa: ¿se llega caminando a este punto?
   })();
   // En el piso del Capataz los muebles dejan además un paso ancho (metro y medio de hombro a hombro); por los marcos cruza encogido
   const ancho = e.uso === 'radio' && e.principal && f === e.pisos - 1 ? (() => {
@@ -380,6 +382,17 @@ function interiorPiso(M, e, f) {
   const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; const L = cajas(m, cx, cz, rot); if (!L.length) return true; const pinta = k => { for (const b of L) { paso.raya(b[0], b[1], b[2], b[3], k); if (ancho) ancho.raya(b[0], b[1], b[2], b[3], k); } }; pinta(1); if (paso.libre() && (!ancho || ancho.libre())) return true; pinta(-1); return false; };
   const omite = nom => { const m = MUEBLES[nom]; r.ran(.62, .82); if (m && m.o) nObj++; }; // gasta el mismo azar y el mismo número: lo que ya saqueaste en tu partida sigue igual
   let nObj = 0;
+  // Se pone cuando todo lo demás ya está en su lugar: no mueve muebles ni cambia lo que ya saqueaste. Busca muro libre, con paso enfrente
+  const alcanza = (x, z, q, y0) => [[0, 1.1], [-.5, 1.1], [.5, 1.1], [0, 1.45], [-.9, 1.1], [.9, 1.1], [-.5, 1.5], [.5, 1.5]].some(([a, b]) => paso.pisa(x + a * [1, 0, -1, 0][q] + (b - y0) * [0, 1, 0, -1][q], z - a * [0, 1, 0, -1][q] + (b - y0) * [1, 0, -1, 0][q]));
+  const ponBanco = () => {
+    const or = BANCO[e.uso], L = [], pr = R => { const k = or.indexOf(R.t); return k < 0 ? (CUARTOS[R.t] || {}).cerr === 1 ? 20 : R.t === 'escalera' ? 30 : 9 : k; };
+    for (const R of P.R) for (const [i, j] of R.cel) { const x = e.x + i * 4, z = e.z + j * 4, g = o => o ? GV + .01 : .1; for (const [v, a, b, q] of [[P.vz[i + j * w], x + 2, z + g(j === 0), 0], [P.vz[i + (j + 1) * w], x + 2, z + 4 - g(j === d - 1), 2], [P.vx[i + j * ew], x + g(i === 0), z + 2, 1], [P.vx[i + 1 + j * ew], x + 4 - g(i === w - 1), z + 2, 3]]) if (v && (v.t === 'muro' || v.t === 'vent')) for (const t of [0, -.4, .4, -.8, .8]) L.push({ R, x: a + (q % 2 ? 0 : t), z: b + (q % 2 ? t : 0), q, c: pr(R) * 10 + (v.t === 'vent' ? 3 : 0) + Math.abs(t) }); }
+    L.sort((a, b) => a.c - b.c); const caja = (s, a, b, c, d2) => { const co = [1, 0, -1, 0][s.q], si = [0, 1, 0, -1][s.q], p = s.x + a * co + b * si, q = s.z - a * si + b * co, m = s.x + c * co + d2 * si, n = s.z - c * si + d2 * co; return [Math.min(p, m), Math.min(q, n), Math.max(p, m), Math.max(q, n)]; };
+    const libre = b => !out.col.some(B => B.y0 < yb + 1.9 && B.y1 > yb + .1 && B.x0 < b[2] && B.x1 > b[0] && B.z0 < b[3] && B.z1 > b[1]);
+    // Primero contra un muro con paso amplio; si no hay, más justo; y al final en medio de un cuarto, como mesa de trabajo
+    for (const [i, j] of P.R.filter(R => R.t !== 'escalera').flatMap(R => R.cel)) for (const q of [0, 1, 2, 3]) L.push({ R: null, x: e.x + i * 4 + 2 - .4 * [0, 1, 0, -1][q], z: e.z + j * 4 + 2 - .4 * [1, 0, -1, 0][q], q });
+    for (const fr of [.85, .5]) for (const s of L) if (libre(caja(s, -.98, .06, .98, .8)) && libre(caja(s, -.4, .8, .4, .8 + fr)) && cabe('banco', s.x, s.z, s.q) && alcanza(s.x, s.z, s.q, 0)) return poner('banco', s.x, s.z, s.q, s.R && CUARTOS[s.R.t] || CUARTOS.sala);
+  };
   const poner = (nom, cx, cz, rot, cuarto) => {
     const m = MUEBLES[nom]; if (!m) return; const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; // giro en cuartos de vuelta
     const R2 = (x, z) => [cx + x * co + z * si, cz - x * si + z * co], Q = b => { const [a, c] = R2(b[0], b[2]), [p, q] = R2(b[3], b[5]); return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; };
@@ -412,6 +425,7 @@ function interiorPiso(M, e, f) {
     if (r.si(.16)) { const [i, j] = r.de(R.cel); out.cad.push({ x: e.x + i * 4 + r.ran(1.3, 2.7), z: e.z + j * 4 + r.ran(1.3, 2.7), y: yb, a: r() * TAU }); }
     for (const [i, j] of R.cel) if (r.si(.4)) { const x = e.x + i * 4 + r.ran(.8, 3.2), z = e.z + j * 4 + r.ran(.8, 3.2), t = r.ran(.12, .4); M.cajaG(x, yb, z, t, .012, t * 1.3, r() * TAU, r.si(.6) ? T.PAPEL : T.TABLA, [.55, .5, .42]); }
   }
+  if (!f && BANCO[e.uso]) { paso.libre(); if (!out.objs.some(o => o.t === 'banco' && alcanza(o.x, o.z, o.rot, .5))) ponBanco(); }
   for (const c of out.cad) { esqueleto(M, c.x, c.y, c.z, c.a); out.objs.push({ t: 'cadaver', n: 'Restos resecos', x: c.x, y: c.y + .25, z: c.z, l: 'cadaver', id: e.id + ':' + f + ':o' + nObj++, ed: e, f }); }
   return out;
 }
