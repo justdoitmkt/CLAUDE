@@ -5,28 +5,45 @@ const Son = {
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), g = v => { const n = C.createGain(); n.gain.value = v; return n; };
-    this.maestro = g(this.vol.gen); const co = C.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 5; co.attack.value = .003; co.release.value = .18; this.maestro.connect(co); co.connect(C.destination);
+    this.maestro = g(this.vol.gen); const co = C.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 5; co.attack.value = .003; co.release.value = .18; 
+    // Límite final suave: recto hasta 0.72 y de ahí dobla, para que un balazo encima de todo no truene la bocina
+    const me = g(.5), fin = C.createWaveShaper(), cu = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .72 ? a : .72 + .26 * Math.tanh((a - .72) / .26)); } fin.curve = cu; me.connect(fin); fin.connect(C.destination); this.fin = fin; this.maestro.connect(co); co.connect(me);
+    this.armM = g(this.vol.gen); this.armM.connect(me); this.lpA = C.createBiquadFilter(); this.lpA.type = 'lowpass'; this.lpA.frequency.value = 20000; this.lpA.connect(this.armM); this.arm = g(this.vol.efe); this.arm.connect(this.lpA); this.patoA = g(1); this.patoM = g(1);
     this.lp = C.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.maestro); // aturdimiento, adrenalina
-    this.efe = g(this.vol.efe); this.efe.connect(this.lp); this.mus = g(this.vol.mus); this.mus.connect(this.maestro); this.voz = g(this.vol.voz); this.voz.connect(this.maestro); this.amb = g(.8); this.amb.connect(this.lp);
+    this.efe = g(this.vol.efe); this.efe.connect(this.lp); this.mus = g(this.vol.mus); this.mus.connect(this.patoM); this.patoM.connect(this.maestro); this.voz = g(this.vol.voz); this.voz.connect(this.maestro); this.amb = g(.8); this.amb.connect(this.patoA); this.patoA.connect(this.lp);
     // Reverberación sintética: interior (cuarto) y exterior (cañón)
     const ir = (s, d, br) => { const n = C.sampleRate * s | 0, b = C.createBuffer(2, n, C.sampleRate); for (let c = 0; c < 2; c++) { const a = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const w = (Math.random() * 2 - 1) * Math.pow(1 - i / n, d); l += (w - l) * br; a[i] = l; } } const v = C.createConvolver(); v.buffer = b; return v; };
     this.rvI = ir(.55, 2.4, .5); this.rvE = ir(1.9, 3.4, .22); this.gI = g(0); this.gE = g(.35); this.env = g(1); this.env.connect(this.rvI); this.env.connect(this.rvE); this.rvI.connect(this.gI); this.rvE.connect(this.gE); this.gI.connect(this.lp); this.gE.connect(this.lp);
     C.resume(); const s = C.createBufferSource(); s.buffer = C.createBuffer(1, 1, 22050); s.connect(C.destination); s.start();
     this.cargar();
   },
-  async cargar() {
+  // Índice de un paquete: [nombres, función que da los bytes de uno]
+  indice(buf) { const n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n; return [Object.keys(ix), k => buf.slice(B + ix[k][0], B + ix[k][0] + ix[k][1])]; },
+  async cargarArmas() {
     try {
+      const [ns, da] = this.indice(await recurso('disparos.bin')), V = {}; for (const k of ns) { const g = k.replace(/_\d+$/, ''); (V[g] || (V[g] = [])).push('d:' + k); }
+      ns.sort((a, b) => /^(p45|cola_p|cuarto_p)/.test(b) - /^(p45|cola_p|cuarto_p)/.test(a)); for (let i = 0; i < ns.length; i += 8) await Promise.all(ns.slice(i, i + 8).map(async k => { const b = this.b['d:' + k] = await this.dec(da(k)), a = b.getChannelData(0); let j = 0; while (j < a.length && Math.abs(a[j]) < .02) j++; b.ini = /^(cola|cuarto)/.test(k) ? 0 : Math.max(0, j / b.sampleRate - .001); /* el mp3 agrega silencio al inicio: el tiro debe salir con el dedo */ }));
+      Object.assign(this.var, V); this.armas = V;
+    } catch (e) { console.warn('disparos', e.message); }
+  },
+  async cargar() {
+    const ar = this.cargarArmas(); try {
       const buf = this.paq || await recurso('sonidos.bin'), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
       const ns = Object.keys(ix); for (const k of ns) { const m = /^(.*)_(\d+)$/.exec(k); if (m && !/^(v|vr|s|r|m)$/.test(m[1])) (this.var[m[1]] || (this.var[m[1]] = [])).push(k); }
-      for (const k of ns) if (/^(h|c|p|q|v|vr)_|^v_/.test(k) && !/^v_(alerta|recargo)$/.test(k)) { const [o, l] = ix[k]; this.crudo[k] = buf.slice(B + o, B + o + l); } for (let i = ns.length - 1; i >= 0; i--) if (this.crudo[ns[i]]) ns.splice(i, 1);
+      for (const k of ns) if (/^(h|c|p|q|v|vr)_|^v_/.test(k) && !/^v_(alerta|recargo)$/.test(k)) { const [o, l] = ix[k]; this.crudo[k] = buf.slice(B + o, B + o + l); } for (let i = ns.length - 1; i >= 0; i--) if (this.crudo[ns[i]]) ns.splice(i, 1); const viejas = ns.filter(k => this.FAM[k] || k === 'silenciado' || k === 'explosion'); for (const k of viejas) ns.splice(ns.indexOf(k), 1);
       const urge = ['ui', 'estatica', 'dial', 'puerta', 'ps_', 'barreta', 'radio', 'bomba', 'beber', 'tajo', 'carne', 'recarga', 'p45', 'corredera']; ns.sort((a, b) => urge.some(u => b.startsWith(u)) - urge.some(u => a.startsWith(u)));
       for (let i = 0; i < ns.length; i += 8) await Promise.all(ns.slice(i, i + 8).map(async k => { const [o, l] = ix[k]; try { this.b[k] = await this.dec(buf.slice(B + o, B + o + l)); } catch (e) { } }));
-      this.paq = null; this.listo = true;
+      await ar; if (!this.armas) for (const k of viejas) { const [o, l] = ix[k]; try { this.b[k] = await this.dec(buf.slice(B + o, B + o + l)); } catch (e) { } } // solo si faltó el paquete de disparos
+      this.paq = null; this.listo = true; this.cargarVoces().catch(e => console.warn('voces', e));
     } catch (e) { console.warn('audio', e.message); }
   },
   dec(b) { return new Promise((ok, mal) => { const p = this.ctx.decodeAudioData(b, ok, mal); if (p && p.catch) p.catch(mal); }); },
   // Las voces largas se guardan comprimidas y se abren al momento de hablar
   async abre(n) { if (this.b[n]) return this.b[n]; const c = this.crudo[n]; if (!c || !this.ctx) return null; try { return await this.dec(c.slice(0)); } catch (e) { return null; } },
+  // Voz de alguien en el mundo: se abre al momento y se guardan solo las últimas
+  rec: [],
+  async dice(n, o) { if (!this.b[n] && !this.var[n]) { const b = await this.abre(n); if (!b) return; this.b[n] = b; this.rec.push(n); if (this.rec.length > 16) delete this.b[this.rec.shift()]; } return this.pon(n, o); },
+  async cargarVoces() { const buf = await recurso('voces.bin'), [ns, da] = this.indice(buf); for (const k of ns) this.crudo[k] = da(k); this.voces = ns.length; },
   busca(n) { let v = this.var[n]; if (!v && !this.b[n]) v = this.var[n.replace(/_\d+$/, '')]; if (!v) return this.b[n]; let i = Math.random() * v.length | 0; if (i === v.ult && v.length > 1) i = (i + 1) % v.length; v.ult = i; return this.b[v[i]]; },
   // Efecto suelto. o: {v volumen, r ritmo, x,y,z posición, al alcance, seco, voz}
   pon(n, o = {}) {
@@ -40,12 +57,32 @@ const Son = {
     g.gain.value = v; sal.connect(o.voz ? this.voz : this.efe); if (!o.seco && !o.voz) { const e = C.createGain(); e.gain.value = o.rv ?? .35; sal.connect(e); e.connect(this.env); }
     this.vivos++; s.onended = () => { this.vivos--; }; s.start(C.currentTime + (o.tarda || 0)); return { s, g };
   },
-  // Disparo: muestra + golpe grave + cola sintetizados para que pegue en bocina de teléfono
-  tiro(n, pot, o = {}) {
-    this.pon(n, Object.assign({ v: .95, rv: .5 }, o)); if (!this.ctx) return; const lejos = o.x !== undefined ? Math.hypot(o.x - P.x, o.z - P.z) : 0; if (lejos > 25) return;
-    const C = this.ctx, t = C.currentTime, k = 1 / (1 + lejos * .25), g = C.createGain(), os = C.createOscillator(); os.type = 'triangle'; os.frequency.setValueAtTime(170 - pot * 40, t); os.frequency.exponentialRampToValueAtTime(42, t + .11 + pot * .05); g.gain.setValueAtTime(.55 * k * (.5 + pot * .5), t); g.gain.exponentialRampToValueAtTime(.001, t + .14 + pot * .1); os.connect(g); g.connect(this.efe); os.start(t); os.stop(t + .3);
-    const r = C.createBufferSource(); r.buffer = this.ruido(); const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900 - pot * 700; f.Q.value = .5; const h = C.createGain(); h.gain.setValueAtTime(.35 * k, t); h.gain.exponentialRampToValueAtTime(.001, t + .05 + pot * .05); r.connect(f); f.connect(h); h.connect(this.efe); r.start(t, Math.random()); r.stop(t + .2);
+  // ── Disparos ──
+  // Grabaciones reales (ver CREDITOS.txt). Cada tiro lleva el golpe seco (cuatro tomas por arma, sin repetir la anterior) y aparte el eco del lugar.
+  // Van por su propio canal: el compresor general les quitaba la pegada. Música y ambiente se hacen a un lado un instante.
+  FAM: { p45: 'p', p9: 'p', mp5: 'p', uzi: 'p', m44: 'g', ak: 'f', m4: 'f', w3030: 'f', m60: 'f', r308: 'g', r50: 'g', escopeta: 'e' }, GAN: { p45: 1.75, p9: 1.5, mp5: 1.4, uzi: 1.35, m44: 1.3, ak: 1.3, m4: 1.6, w3030: 1.3, m60: 1.35, r308: 1.35, r50: 1.35, escopeta: 1.3, silenciado: 1.5 }, nT: 0,
+  suelta(n, v, o = {}) {
+    if (this.nT > (o.yo ? 60 : 24)) return null; /* tu arma siempre suena */ const b = this.busca(n); if (!b) return null; const C = this.ctx, s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = (o.r || 1) * (.975 + Math.random() * .05) * (this.lento || 1); g.gain.value = v; s.connect(g); let q = g;
+    if (o.pan !== undefined && C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = o.pan; q.connect(p); q = p; } if (o.fc) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.fc; q.connect(f); q = f; }
+    q.connect(this.arm); this.nT++; s.onended = () => { this.nT--; }; s.start(C.currentTime + (o.tarda || 0), b.ini || 0); return { s, g };
   },
+  tiro(n, pot, o = {}) {
+    if (!this.ctx) return; if (!this.armas || !this.var[n]) { this.pon(n, Object.assign({ v: .95, rv: .5 }, o)); return; }
+    const C = this.ctx, t = C.currentTime, F = this.FAM[n], sil = n === 'silenciado';
+    if (o.x === undefined) {
+      this.suelta(n, this.GAN[n] || 1, { yo: 1 }); if (sil) return;
+      // Un solo eco vivo: en ráfaga el nuevo releva al anterior y no se amontonan
+      if (this.eco) { this.eco.g.gain.setTargetAtTime(0, t, .045); try { this.eco.s.stop(t + .3); } catch (e) { } } this.eco = this.suelta(P.dentro && !P.auto ? 'cuarto_' + (F === 'e' ? 'g' : F) : 'cola_' + F, P.dentro ? 1.1 : 1.25, { yo: 1 });
+      const g = C.createGain(), s = C.createOscillator(); s.frequency.setValueAtTime(120, t); s.frequency.exponentialRampToValueAtTime(44, t + .09); g.gain.setValueAtTime(.16 + pot * .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .12 + pot * .09); s.connect(g); g.connect(this.arm); s.start(t); s.stop(t + .25); // empuje para audífonos
+      this.agacha(.42 - pot * .12, .16 + pot * .12); return;
+    }
+    const dx = o.x - P.x, dy = (o.y ?? P.y) - P.y, dz = o.z - P.z, d = Math.hypot(dx, dy, dz), al = o.al || 160; if (d > al * 1.5) return; const c = Math.cos(P.ry), q = Math.sin(P.ry), pan = d > .4 ? lim((dx * c - dz * q) / d * .8, -1, 1) : 0, v = (o.v ?? .85) * lim(1.5 - d / al, 0, 1);
+    const E = !!P.dentro !== !!(o.dentro ?? P.dentro), fc = E ? 1500 : d > 12 ? Math.max(2200, 17000 / (1 + d / 28)) : 0, ce = 1 - suave(22, 70, d), tarda = d > 30 ? d / 343 : 0; if (n === 'explosion') { if (ce > .03) this.suelta('explosion', v * ce / (1 + Math.pow(d / 26, 1.4)), { pan: pan * .6, fc, tarda }); if (ce < .97) this.suelta('lejos_e', v * (1 - ce) * .8, { pan, fc: E ? 900 : 0, tarda }); if (d < 40) this.agacha(.25, .7); return; }
+    if (ce > .03) { this.suelta(n, v * ce / (1 + Math.pow(d / 20, 1.3)), { pan, fc, tarda }); if (!sil && d > 5) this.suelta('cola_' + F, v * ce * .4 / (1 + d / 50), { pan: pan * .5, fc: fc || 9000, tarda }); }
+    if (ce < .97 && !sil) this.suelta('lejos_' + (F === 'e' ? 'g' : F), v * (1 - ce) * .62 / (1 + Math.max(0, d - 60) / 90), { pan, fc: E ? 1100 : 0, tarda });
+  },
+  // Baja ambiente y música un momento (nunca la voz de la radio)
+  agacha(a, r) { const t = this.ctx.currentTime; for (const g of [this.patoA, this.patoM]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(a, t, .006); g.gain.setTargetAtTime(1, t + .07, r); } },
   ruido() { if (this._r) return this._r; const C = this.ctx, b = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; return this._r = b; },
   // Bucles continuos con fundido; funde cola con cabeza para que no se note la unión
   sinCostura(n) { const k = '~' + n; if (this.b[k]) return this.b[k]; const a = this.b[n]; if (!a) return null; const C = this.ctx, sr = a.sampleRate, x = Math.min(sr * .25 | 0, a.length / 4 | 0), i0 = sr * .03 | 0, L = a.length - x - i0 * 2, o = C.createBuffer(a.numberOfChannels, L, sr); for (let c = 0; c < a.numberOfChannels; c++) { const s = a.getChannelData(c), d = o.getChannelData(c); for (let i = 0; i < L; i++) d[i] = s[i + i0]; for (let i = 0; i < x; i++) { const t = i / x; d[i] = s[i + i0] * Math.sqrt(t) + s[i + i0 + L] * Math.sqrt(1 - t); } } return this.b[k] = o; },
@@ -70,8 +107,8 @@ const Son = {
   },
   callaVoz() { this.vId = (this.vId || 0) + 1; if (this.vAct) try { this.vAct.stop(); } catch (e) { } },
   habla(n, o = {}) { if (o.x === undefined) { Radio.di(n); return; } if (!this.ctx) return; if (o.x !== undefined) { this.pon(n, Object.assign({ v: 1, al: 60 }, o)); return; } if (this.hablando) { if (this.cola.length < 2) this.cola.push(n); return; } const r = this.pon(n, { voz: 1, v: 1.1, seco: 1 }); if (!r) return; this.hablando = 1; const C = this.ctx; this.mus.gain.setTargetAtTime(this.vol.mus * .3, C.currentTime, .15); const f = r.s.onended; r.s.onended = () => { f(); this.hablando = 0; this.mus.gain.setTargetAtTime(this.vol.mus, C.currentTime, .5); const q = this.cola.shift(); if (q) setTimeout(() => this.habla(q), 400); }; },
-  volumen() { if (!this.ctx) return; const t = this.ctx.currentTime; this.maestro.gain.setTargetAtTime(this.vol.gen, t, .05); this.efe.gain.setTargetAtTime(this.vol.efe, t, .05); this.mus.gain.setTargetAtTime(this.vol.mus, t, .05); this.voz.gain.setTargetAtTime(this.vol.voz, t, .05); },
-  aturde(f) { if (this.ctx) this.lp.frequency.setTargetAtTime(f, this.ctx.currentTime, .08); },
+  volumen() { if (!this.ctx) return; const t = this.ctx.currentTime; this.maestro.gain.setTargetAtTime(this.vol.gen, t, .05); this.armM.gain.setTargetAtTime(this.vol.gen, t, .05); this.arm.gain.setTargetAtTime(this.vol.efe, t, .05); this.efe.gain.setTargetAtTime(this.vol.efe, t, .05); this.mus.gain.setTargetAtTime(this.vol.mus, t, .05); this.voz.gain.setTargetAtTime(this.vol.voz, t, .05); },
+  aturde(f) { if (this.ctx) for (const l of [this.lp, this.lpA]) l.frequency.setTargetAtTime(f, this.ctx.currentTime, .08); },
 
   // ── Paisaje sonoro según lugar, hora, clima y combate ──
   tAzar: 8, tMus: 0, ten: 0,
@@ -90,7 +127,7 @@ const Son = {
   RAD: ['r_bolero', 'r_swing', 'r_norteno', 'r_doowop'], radio: false,
   async encender(si) {
     this.radio = si; if (this.rN) { try { this.rN.s.onended = null; this.rN.s.stop(); } catch (e) { } this.rN = null; } if (!si || !this.ctx) return; this.pon('estatica', { v: .25, seco: 1 }); this.ri = ((this.ri ?? Math.random() * 4 | 0) + 1) % 4; const n = this.RAD[this.ri], b = await this.pista(n); if (!this.radio || !b) return;
-    for (const k of this.RAD) if (k !== n) delete this.pistas[k]; const C = this.ctx, s = C.createBufferSource(); s.buffer = b; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = .35; const g = C.createGain(); g.gain.value = 1.15; s.connect(f); f.connect(g); g.connect(this.mus); s.start(); this.rN = { s }; s.onended = () => { this.rN = null; if (!this.radio) return; const k = 1 + Math.random() * 7 | 0; if (Radio.tengo) Radio.di('vr_' + k, { suave: 1 }); setTimeout(() => this.radio && this.encender(true), 9000); };
+    for (const k of this.RAD) if (k !== n) delete this.pistas[k]; const C = this.ctx, s = C.createBufferSource(); s.buffer = b; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = .35; const g = C.createGain(); g.gain.value = 1.15; s.connect(f); f.connect(g); g.connect(this.mus); s.start(); this.rN = { s }; s.onended = () => { this.rN = null; if (!this.radio) return; if (Radio.tengo) Radio.di('vr', { suave: 1 }); setTimeout(() => this.radio && this.encender(true), 9000); };
   },
   // ── Vocho: bóxer 1600 enfriado por aire. Tres grabaciones mezcladas por régimen + síntesis de apoyo ──
   // Pulsos de escape RRLLRRLL (orden 1-4-3-2): el armónico de medio ciclo da el cojeo del ralentí; el ventilador gira con el cigüeñal

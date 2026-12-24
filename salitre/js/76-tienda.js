@@ -48,8 +48,8 @@ const Puesto = {
   toca(D) { if (D.tm) { this.m = D.tm; UI.sel = null; this.ks = null; } else { const A = this.actual(); if (!A || !A.max) return; this.q = lim(D.cu === 'max' ? A.max : this.q + (D.cu === '+' ? A.x.l : -A.x.l), Math.min(A.x.l, A.max), A.max); } Son.pon('ui', { v: .45, seco: 1 }); UI.pinta(); },
   trato() {
     const A = this.actual(); if (!A || A.no) return Son.pon('error', { v: .5, seco: 1 }); const { t, c, x, n, p } = A;
-    if (c) { const q = x.q; if (q.a) { if (!P.darArma({ id: q.a, cond: q.cond, mun: 0, sil: q.sil || 0, mira: q.mira || 0, ext: q.ext || 0 })) return; } else P.da(q.i, n, 1); q.n -= q.a ? 1 : n; q.nu = 0; P.fichas -= p; t.f += p; }
-    else { if (x.a) { const a = P.armas[x.j]; UI.quitaArma(x.j); t.L = t.L.filter(q => q.a !== a.id || q.n > 0); t.L.unshift({ a: a.id, cond: a.cond, sil: a.sil || 0, mira: a.mira || 0, ext: a.ext || 0, n: 1, tu: 1 }); UI.sel = null; } else { if (!P.quita(x.i, n)) return; const q = t.L.find(q => q.i === x.i); if (q) q.n += n; else t.L.push({ i: x.i, n, tu: 1 }); if (!P.inv[x.i]) UI.sel = null; } P.fichas += p; t.f -= p; }
+    if (c) { const q = x.q; if (q.a) { if (!P.darArma({ id: q.a, cond: q.cond, mun: 0, sil: q.sil || 0, mira: q.mira || 0, ext: q.ext || 0 })) return; } else P.da(q.i, n, 1); q.n -= q.a ? 1 : n; q.nu = 0; P.fichas -= p; t.f += p; if (Math.random() < .6) Dichos.ezequiel('e_compra'); }
+    else { if (x.a) { const a = P.armas[x.j]; UI.quitaArma(x.j); t.L = t.L.filter(q => q.a !== a.id || q.n > 0); t.L.unshift({ a: a.id, cond: a.cond, sil: a.sil || 0, mira: a.mira || 0, ext: a.ext || 0, n: 1, tu: 1 }); UI.sel = null; } else { if (!P.quita(x.i, n)) return; const q = t.L.find(q => q.i === x.i); if (q) q.n += n; else t.L.push({ i: x.i, n, tu: 1 }); if (!P.inv[x.i]) UI.sel = null; } P.fichas += p; t.f -= p; if (Math.random() < .6) Dichos.ezequiel('e_vende'); }
     Son.pon('fichas', { v: .8, seco: 1 }); UI.pinta();
   },
   // ── Pantalla ──

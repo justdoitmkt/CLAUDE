@@ -52,7 +52,7 @@ const UI = {
 
   // ── Paneles (pausan el mundo) ──
   abre(n) { if (Mec.act || P.muerto || J.cine) return; this.pan = n; J.pausa = true; C.soltar(); Son.pon('ui_abre', { v: .5, seco: 1 }); this.pinta(); },
-  cierra() { if (!this.pan) return; if (this.pan === 'tienda') Mision.ev('trato'); this.pan = null; this.sel = null; this.mp = null; $('pan').className = ''; $('pan').innerHTML = ''; if (!J.menu) J.pausa = false; Son.pon('ui', { v: .4, seco: 1 }); },
+  cierra() { if (!this.pan) return; if (this.pan === 'tienda') { Mision.ev('trato'); if (Mision.e.hechas.prologo) Dichos.ezequiel('e_adios'); } this.pan = null; this.sel = null; this.mp = null; $('pan').className = ''; $('pan').innerHTML = ''; if (!J.menu) J.pausa = false; Son.pon('ui', { v: .4, seco: 1 }); },
   TABS: [['mochila', 'MOCHILA'], ['fab', 'FABRICAR'], ['hab', 'HABILIDADES'], ['diario', 'DIARIO'], ['mapa', 'MAPA']],
   pinta() {
     const p = $('pan'), n = this.pan, tab = this.TABS.some(t => t[0] === n), kv = n + (n === 'tienda' ? Puesto.m : ''), ce = p.querySelector('.cel'), sc = ce && this.kv === kv ? ce.scrollTop : 0; this.kv = kv; p.className = 'on p-' + n; const cab = tab ? `<nav>${this.TABS.map(t => `<button data-tab="${t[0]}" class="${t[0] === n ? 'on' : ''}">${t[1]}${t[0] === 'hab' && P.pts ? ' <em>' + P.pts + '</em>' : ''}</button>`).join('')}<button class="cx" data-a="cierra" aria-label="Cerrar">${svg('x')}</button></nav>` : ''; p.innerHTML = `<div class="marco">${cab}<section>${this['v_' + n]()}</section></div>`;

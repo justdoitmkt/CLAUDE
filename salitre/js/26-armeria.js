@@ -7,7 +7,12 @@ const Armeria = {
   async cargar() {
     const buf = this.buf = await recurso('armas.bin'), n = new DataView(buf).getUint32(0, true); this.I = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); this.B = 4 + n;
     const liso = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; }; this.nPl = liso(128, 128, 255); this.oPl = liso(255, 130, 90);
-    await Promise.all(Object.entries(this.I).map(async ([k, e]) => { const tex = await this.imagen(e.t[3], true); Modelos.t[k] = { g: this.geo(e.lod), tex, mn: e.mn, mx: e.mx, arte: 1, mat: lucir(new THREE.MeshLambertMaterial({ map: tex }), .42, 30, .7), matV: this.vista(tex) }; })); this.fichas();
+    await Promise.all(Object.entries(this.I).map(async ([k, e]) => { const tex = await this.imagen(e.t[3], true); Modelos.t[k] = { g: this.geo(e.lod), tex, mn: e.mn, mx: e.mx, arte: 1, mat: lucir(new THREE.MeshLambertMaterial({ map: tex }), .42, 30, .7), matV: this.vista(tex) }; })); await this.optica(); this.fichas();
+  },
+  // La mira réflex viene en su propio archivo, con el mismo formato que las piezas
+  async optica() {
+    const buf = await recurso('mira.bin'), n = new DataView(buf).getUint32(0, true), e = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), q = Object.assign(Object.create(this), { buf, B: 4 + n }), t = await Promise.all([q.imagen(e.t[0], true), q.imagen(e.t[1]), q.imagen(e.t[2])]);
+    const m = this.vista(t[0]); m.normalMap = t[1]; m.roughnessMap = m.metalnessMap = t[2]; const g = this.mira = new THREE.Group(), v = new THREE.Mesh(q.geo(e.vidrio), new THREE.MeshBasicMaterial({ color: 0x7fa6b8, transparent: true, opacity: .1, depthWrite: false })); g.add(new THREE.Mesh(q.geo(e.cuerpo), m), v); g.eje = e.vidrio.ce[1]; g.zV = e.vidrio.ce[2];
   },
   // Pasa las medidas de cada modelo a la ficha de animación
   fichas() { for (const k in this.I) if (FA[k]) { Object.assign(FA[k], this.I[k].fa); for (const q in this.I[k].pz) FA[k][q === 'mag' && FA[k].ti === 'pistola' ? 'magP' : q] = 1; } },

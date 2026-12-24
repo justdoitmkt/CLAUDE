@@ -52,7 +52,7 @@ class Cuerpo {
     for (const [l, d, sg] of _PATAS) {
       const r = p.pos[X[l + 'Foot']], g = (f + d) % 1; let z, y = 0, inc; if (g < du) { const t = g / du; z = H * (1 - 2 * t); inc = suave(.62, 1, t) * .62 - (1 - suave(0, .16, t)) * .22 * (1 - co); y = suave(.62, 1, t) * .06 * k; } else { const t = (g - du) / (1 - du), w = t * t * (3 - 2 * t); z = -H + 2 * H * w; y = (Math.sin(t * Math.PI) * mez(.07, .25, co) + (1 - t) * .06) * k; inc = mez(.7 + co * .5, -.24, suave(.1, .85, t)); }
       const ab = cr * .05 * sg, ad = cr * .14 * (sg > 0 ? 1 : -1); e['p' + l] !== (g < du) && (e['p' + l] = g < du) && am > .5 && o.pisa && o.pisa(v);
-      this.pie(l, r.x * (1 + cr * .5) + ab + z * am * (e.ux || 0), r.y + y * am, r.z + z * am * (e.uz ?? 1) + ad, inc * am, sg * .1 + lim((e.ux || 0) * am * .35, -.4, .4));
+      this.pie(l, (r.x * (1 + cr * .5) + ab) * (1 - (o.junta || 0)) + z * am * (e.ux || 0), r.y + y * am, r.z + z * am * (e.uz ?? 1) + ad, inc * am, sg * .1 + lim((e.ux || 0) * am * .35, -.4, .4));
     }
   }
   // La pose alcanza la meta con suavizado exponencial: nunca hay saltos entre estados
@@ -144,6 +144,33 @@ const Nav = {
     return f;
   },
   sigue(f, x, z, o) { const N = this.N, C = this.C, i = Math.floor((x - f.x) / C), j = Math.floor((z - f.z) / C); if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return false; const fu = !f.c[i + j * N]; let m = f.d[i + j * N], b = -1; /* pegado a una esquina su celda cuenta como muro: de ahí se sale en diagonal */ for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if (!u && !v) continue; const q = i + u + (j + v) * N, e = f.d[q]; if (e < m && (!u || !v || fu || (f.c[i + u + j * N] && f.c[i + (j + v) * N]))) { m = e; b = q; } } if (b < 0) return false; o.x = f.x + (b % N + .5) * C; o.z = f.z + ((b / N | 0) + .5) * C; return true; },
+  /* Mapa fino de un piso para el Capataz: celdas de 25 cm medidas con su cuerpo real. Busca desde donde está hasta el punto
+     alcanzable más cercano a la meta, así nunca se le ocurre cruzar por donde no cabe. */
+  // Puertas y arcos de su piso. b: medio claro; c: tan angosto que además mete un hombro
+  marcos(e) {
+    const E = e.E, f = e.fl, k = E.id + ':' + f; if (e.mar && e.mar.k === k) return e.mar.l; const q = E.D && E.D.pis[f], l = [], ew = E.w + 1, pon = (nx, x, z, v) => { if (v && (v.t === 'puerta' || v.t === 'arco') && !v.ext) l.push({ nx, x: nx ? x : x + v.c, z: nx ? z + v.c : z, b: v.an / 2, c: v.an < 1.7 }); };
+    if (q) { for (let j = 0; j < E.d; j++) for (let i = 1; i < E.w; i++) pon(1, E.x + i * 4, E.z + j * 4, q.vx[i + j * ew]); for (let j = 1; j < E.d; j++) for (let i = 0; i < E.w; i++) pon(0, E.x + i * 4, E.z + j * 4, q.vz[i + j * E.w]); }
+    e.mar = { k, l }; return l;
+  },
+  fino(e, X, Z, o) {
+    const E = e.E, f = e.fl, C = .25, R = .635, W = Math.round((E.X1 - E.x) / C), H = Math.round((E.Z1 - E.z) / C), n = W * H; let g = e.fin;
+    if (!g || g.k !== E.id + ':' + f || J.t - g.tc > 6) {
+      if (!g || g.n !== n) g = e.fin = { n, c: new Uint8Array(n), p: new Int32Array(n), q: new Int32Array(n), via: [] }; g.k = E.id + ':' + f; g.tc = J.t; g.t = -9; const y = E.y + f * E.H;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = E.x + (i + .5) * C, z = E.z + (j + .5) * C; g.c[i + j * W] = i < 3 || j < 3 || i > W - 4 || j > H - 4 || choques(x - R, z - R, x + R, z + R, B => B.t !== 'puerta' && B.y0 < y + 2.05 && B.y1 > y + .52) ? 0 : 1; }
+      for (const M of this.marcos(e)) if (M.c) for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const i = Math.floor((M.x - E.x) / C) + u, j = Math.floor((M.z - E.z) / C) + v; if (i < 3 || j < 3 || i > W - 4 || j > H - 4) continue; const x = E.x + (i + .5) * C, z = E.z + (j + .5) * C, a = Math.abs(M.nx ? x - M.x : z - M.z), b = Math.abs(M.nx ? z - M.z : x - M.x); if (a <= 1.02 && b <= .126 && !choques(x - .4, z - .4, x + .4, z + .4, B => B.t !== 'puerta' && B.y0 < y + 1.9 && B.y1 > y + .52)) g.c[i + j * W] = 1; }
+    }
+    const { c, p, q } = g, cx = x => lim(Math.floor((x - E.x) / C), 0, W - 1), cz = z => lim(Math.floor((z - E.z) / C), 0, H - 1);
+    if (J.t - g.t > .3 || !g.via.length) {
+      g.t = J.t; p.fill(-2); let s = -1, m = 1e9; const i0 = cx(e.x), j0 = cz(e.z); for (let v = -6; v <= 6; v++) for (let u = -6; u <= 6; u++) { const i = i0 + u, j = j0 + v; if (i < 0 || j < 0 || i >= W || j >= H || !c[i + j * W]) continue; const h = Math.hypot(E.x + (i + .5) * C - e.x, E.z + (j + .5) * C - e.z); if (h < m) { m = h; s = i + j * W; } }
+      if (s < 0) return false; let a = 0, b = 0, me = s, md = 1e9; p[s] = -1; q[b++] = s;
+      while (a < b) { const k = q[a++], i = k % W, j = k / W | 0, h = Math.hypot(E.x + (i + .5) * C - X, E.z + (j + .5) * C - Z); if (h < md) { md = h; me = k; } for (let u = 0; u < 8; u++) { const di = u < 4 ? (u === 0) - (u === 1) : u & 1 ? 1 : -1, dj = u < 4 ? (u === 2) - (u === 3) : u & 2 ? 1 : -1, r = k + di + dj * W; if (i + di < 0 || i + di >= W || j + dj < 0 || j + dj >= H || !c[r] || p[r] !== -2) continue; if (di && dj && (!c[k + di] || !c[k + dj * W])) continue; p[r] = k; q[b++] = r; } }
+      g.via.length = 0; for (let k = me; k >= 0; k = p[k]) g.via.push(k); g.via.reverse(); g.falta = md;
+    }
+    // Apunta a lo más lejano del camino que se alcance en línea recta sin rozar nada
+    const V = g.via, P_ = k => [E.x + (k % W + .5) * C, E.z + ((k / W | 0) + .5) * C]; let i0 = 0, m = 1e9; for (let i = 0; i < V.length && i < 24; i++) { const [x, z] = P_(V[i]), h = Math.hypot(x - e.x, z - e.z); if (h < m) { m = h; i0 = i; } }
+    let me = Math.min(i0 + (m < .2 ? 1 : 0), V.length - 1); if (m < .3) for (let i = me + 1; i < V.length && i < i0 + 14; i++) { const [x, z] = P_(V[i]), l = Math.hypot(x - e.x, z - e.z), N = Math.ceil(l / .12); let ok = true; for (let k = 1; k < N && ok; k++) ok = !!c[cx(e.x + (x - e.x) * k / N) + cz(e.z + (z - e.z) * k / N) * W]; if (!ok) break; me = i; }
+    const r = P_(V[me]); o.x = r[0]; o.z = r[1]; return true;
+  },
   nivel(x, y, z) { const E = Sec.edificio(x, z, .1); if (!E) return { E: null, f: 0 }; return { E, f: lim(Math.floor((y - E.y + .7) / E.H), 0, E.pisos) }; },
   // Puntos de paso de la escalera entre f y f+1
   escalera(E, f) { const S = E.D && E.D.esc; if (!S) return null; const x = E.x + S.si * 4, z = E.z + S.sj * 4, xo = S.lado > 0 ? x + 4.7 : x - .7, a = z + .85, b = z + 7.15, xf = f % 2 ? x + 2.95 : x + 1.05, [p, q] = f % 2 ? [b, a] : [a, b]; return [[xo, p], [x + 2, p], [xf, p], [xf, q], [x + 2, q], [xo, q]]; }
@@ -162,7 +189,7 @@ const TIPO = {
   seco: { n: 'Seco', mod: ['zombi', 'mesera', 'zombi'], hp: 68, v: 1.2, vc: 4.3, dmg: 9, alc: 1.35, cad: .95, xp: 12, bot: 'seco', r: .3, h: 1.7, ver: 17, oir: 1, emp: 1 },
   soldado: { n: 'Seco de cuartel', mod: ['soldado', 'zombi'], hp: 150, v: 1.2, vc: 3.7, dmg: 14, alc: 1.4, cad: 1.05, xp: 26, bot: 'balas', r: .32, h: 1.8, ver: 19, oir: 1.1, emp: .5, casco: 1 },
   saqueador: { n: 'Saqueador', mod: ['saqueador', 'punk'], hp: 95, v: 1.5, vc: 4.4, dmg: 12, alc: 1.5, cad: .9, xp: 32, bot: 'saqueador', r: .3, h: 1.75, ver: 44, oir: 1.2, emp: .7, hum: 1 },
-  bruto: { n: 'El Capataz', mod: ['bruto'], hp: 1500, v: 1.7, vc: 4.2, dmg: 36, alc: 2.5, cad: 1.5, xp: 420, bot: 'bruto', r: .55, h: 2.6, ver: 34, oir: 1.3, emp: .04, jefe: 1 },
+  bruto: { n: 'El Capataz', mod: ['bruto'], hp: 1500, v: 1.7, vc: 4.2, dmg: 36, alc: 2.5, cad: 1.5, xp: 420, bot: 'bruto', r: .72, h: 2.5, ver: 34, oir: 1.3, emp: .04, jefe: 1 },
   cuervo: { n: 'El Cuervo', mod: ['saqueador'], hp: 950, v: 1.5, vc: 4.6, dmg: 20, alc: 1.6, cad: .9, xp: 600, bot: 'bruto', r: .32, h: 1.8, ver: 60, oir: 1.5, emp: .12, hum: 1, jefe: 1 },
   coyote: { n: 'Coyote', mod: ['coyote'], hp: 42, v: 1.8, vc: 6.9, dmg: 8, alc: 1.35, cad: .8, xp: 11, bot: 'coyote', r: .32, h: .85, ver: 30, oir: 1.5, emp: 1.2, bes: 1 },
   alacran: { n: 'Alacrán gigante', mod: ['alacran'], hp: 190, v: 1.3, vc: 3.9, dmg: 17, alc: 1.9, cad: 1.35, xp: 38, bot: 'alacran', r: .5, h: .7, ver: 20, oir: 1, emp: .25, bes: 1, ven: 1 }
@@ -182,7 +209,7 @@ const Ent = {
   sacar(ti, x, y, z, o = {}) {
     const t = TIPO[ti], ms = t.mod.filter(m => Modelos.t[m]); const mo = o.mod || ms[Math.random() * ms.length | 0]; if (!mo) return null; const tin = t.jefe ? (ti === 'cuervo' ? 1 : 0) : Math.random() * (t.hum ? 2 : 4) | 0, pk = mo + tin; let c = (this.pool[pk] || []).pop();
     if (!c) { if (t.bes) { const m = matBestia(mo); c = { m: new THREE.Mesh(Modelos.t[mo].g, m), u: m.userData.u }; c.m.castShadow = c.m.receiveShadow = true; c.m.rotation.order = 'YXZ'; } else c = new Cuerpo(mo, tin); }
-    c.m.scale.setScalar(o.esc || (t.jefe ? (ti === 'cuervo' ? 1.1 : 1) : .95 + Math.random() * .12)); c.m.rotation.set(0, 0, 0); G.escena.add(c.m); const f = 1 + (P.nivel - 1) * .045;
+    c.m.scale.setScalar(o.esc || (t.jefe ? (ti === 'cuervo' ? 1.1 : .95) : .95 + Math.random() * .12)); c.m.rotation.set(0, 0, 0); G.escena.add(c.m); const f = 1 + (P.nivel - 1) * .045;
     const e = Object.assign({ ti, t, c, pk, id: ++this.n, d: Math.hypot(x - P.x, z - P.z), dy: 0, x, y, z, vy: 0, a: Math.random() * TAU, hp: t.hp * f * (o.hp || 1), max: t.hp * f * (o.hp || 1), est: 'quieto', f: Math.random() * 9, vel: 0, tA: 0, tG: 0, tV: Math.random(), tS: 2 + Math.random() * 7, vx: 0, vz: 0, dx: 0, dz: 0, atu: 0, gol: 0, ax: x, az: z, lado: Math.random() < .5 ? 1 : -1, sem: Math.random(), corre: Math.random() < (Cielo.noche > .5 ? .75 : .4), vm: .85 + Math.random() * .3, vl: .55 + Math.random() * .75 }, o); if (o.esc && typeof o.esc === 'number') delete e.esc;
     if (t.hum) { const L = P.nivel < 4 ? ['m1911', 'glock', 'r870', 'uzi', 'w94'] : P.nivel < 9 ? ['uzi', 'r870', 'ak', 'mp5', 'w94', 'm29'] : ['ak', 'm4', 'mp5', 'r700', 'r870', 'm60']; e.arma = o.arma || L[Math.random() * L.length | 0]; const M = Modelos.t[e.arma]; e.arM = new THREE.Mesh(M.g, M.mat); e.arM.castShadow = true; e.c.m.add(e.arM); e.bal = AR[e.arma].cap; e.tR = 0; e.gra = e.gra ?? (Math.random() < .3 + P.nivel * .02 ? 1 : 0) + (t.jefe ? 3 : 0); e.lan = 0; e.rec = 0; }
     this.l.push(e); if (e.clave) this.cla.set(e.clave, (this.cla.get(e.clave) || 0) + 1); this.pose(e, .016); return e;
@@ -275,7 +302,7 @@ const Ent = {
   },
   // Coseno entre la mirada del jugador y la dirección hacia el enemigo
   mirado(e) { const s = -Math.sin(P.ry), c = -Math.cos(P.ry), l = e.d || 1; return ((e.x - P.x) * s + (e.z - P.z) * c) / l; },
-  alerta(e, t) { if (e.est === 'caza') return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.casa && h) e.tR = Math.max(e.tR || 0, .5 + Math.random() * .4); if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Son.pon('v_alerta', { x: e.x, y: e.y + 1.5, z: e.z, al: 45, fijo: 1 }) : Cer.comenta(e); } },
+  alerta(e, t) { if (e.est === 'caza') return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.casa && h) e.tR = Math.max(e.tR || 0, .5 + Math.random() * .4); if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Cer.grita(e, 'v_alerta', 3) : Cer.comenta(e); } },
   // ¿Hay paso libre entre su cuerpo y el tuyo? Ni golpes ni balas atraviesan paredes
   alcanza(e) { return vista(e.x, e.y + Math.min(1.15, e.t.h * .7), e.z, P.x, P.y + P.ojo * .72, P.z); },
   // Punta del cañón: si está pegado a un muro, la bala nace de su lado
@@ -296,7 +323,7 @@ const Ent = {
     e.tSin = e.ve ? 0 : (e.tSin || 0) + dt; if (e.con > .15 && e.est !== 'caza' && e.est !== 'rina') this.sosp = Math.max(this.sosp, e.con);
     if (e.est === 'caza') { e.con = 1; e.sabe -= dt; const u = e.uv || (e.uv = { x: P.x, y: P.y, z: P.z }); if (!t.jefe && e.tSin > 1.2 && Math.abs(u.y - e.y) < 1.5 && Math.hypot(u.x - e.x, u.z - e.z) < 1.7) e.sabe = Math.min(e.sabe, .6); if (e.sabe < 0 || P.muerto) this.pierde(e); }
     if (e.est === 'rina') e.sabe = Math.max(0, (e.sabe || 0) - dt); e.tOb = (e.tOb ?? Math.random() * .5) - dt; if (e.tOb < 0) { e.tOb = .4 + Math.random() * .25; this.blanco(e); }
-    e.tS -= dt; if (e.tS < 0) { e.tS = 4 + Math.random() * 9; if (e.d < 40 && !(e.sty === 'acecho' && e.est === 'caza')) this.voz(e, e.est === 'caza' ? 2 : 0, e.est === 'caza' ? .7 : .55); if (t.hum) { if (e.est === 'rina') { } else if (e.est !== 'caza') { if (e.d < 22) Son.pon(Math.random() < .7 ? 's_5' : 's_6', { x: e.x, y: e.y + 1.5, z: e.z, al: 26, fijo: 1 }); } else Cer.comenta(e); } }
+    e.tS -= dt; if (e.tS < 0) { e.tS = 4 + Math.random() * 9; if (e.d < 40 && !(e.sty === 'acecho' && e.est === 'caza')) this.voz(e, e.est === 'caza' ? 2 : 0, e.est === 'caza' ? .7 : .55); if (t.hum) { if (e.est === 'rina') { } else if (e.est !== 'caza') { if (e.d < 22) Dichos.platica(e); } else Cer.comenta(e); } }
     let vx = 0, vz = 0, v = 0, mira = e.a;
     if (e.ruta) { const w = e.ruta[0]; o.x = w[0]; o.z = w[1]; const q = Math.hypot(o.x - e.x, o.z - e.z); if (q < .32) { e.ruta.shift(); e.tru = 0; if (!e.ruta.length) e.ruta = null; } e.tru = (e.tru || 0) + dt; if (e.tru > 3.5) { e.ruta = null; e.tru = 0; } v = t.vc * .62; mira = Math.atan2(o.x - e.x, o.z - e.z); vx = o.x - e.x; vz = o.z - e.z; }
     else if (e.est === 'rina') return this.rina(e, dt);
@@ -343,22 +370,30 @@ const Ent = {
   },
   rumbo(e, o) { // decide hacia dónde caminar: directo, por campo de flujo o por escalera
     const u = e.uv; if (!e.ve && e.tSin > 1.2 && u && !e.t.jefe && Math.abs(u.y - e.y) < 1.5 && !(P.niv.E && P.niv.E === e.E && P.niv.f !== e.fl)) { this.irA(e, u.x, u.z, o); return; }
-    o.x = P.x; o.z = P.z; const mn = Math.abs(e.dy) < 1.5; if (mn && e.ve && e.d < 14) { const a = Math.atan2(P.x - e.x, P.z - e.z), s = Math.sin(a), c = Math.cos(a), q = Math.min(e.d, 3); if (!choques(Math.min(e.x, e.x + s * q) - .25, Math.min(e.z, e.z + c * q) - .25, Math.max(e.x, e.x + s * q) + .25, Math.max(e.z, e.z + c * q) + .25, B => B.y0 < e.y + 1.4 && B.y1 > e.y + .5)) return; }
+    const mn = Math.abs(e.dy) < 1.5, gi = e.ti === 'bruto' && e.E; if (gi && !mn) { o.x = e.ax; o.z = e.az; if (Math.hypot(e.ax - e.x, e.az - e.z) > .6) Nav.fino(e, e.ax, e.az, o); return; } // el Capataz no baja: cuida su piso
+    o.x = P.x; o.z = P.z; if (mn && e.ve && e.d < 14) { const a = Math.atan2(P.x - e.x, P.z - e.z), s = Math.sin(a), c = Math.cos(a), q = Math.min(e.d, 3), m = gi ? .62 : .25; if (!choques(Math.min(e.x, e.x + s * q) - m, Math.min(e.z, e.z + c * q) - m, Math.max(e.x, e.x + s * q) + m, Math.max(e.z, e.z + c * q) + m, B => B.y0 < e.y + 1.4 && B.y1 > e.y + .5)) return; }
     if (e.d > 24) return; const pn = P.niv, pE = pn.E && pn.f > 0 ? pn.E : null; let k = 'p', y = P.y, sx = P.x, sz = P.z, x = P.x, z = P.z, su = !(pn.E && pn.f > 0), sig = null;
     if (!mn) {
       if (pE && (e.E !== pE || e.fl < pn.f)) { const f = e.E === pE ? e.fl : 0, w = Nav.escalera(pE, f); if (w) { sig = w; y = pE.y + f * pE.H; k = 's' + pE.id + f; su = f === 0; } }
       else if (e.E && e.fl > (e.E === pn.E ? pn.f : 0)) { const w = Nav.escalera(e.E, e.fl - 1); if (w) { sig = w.reverse(); y = e.E.y + e.fl * e.E.H; k = 'b' + e.E.id + e.fl; su = false; } }
       if (sig) { sx = sig[0][0]; sz = sig[0][1]; if (Math.hypot(sx - e.x, sz - e.z) < .95) { e.ruta = sig.slice(1); e.tru = 0; o.x = sig[1][0]; o.z = sig[1][1]; return; } }
     }
+    if (gi) { Nav.fino(e, P.x, P.z, o); return; }
     const f = Nav.campo(k, x, z, y, sx, sz, su, J.t); if (!Nav.sigue(f, e.x, e.z, o) && !sig) this.porPuerta(e, P.x, P.z, o);
   },
+  // Un marco enfrente: frena, se encoge (ps 0→1), cruza por el centro y del otro lado se endereza
+  encoge(e, dt) {
+    let M = null, me = 9; if (e.E && !(e.ruta)) for (const q of Nav.marcos(e)) { const dx = e.x - q.x, dz = e.z - q.z, a = q.nx ? dx : dz, b = q.nx ? dz : dx; if (Math.abs(a) > 1.5 || Math.abs(b) > q.b + .3) continue; const v = q.nx ? e.vx : e.vz; if (Math.abs(a) > .8 && v * a > -.05) continue; if (Math.abs(a) < me) { me = Math.abs(a); M = q; M.a_ = a; M.b_ = b; } }
+    if (M && !e.mo) e.hl = -(e.hl || 1); e.mo = M; const me_ = M ? 1 : 0; e.ps = lim((e.ps || 0) + (me_ ? 3.4 : -2.4) * dt, 0, 1); e.pc = mez(e.pc || 0, M && M.c ? 1 : 0, Math.min(1, dt * 7)); return M;
+  },
   mueve(e, dt, vx, vz) {
+    if (e.ti === 'bruto') { const M = this.encoge(e, dt); if (M) { const f = e.ps < .75 && Math.abs(M.a_) < 1.15 ? .25 : .62, l = Math.hypot(vx, vz), k = l > 0 ? Math.min(f, 2.3 / l) : 1; vx *= k; vz *= k; if (M.c && Math.abs(M.a_) < 1.1) { const c = -M.b_ * Math.min(1, dt * 5); mover(e, M.nx ? 0 : c, M.nx ? c : 0, .4, 1.9, .5); } } }
     // Seguro: una velocidad inválida borraría el modelo de la pantalla
     if (!Number.isFinite(vx + vz)) { vx = vz = 0; e.rit = undefined; } if (!Number.isFinite(e.vx + e.vz)) e.vx = e.vz = 0;
     const k = Math.min(1, dt * 9); e.vx += (vx - e.vx) * k; e.vz += (vz - e.vz) * k; e.vel = Math.hypot(e.vx, e.vz); const t = e.t, ox = e.x, oz = e.z; if (e.des > 0) { e.des -= dt; const s = Math.sin(1.25 * e.lado), c = Math.cos(1.25), q = e.vx; e.vx = e.vx * c + e.vz * s; e.vz = e.vz * c - q * s; }
     if (e.brinco > 0) { e.brinco -= dt; e.x += e.bx * dt; e.z += e.bz * dt; e.y += (e.by - e.y) * Math.min(1, dt * 8); return; }
     if (e.vel > .02) {
-      if (e.apr > 0) e.apr -= dt; const ch = mover(e, e.vx * dt, e.vz * dt, t.r * (e.apr > 0 ? .55 : 1), t.h * .85, .5);
+      if (e.apr > 0) e.apr -= dt; const ch = mover(e, e.vx * dt, e.vz * dt, e.ti === 'bruto' ? (e.mo && e.mo.c && e.ps > .6 && Math.abs(e.mo.a_) < 1.05 && Math.abs(e.mo.b_) < .14 ? .4 : .62) : t.r * (e.apr > 0 ? .55 : 1), e.ti === 'bruto' ? 1.9 : t.h * .85, .5);
       if (ch) { let B = mover.con; if (B && B.t !== 'puerta' && B.t !== 'vent' && e.est !== 'quieto') { const r = t.r + .22; choques(e.x - r, e.z - r, e.x + r, e.z + r, q => { if (q.t === 'puerta' && q.y0 < e.y + 1.2 && q.y1 > e.y + .4) { B = q; return true; } }); } if (B && e.est !== 'quieto') { if (B.t === 'puerta') { const p = B.ref; e.tP = (e.tP || .5) - dt; if (e.tP < 0) { if (t.hum && !p.cerr && !p.tab) { Vanos.abrir(p, 1); e.tP = .3; } else { e.tP = t.jefe ? .5 : .85 + Math.random() * .4; e.gol = 1; Vanos.golpear(p, t.jefe ? 200 : 13, Math.sign(e.vx), Math.sign(e.vz)); } } } else if (B.t === 'vent' && e.est === 'caza' && !t.jefe) { const v = B.ref; e.tP = (e.tP || .4) - dt; if (e.tP < 0) { e.tP = .8; if (v.tab) { e.gol = 1; Vanos.golpear(v, 13, 0, 0); } else if (!v.rota) { e.gol = 1; Vanos.vidrio(v, Math.sign(e.vx), Math.sign(e.vz)); } else { const s = v.eje ? Math.sign(v.x - e.x) : Math.sign(v.z - e.z); e.brinco = .55; e.bx = v.eje ? s * 2.6 : (v.x - e.x) / .55; e.bz = v.eje ? (v.z - e.z) / .55 : s * 2.6; e.by = v.y + v.s; } } } else if (t.jefe && B.t === 'cosa') e.lado *= Math.random() < .02 ? -1 : 1; }
         if (e.est === 'va' && !(e.tE > 14)) { e.atas = (e.atas || 0) + dt; if (e.atas > 1.2) { e.atas = 0; e.est = 'quieto'; e.tE = 1; } } else if (e.est === 'caza' && e.d > 24) { const a = e.a + e.lado * 1.4; mover(e, Math.sin(a) * dt * 2.4, Math.cos(a) * dt * 2.4, t.r, t.h * .85, .5); if (Math.random() < dt * .4) e.lado *= -1; }
         // Sin avanzar contra algo que no es puerta: se despega de lado
@@ -419,7 +454,7 @@ const Ent = {
   // Bala que pasa cerca: agacha la cabeza, pierde puntería
   silba(ox, oy, oz, dx, dy, dz, fin) { for (const e of this.l) { if (!e.t.hum) continue; const px = e.x - ox, py = e.y + 1.1 - oy, pz = e.z - oz, k = px * dx + py * dy + pz * dz; if (k < 1 || k > fin + 2) continue; const q = Math.hypot(px - dx * k, py - dy * k, pz - dz * k); if (q < 1.5) { e.sup = Math.min(1.4, (e.sup || 0) + (1.5 - q) * .34); if (e.est !== 'caza') this.alerta(e); if (e.fa === 'ir' || !e.cb) e.tLa = Math.min(e.tLa || 0, .1); } } },
   dispara(e, A, al) {
-    e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160 }); Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (al < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
+    e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160, dentro: !!e.E }); Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (al < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
     // Puntería: moverte ayuda, salvo que ya te hayan leído el lado
     Cer.esquiva(); const pd = Cer.predice(), dir = P.latV < -1.1 ? 'i' : P.latV > 1.1 ? 'd' : '0'; let mv = Math.min(.42, P.vel * .055); if (dir !== '0') mv *= pd.c === dir ? 1 - .6 * pd.k : 1.2; const pr = lim((.60 - al * .0105 - mv - (P.aga ? .1 : 0) - (P.desl > 0 ? .3 : 0)) * (1 - (e.sup || 0) * .45) * (J.t - (e.gra0 || 0) < 1.1 ? .35 : 1) * (e.vel > 2 ? .5 : 1) * (e.ve ? 1 : .2) * this.mano, .04, .62), n = A.perd ? 4 : 1;
     for (let i = 0; i < n; i++) { const ac = Math.random() < pr, dx0 = P.x - ox, dy0 = P.y + P.ojo * .72 - oy, dz0 = P.z - oz, D = Math.hypot(dx0, dy0, dz0), er = ac ? .1 : .5 + Math.random() * 1.1, tx = P.x + (Math.random() - .5) * er * 2, ty = P.y + P.ojo * .75 + (Math.random() - .5) * er, tz = P.z + (Math.random() - .5) * er * 2; let dx = tx - ox, dy = ty - oy, dz = tz - oz; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; const r = rayo(ox, oy, oz, dx, dy, dz, 120, B => B.t === 'vent' && B.ref.rota && !B.ref.tab);
@@ -435,7 +470,7 @@ const Ent = {
     if (m && m !== A && Math.hypot(m.x - e.x, m.z - e.z) > 2.2 && !vista(e.x, e.y + t.h * .85, e.z, m.x, m.y + m.t.h * .7, m.z)) m = null;
     // El jugador compite en la misma lista: cuenta la distancia, si te ve y si acabas de pegarle
     if (e.est === 'caza' || (e.est === 'rina' && e.con >= 1 && (e.ve || e.sabe > 0))) { const pv = Math.hypot(e.d, e.dy) * (t.hum ? .85 : 1) * (J.t - (e.tHp ?? -9) < 4 ? .5 : 1) * (e.ve ? 1 : 2.2); if (pv <= mv) m = null; }
-    if (m) { if (e.est !== 'rina') { this.cierra(e); e.pega = undefined; e.est = 'rina'; e.vO = 0; e.tR = Math.max(e.tR || 0, .7 + Math.random() * .8); if (e.d < 45) this.voz(e, 1, .8); } if (e.ob !== m) { e.ob = m; e.tVi = 0; } } else if (e.est === 'rina') this.suelta(e);
+    if (m) { if (e.est !== 'rina') { this.cierra(e); e.pega = undefined; e.est = 'rina'; e.vO = 0; e.tR = Math.max(e.tR || 0, .7 + Math.random() * .8); if (e.d < 45) this.voz(e, 1, .8); if (e.t.hum && BANDO[m.ti] === 1 && Math.random() < .6) Cer.grita(e, 't_secos', 14); } if (e.ob !== m) { e.ob = m; e.tVi = 0; } } else if (e.est === 'rina') this.suelta(e);
   },
   suelta(e) { e.ob = null; e.pega = undefined; e.apu_ = 0; if (e.con >= 1 && (e.ve || e.sabe > 0) && !P.muerto) { e.est = 'caza'; e.sabe = Math.max(e.sabe || 0, e.t.hum ? 8 : 6); e.gra0 = J.t; } else { e.est = 'va'; e.con = Math.min(e.con || 0, .4); e.dx = e.x + (Math.random() - .5) * 8; e.dz = e.z + (Math.random() - .5) * 8; e.tE = 5; e.corre2 = false; } },
   hacia(e, T, o) { o.x = T.x; o.z = T.z; const dx = T.x - e.x, dz = T.z - e.z, d = Math.hypot(dx, dz); if (d < 1) return; const q = Math.min(d, 4), s = dx / d, c = dz / d; if (!rayo(e.x + c * .26, e.y + .65, e.z - s * .26, s, 0, c, q) && !rayo(e.x - c * .26, e.y + .65, e.z + s * .26, s, 0, c, q)) return; if (this.porPuerta(e, T.x, T.z, o) || d > 23) return; Nav.sigue(Nav.campo('o' + T.id, T.x, T.z, T.y, T.x, T.z, !(T.E && T.fl > 0), J.t, .9), e.x, e.z, o); },
@@ -458,7 +493,7 @@ const Ent = {
   },
   // Disparo de un enemigo a otro: misma bala, mismo ruido, y el ruido llama a los Secos hacia quien tira
   tiroA(e, A, T, d) {
-    e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160 }); if (e.d < 70) Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (e.d < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
+    e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160, dentro: !!e.E }); if (e.d < 70) Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (e.d < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
     const ac = Math.random() < lim(.52 - d * .015, .1, .44) * (e.vel > 1.5 ? .6 : 1), er = ac ? .1 : .9; let X = T.x + (Math.random() - .5) * er * 2 - ox, Y = T.y + T.t.h * .62 + (Math.random() - .5) * er - oy, Z = T.z + (Math.random() - .5) * er * 2 - oz; const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l;
     const r = rayo(ox, oy, oz, X, Y, Z, 90, B => B.t === 'vent' && B.ref.rota && !B.ref.tab), lib = !r || r.d > l - .5, fin = lib ? (ac ? l : 50) : r.d; if (e.d < 90) Trazas.pon(ox, oy, oz, ox + X * fin, oy + Y * fin, oz + Z * fin); if (ac && lib) this.hiere(T, A.perd ? A.dmg * 3 * lim(1.3 - d / 18, .25, 1) : Math.min(60, A.dmg * .62), e, X, Z, { arma: e.arma }); else if (r && !lib && e.d < 50) impacto(r, X, Y, Z, .6);
   },
@@ -471,11 +506,11 @@ const Ent = {
   jefatura(e, dt, cerca) {
     e.tJ = (e.tJ ?? 3) - dt; if (e.car > 0) { e.car -= dt; const x = e.x, z = e.z; if (e.d < 2 && Math.abs(e.dy) < 1.6 && !e.gc) { e.gc = 1; P.herir(42, e.x, e.z, 'golpe'); P.empuja(e.cx, e.cz, 13); Son.pon('g_bat', { v: 1 }); } if (e.car < 1.1 && Math.hypot(e.vx, e.vz) < 2) { e.car = 0; e.atu = 1.6; Part.rafaga(x, e.y + 1, z, 12, 'polvo'); G.temblor = Math.max(G.temblor || 0, .6); Son.pon('romper', { x, y: e.y, z }); } if (e.car <= 0) e.tJ = (Cer.p.dist > 14 ? 5.5 : 3.2) + Math.random() * 3; return e.car > 0; }
     if (e.pre > 0) { e.pre -= dt; e.a += lim(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z)), -dt * 5, dt * 5); e.cx = e.cz = 0; if (e.pre <= 0) { e.cx = Math.sin(e.a); e.cz = Math.cos(e.a); e.car = 1.5; e.gc = 0; } return true; }
-    if (e.tJ < 0 && e.ve && Math.abs(e.dy) < 1.6 && e.d > 4.5 && e.d < 19) { e.pre = .75; Son.pon('bruto', { x: e.x, y: e.y + 2, z: e.z, al: 90, v: 1.2 }); return false; }
+    if (e.tJ < 0 && e.ve && Math.abs(e.dy) < 1.6 && e.d > 4.5 && e.d < 19) { const n = Math.ceil(e.d / .5); for (let i = 1; i < n; i++) { const x = e.x + (P.x - e.x) * i / n, z = e.z + (P.z - e.z) * i / n; if (choques(x - .6, z - .6, x + .6, z + .6, B => B.y0 < e.y + 1.9 && B.y1 > e.y + .52)) { e.tJ = .5; return false; } } e.pre = .75; Son.pon('bruto', { x: e.x, y: e.y + 2, z: e.z, al: 90, v: 1.2 }); return false; }
     if (e.tJ < -1.5 && e.d > 7 && e.ve) { e.tJ = 3.5; e.gol = 1; const d = Math.max(4, e.d), T_ = d / 15; this.pro.push({ q: 'roca', x: e.x, y: e.y + 2.4, z: e.z, vx: (P.x - e.x) / T_, vy: (P.y + 1 - e.y - 2.4) / T_ + 9 * T_ / 2 * 1, vz: (P.z - e.z) / T_, t: 4, g: 9 }); this.voz(e, 2); }
     return false;
   },
-  voz(e, k, v = 1) { const n = SONI[e.ti][k]; if (n) Son.pon(n, { x: e.x, y: e.y + e.t.h * .8, z: e.z, al: e.t.jefe ? 90 : 38, v, r: e.t.jefe ? .8 : .9 + e.sem * .2 }); },
+  voz(e, k, v = 1) { const n = SONI[e.ti][k]; if (n === 'saq_dolor' && Math.random() < .35 && J.t > (e.tQj || 0)) { e.tQj = J.t + 7; return Dichos.saquea(e, n, { al: 38, v }); } if (n) Son.pon(n, { x: e.x, y: e.y + e.t.h * .8, z: e.z, al: e.t.jefe ? 90 : 38, v, r: e.t.jefe ? .8 : .9 + e.sem * .2 }); },
 
   // ── Poses: sólo fijan metas; Cuerpo.suaviza las alcanza ──
   pose(e, dt) {
@@ -484,12 +519,13 @@ const Ent = {
     // Sacudida por impactos: resortes amortiguados en cabeceo y ladeo
     for (let k = 0; k < 2; k++) { const h = dt / 2; e.vsx = (e.vsx || 0) + (-(e.sx || 0) * 120 - (e.vsx || 0) * 13) * h; e.sx = (e.sx || 0) + e.vsx * h; e.vsz = (e.vsz || 0) + (-(e.sz || 0) * 120 - (e.vsz || 0) * 13) * h; e.sz = (e.sz || 0) + e.vsz * h; e.vsc = (e.vsc || 0) + (-(e.sc || 0) * 160 - (e.vsc || 0) * 14) * h; e.sc = (e.sc || 0) + e.vsc * h; }
     const sa = Math.sin(e.a), ca_ = Math.cos(e.a), vF = e.vx * sa + e.vz * ca_, vL = e.vx * ca_ - e.vz * sa, S = Math.sin((e.cic || 0) * TAU), w = J.t * 1.4 + s * 20; const ac = lim((vF - (e.vfS || 0)) * .09, -.22, .28); e.vfS = mez(e.vfS || 0, vF, Math.min(1, dt * 5)); e.agS = mez(e.agS || 0, e.ag || 0, Math.min(1, dt * 8)); e.apS = mez(e.apS || 0, e.apu_ || 0, Math.min(1, dt * 10));
-    const co = suave(2.2, 3.8, v), jefe = e.ti === 'bruto'; c.marcha(e, dt, { agacha: e.agS, rx: ac * .5 + co * .06, rz: 0, pisa: jefe ? () => Son.pon('bruto_paso', { x: e.x, y: e.y, z: e.z, al: 45, v: .9 }) : e.d < 22 && v > 2.4 ? () => Son.pon(pisada(e.x, e.y, e.z), { x: e.x, y: e.y, z: e.z, al: 18, v: .55, rv: .1 }) : null });
+    const co = suave(2.2, 3.8, v), jefe = e.ti === 'bruto'; const ps = jefe ? suave(0, 1, e.ps || 0) : 0, pc = ps * (e.pc || 0), hl = e.hl || 1; c.marcha(e, dt, { agacha: jefe ? ps * .95 : e.agS, junta: pc * .62, rx: ac * .5 + co * .06 + ps * .16, rz: 0, pisa: jefe ? () => Son.pon('bruto_paso', { x: e.x, y: e.y, z: e.z, al: 45, v: .9 }) : e.d < 22 && v > 2.4 ? () => Son.pon(pisada(e.x, e.y, e.z), { x: e.x, y: e.y, z: e.z, al: 18, v: .55, rv: .1 }) : null });
     const cw = c.cad2 || 0, g = Math.sin(Math.min(1, e.gol) * Math.PI), al = e.gol > .5 ? 1 : e.gol * 2, sx = e.sx || 0, sz = e.sz || 0, sc = e.sc || 0, res = Math.sin(w * .9) * .015;
     if (t.hum) this.armado(e, dt, co, ac, cw, sx, sz, sc, res, vL);
     else if (jefe) {
-      const ca = e.car > 0 ? 1 : 0, pr = e.pre > 0 ? 1 : 0; c.torso(.12 + ca * .55 - pr * .3 + g * .35 - al * .2 * (e.gol > .5) + sx * .4, cw * .16, sz * .4); c.cabeza(ca * .1 + sc * .3, 0); const su = e.gol > .55 ? 1 : 0;
-      c.brazo('Left', .55, mez(-.9, 1.1, su) + pr * .6, .25 - cw * .45 + g * .9 + ca * .3, .15, mez(-.7, .9, su), .65 + g); c.brazo('Right', -.55, mez(-.9, 1.1, su) + pr * .6, .25 + cw * .45 + g * .9 + ca * .3, -.15, mez(-.7, .9, su), .65 + g);
+      const ca = e.car > 0 ? 1 : 0, pr = e.pre > 0 ? 1 : 0; c.torso(.12 + ca * .55 - pr * .3 + g * .35 - al * .2 * (e.gol > .5) + sx * .4 + ps * .5, cw * .16 * (1 - ps) + pc * .7 * hl, sz * .4); c.cabeza(ca * .1 + sc * .3 + ps * .1, pc * .12 * hl); const su = e.gol > .55 ? 1 - ps : 0;
+      if (ps > .02) { const h = (l, s) => { const a = [.55 * s, mez(-.9, 1.1, su) + pr * .6, .25 - cw * .45 * s + g * .9 + ca * .3], b = [.15 * s, mez(-.7, .9, su), .65 + g], A_ = [.05 * s, -.85, .45 + g * .8], B_ = [-.55 * s, .12, .75 + g * .6]; for (let i = 0; i < 3; i++) { a[i] = mez(a[i], A_[i], ps); b[i] = mez(b[i], B_[i], ps); } c.brazo(l, ...a, ...b); }; h('Left', 1); h('Right', -1); } else {
+      c.brazo('Left', .55, mez(-.9, 1.1, su) + pr * .6, .25 - cw * .45 + g * .9 + ca * .3, .15, mez(-.7, .9, su), .65 + g); c.brazo('Right', -.55, mez(-.9, 1.1, su) + pr * .6, .25 + cw * .45 + g * .9 + ca * .3, -.15, mez(-.7, .9, su), .65 + g); }
     } else {
       const ca = e.est === 'caza' || e.est === 'rina' ? 1 : 0; c.torso(.13 + s * .14 + co * .26 + g * .34 + ac + sx + (e.agS || 0) * .35, cw * mez(.12, .26, co) + (s - .5) * .3, Math.sin(w * .6) * .05 + (s - .5) * .16 + sz - vL * .02); c.cabeza(.02 + Math.sin(w) * .05 + sc + sx * .4, Math.sin(w * .37) * .3 * (1 - ca), (s - .5) * .7 * (1 - co * .5) + Math.sin(w * 1.7) * .05 + sz * .5);
       if (g > .02) { const u = e.gol > .55 ? .95 : -.55; c.brazo('Left', .3, u, .9, .02, u * .7, 1); c.brazo('Right', -.3, u * (s > .5 ? .7 : 1), .9, -.02, u * .7, 1); }

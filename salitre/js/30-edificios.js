@@ -362,8 +362,22 @@ function interiorPiso(M, e, f) {
     llega(); const ok = me.filter(q => vi[q]);
     return { raya, libre() { llega(); return ok.every(q => vi[q]); } };
   })();
+  // En el piso del Capataz los muebles dejan además un paso ancho (metro y medio de hombro a hombro); por los marcos cruza encogido
+  const ancho = e.uso === 'radio' && e.principal && f === e.pisos - 1 ? (() => {
+    const C = .25, W = Math.round((e.X1 - e.x) / C), L = Math.round((e.Z1 - e.z) / C), n = W * L, bl = new Uint8Array(n), vi = new Uint8Array(n), fi = new Int32Array(n), me = [], G = .66;
+    const raya = (x0, z0, x1, z1, k) => { const a = Math.max(0, Math.ceil((x0 - G - e.x) / C - .5)), b = Math.min(W - 1, Math.floor((x1 + G - e.x) / C - .5)), c = Math.max(0, Math.ceil((z0 - G - e.z) / C - .5)), q = Math.min(L - 1, Math.floor((z1 + G - e.z) / C - .5)); for (let j = c; j <= q; j++) for (let i = a; i <= b; i++) bl[i + j * W] += k; };
+    for (const B of out.col) if (B.y0 < yb + 2.1 && B.y1 > yb + .5) raya(B.x0, B.z0, B.x1, B.z1, 1);
+    raya(e.x - 1, e.z - 1, e.x + GV, e.Z1 + 1, 1); raya(e.X1 - GV, e.z - 1, e.X1 + 1, e.Z1 + 1, 1); raya(e.x - 1, e.z - 1, e.X1 + 1, e.z + GV, 1); raya(e.x - 1, e.Z1 - GV, e.X1 + 1, e.Z1 + 1, 1);
+    const cel = (x, z) => Math.floor((x - e.x) / C) + Math.floor((z - e.z) / C) * W, vano = (nx, x, z, v) => { if (!v || v.t !== 'puerta' && v.t !== 'arco') return; const cx = nx ? x : x + v.c, cz = nx ? z + v.c : z; for (let q = -4; q <= 4; q++) bl[cel(cx + (nx ? q * C : .01), cz + (nx ? .01 : q * C))] = 0; for (const q of [-1, 0, 1]) me.push(cel(cx + (nx ? q : .01), cz + (nx ? .01 : q))); };
+    for (let j = 0; j < d; j++) for (let i = 1; i < w; i++) vano(1, e.x + i * 4, e.z + j * 4, P.vx[i + j * ew]); for (let j = 1; j < d; j++) for (let i = 0; i < w; i++) vano(0, e.x + i * 4, e.z + j * 4, P.vz[i + j * w]);
+    // Cada cuarto conserva también su centro: ahí es donde se pelea
+    for (const R of P.R) { let sx = 0, sz = 0; for (const [i, j] of R.cel) { sx += i; sz += j; } sx /= R.cel.length; sz /= R.cel.length; const c = R.cel.slice().sort((a, b) => Math.hypot(a[0] - sx, a[1] - sz) - Math.hypot(b[0] - sx, b[1] - sz))[0]; me.push(cel(e.x + c[0] * 4 + 2, e.z + c[1] * 4 + 2)); }
+    const llega = () => { vi.fill(0); const s0 = me.find(q => !bl[q]); if (s0 === undefined) return; let h = 0, t = 0; vi[s0] = 1; fi[t++] = s0; while (h < t) { const q = fi[h++], i = q % W; for (const r2 of [i ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (r2 >= 0 && r2 < n && !vi[r2] && !bl[r2]) { vi[r2] = 1; fi[t++] = r2; } } };
+    llega(); const ok = me.filter(q => vi[q]);
+    return { raya, libre() { llega(); return ok.every(q => vi[q]); } };
+  })() : null;
   const cajas = (m, cx, cz, rot) => { const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; return m.s.filter(b => b[1] <= 1.45 && b[4] >= .58).map(b => { const a = cx + b[0] * co + b[2] * si, c = cz - b[0] * si + b[2] * co, p = cx + b[3] * co + b[5] * si, q = cz - b[3] * si + b[5] * co; return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; }); };
-  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; const L = cajas(m, cx, cz, rot); if (!L.length) return true; for (const b of L) paso.raya(b[0], b[1], b[2], b[3], 1); if (paso.libre()) return true; for (const b of L) paso.raya(b[0], b[1], b[2], b[3], -1); return false; };
+  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; const L = cajas(m, cx, cz, rot); if (!L.length) return true; const pinta = k => { for (const b of L) { paso.raya(b[0], b[1], b[2], b[3], k); if (ancho) ancho.raya(b[0], b[1], b[2], b[3], k); } }; pinta(1); if (paso.libre() && (!ancho || ancho.libre())) return true; pinta(-1); return false; };
   const omite = nom => { const m = MUEBLES[nom]; r.ran(.62, .82); if (m && m.o) nObj++; }; // gasta el mismo azar y el mismo número: lo que ya saqueaste en tu partida sigue igual
   let nObj = 0;
   const poner = (nom, cx, cz, rot, cuarto) => {

@@ -31,7 +31,7 @@ const P = {
     this.kills++; if (o.cab) this.cab++; this.racha++; this.tRa = 4.5; let xp = e.t.xp * (o.cab ? 1.35 : 1); if (this.fre > 0) xp *= 1.5; this.gana(Math.round(xp)); UI.baja(e, o); if (this.racha === 5 || this.racha === 10 || this.racha === 20) { this.fre = Math.max(this.fre, (this.hab.frenetico ? 16 : 8)); Son.pon('racha', { seco: 1, v: .9 }); UI.aviso('FRENESÍ ×' + this.racha + ' · más daño, más velocidad', 3); } if (this.hab.vampiro && o.cc) this.hp = Math.min(this.hpMax, this.hp + 8);
     this.fre = this.fre > 0 ? this.fre + .8 : 0; Mision.mato(e);
   },
-  gana(n) { this.xp += n; let q = this.xpSig(); while (this.xp >= q) { this.xp -= q; this.nivel++; this.pts++; this.hp = Math.min(this.hpMax, this.hp + 40); Son.pon('nivel', { seco: 1, v: .9 }); UI.aviso('NIVEL ' + this.nivel + ' · tienes una habilidad por elegir', 3); q = this.xpSig(); } },
+  gana(n) { this.xp += n; let q = this.xpSig(); while (this.xp >= q) { this.xp -= q; this.nivel++; this.pts++; if (this.nivel > 3) Dichos.quiere('x_nivel'); this.hp = Math.min(this.hpMax, this.hp + 40); Son.pon('nivel', { seco: 1, v: .9 }); UI.aviso('NIVEL ' + this.nivel + ' · tienes una habilidad por elegir', 3); q = this.xpSig(); } },
   xpSig() { return 90 + this.nivel * 60; },
 
   // ── Paso de simulación ──

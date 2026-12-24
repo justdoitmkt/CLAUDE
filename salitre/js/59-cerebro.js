@@ -31,7 +31,7 @@ const Cer = {
   premia(k, c, a, r) { r = lim(r, 0, 1); for (const [q, w] of [[c, 1], ['*', .5]]) { const f = this.fila(k, q, a); f[0] = .4 + (f[0] - .4) * .965 + r * w; f[1] = .4 + (f[1] - .4) * .965 + (1 - r) * w; } this.n++; },
   mejor(k) { let m = 0, r = null; for (const a of this.OPC[k]) { const [x, y] = this.fila(k, '*', a); if (x + y > 3.2 && x / (x + y) > m) { m = x / (x + y); r = a; } } return r; },
   // ── Gritos que hacen visible lo aprendido ──
-  grita(e, k, cd = 16) { if (this.tG > 0 || (this.tB[k] || 0) > J.t || e.d > 45) return false; this.tB[k] = J.t + cd; this.tG = 3.4; Son.pon(k, { x: e.x, y: e.y + 1.6, z: e.z, al: 55, v: 1.1, fijo: 1, r: .92 + e.sem * .16 }); if (UI.grito) UI.grito(k); return true; },
+  grita(e, k, cd = 16) { if (this.tG > 0 || (this.tB[k] || 0) > J.t || e.d > 45) return false; this.tB[k] = J.t + cd; this.tG = 3.4; Dichos.saquea(e, k, { al: 55, v: 1.1 }); if (UI.grito) UI.grito(k); return true; },
   comenta(e) { const p = this.p, A = P.arma && AR[P.arma.id], L = []; if (this.n > 14) { if (p.lat < -.32) L.push('t_izq'); if (p.lat > .32) L.push('t_der'); if (p.cab > .34) L.push('t_cabeza'); if (p.cub > .55) L.push('t_escondido'); } if (A && A.perd && e.d < 22) L.push('t_escopeta'); if (e.d > 26) L.push('t_lejos'); if (P.hp < P.hpMax * .35) L.push('t_herido'); if (!L.length) L.push(Math.random() < .5 ? 's_2' : 't_cubierto'); this.grita(e, L[Math.random() * L.length | 0], 26); },
   // Resumen legible para la bitácora
   informe() {

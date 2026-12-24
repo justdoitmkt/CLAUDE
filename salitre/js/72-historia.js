@@ -43,13 +43,13 @@ Object.assign(TX, {
   q_calma: 'Por ahí no, muchacho. Eso puede esperar. Lo de Julián, no. Regrésate.',
   q_oferta: 'Traía algo mío, y ahora tú eres el único que me contesta. Se me cayó la señal a dos calles de tu puerta. Búscalo.'
 });
-const QUIEN = k => /^h_cuervo\d/.test(k) ? 'EL CUERVO' : k.startsWith('v_tienda') ? 'EZEQUIEL' : 'TACHO';
+const QUIEN = k => /^h_cuervo\d/.test(k) ? 'EL CUERVO' : k.startsWith('v_tienda') || k.startsWith('e_') ? 'EZEQUIEL' : 'TACHO';
 
 // ── Radio: una voz a la vez, con subtítulos y llamadas que se pueden ignorar ──
 const Radio = {
   tengo: false, act: null, cola: [], dichas: {}, llamada: null, tP: 0,
-  nuevo() { this.tengo = false; this.act = null; this.cola.length = 0; this.dichas = {}; this.llamada = null; UI.sub(null); },
-  di(k, o = {}) { if (!TX[k]) return; if (o.suave && (this.act || this.cola.length || Ent.hostiles > 0)) return false; if (o.ya) { this.cola.length = 0; this.act = null; Son.callaVoz(); } if (this.act) { if (this.cola.length < 7) this.cola.push([k, o]); return true; } this.arranca(k, o); return true; },
+  nuevo() { this.tengo = false; this.act = null; this.cola.length = 0; this.dichas = {}; this.llamada = null; Dichos.nuevo(); UI.sub(null); },
+  di(k, o = {}) { if (!TX[k] && !Dichos.G[k]) return; if (o.suave && (this.act || this.cola.length || Ent.hostiles > 0)) return false; if (Dichos.G[k]) k = Dichos.saca(k); if (o.ya) { this.cola.length = 0; this.act = null; Son.callaVoz(); } if (this.act) { if (this.cola.length < 7) this.cola.push([k, o]); return true; } this.arranca(k, o); return true; },
   arranca(k, o) { const q = QUIEN(k), a = this.act = { k, o, t: 0, dur: TX[k].length * .062 + 1.1 }; UI.sub(q, TX[k]); Son.voz1(k, { cru: q === 'EZEQUIEL' || o.cru, r: q === 'EL CUERVO' ? .93 : 1, v: o.v }).then(d => { if (d && this.act === a) { a.dur = d + .35; a.t = 0; } }); if (q !== 'EZEQUIEL' && !o.cru && Ent.hostiles <= 0) Manos.radio(true); },
   paso(dt) {
     const a = this.act; if (a) { a.t += dt; if (Ent.hostiles > 0 || C.fuego || C.ads || a.t > 4.5 || Mec.act) Manos.radio(false); if (a.t > a.dur) { this.act = null; Manos.radio(false); UI.sub(null); if (a.o.fin) a.o.fin(); if (!this.act) { const s = this.cola.shift(); if (s) this.arranca(s[0], s[1]); } } }
@@ -113,7 +113,7 @@ const Mision = {
     const E = this.e, H = E.hechas; E.tLl = 150 + Math.random() * 110; let id = null, voz = null; if (!H.lista && !E.d.lista) id = 'lista', voz = 'h_lista'; else if (E.nuc >= 3 && !H.cuervo && !E.d.cuervo) id = 'cuervo', voz = 'h_cuervo_mis'; else if (E.nuc >= 5 && H.cuervo && !H.final && !E.d.final) id = 'final', voz = 'h_final_ida';
     if (id) { this.ofrece(id); if (E.d[id].x === undefined) { delete E.disp[id]; delete E.d[id]; return; } this.sno[id] = 1; Radio.llama(() => { Radio.di(voz); this.pregunta(id, 0); }, () => { UI.aviso('Tacho dejó algo marcado en tu mapa'); }); return; }
     if (E.d.con) return; const d = this.nuevoContrato(); if (!d) { E.tLl = 60; return; }
-    Radio.llama(() => { Radio.di(Math.random() < .5 ? 'c_llamada1' : 'c_llamada2'); Radio.di('c_' + d.tipo); E.d.con = d; this.pregunta('con', 1); }, () => { });
+    Radio.llama(() => { Radio.di('c_llamada'); Radio.di('c_' + d.tipo); E.d.con = d; this.pregunta('con', 1); }, () => { });
   },
   pregunta(id, con) { const E = this.e; UI.tarjeta({ tit: this.nom(id).toUpperCase(), txt: this.des(id) + ' · a ' + UI.dis(dJ(E.d[id])), si: 'VOY', no: 'DESPUÉS', t: 45, fs: () => { if (con) Radio.di('c_si'); this.activa(id); }, fn: () => { this.sno[id] = 1; E.disp[id] = 1; Radio.di('c_no', { suave: 1 }); UI.aviso('Queda marcado en el mapa, sin prisa'); } }); },
 
@@ -207,7 +207,7 @@ Mision.D = {
   },
   // Contratos sin fin
   con: {
-    contrato: 1, n: d => ({ limpia: 'Contrato: Peaje', paquete: 'Contrato: El paquete', datos: 'Contrato: Datos viejos', caza: 'Contrato: Aguijón', defiende: 'Contrato: Salva a Ezequiel', carrera: 'Contrato: Medicinas' })[d.tipo], des: d => d.des, radio: 36, premio: d => ({ f: Math.round((55 + P.nivel * 14) * d.k), xp: Math.round((60 + P.nivel * 12) * d.k), it: Math.random() < .5 ? { placa: 1 } : { venda: 2 } }), alFin() { Radio.di(Math.random() < .5 ? 'c_hecho1' : 'c_hecho2'); for (const k of ['paquete', 'medicina', 'aguijon']) if (P.tiene(k)) P.quita(k, P.inv[k]); },
+    contrato: 1, n: d => ({ limpia: 'Contrato: Peaje', paquete: 'Contrato: El paquete', datos: 'Contrato: Datos viejos', caza: 'Contrato: Aguijón', defiende: 'Contrato: Salva a Ezequiel', carrera: 'Contrato: Medicinas' })[d.tipo], des: d => d.des, radio: 36, premio: d => ({ f: Math.round((55 + P.nivel * 14) * d.k), xp: Math.round((60 + P.nivel * 12) * d.k), it: Math.random() < .5 ? { placa: 1 } : { venda: 2 } }), alFin() { Radio.di('c_hecho'); for (const k of ['paquete', 'medicina', 'aguijon']) if (P.tiene(k)) P.quita(k, P.inv[k]); },
     pasos: d => d.tipo === 'limpia' ? [
       { t: 'Llega al campamento saqueador', pos: d => d, fin: d => dJ(d) < 75 },
       { t: d => 'Limpia el campamento' + (d.q ? ' · quedan ' + d.q : ''), pos: d => { const e = d._e && d._e.find(e => e.hp > 0); return e || d; }, paso(d) { if (!d._e) { const L = Ent.l.filter(e => e.t.hum && Math.hypot(e.x - d.x, e.z - d.z) < 45); while (L.length < 4) { const p = puntoCerca(d.x, d.z, 5, 18), e = Ent.sacar('saqueador', p.x, p.y, p.z); if (!e) break; L.push(e); } d._e = L; } d._e = d._e.filter(e => e.hp > 0 && Ent.l.includes(e)); d.q = d._e.length; }, fin: d => d._e && !d.q }]

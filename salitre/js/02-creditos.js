@@ -1,6 +1,6 @@
 'use strict';
-// Mismo texto que CREDITOS.txt: los autores de los modelos y animaciones que usa el juego
-const CREDITOS = `SALITRE: créditos de modelos y animaciones
+// Mismo texto que CREDITOS.txt: los autores de los modelos, animaciones y sonidos que usa el juego
+const CREDITOS = `SALITRE: créditos de modelos, animaciones y sonidos
 
 Todo lo marcado CC BY 4.0 se usa bajo https://creativecommons.org/licenses/by/4.0/ y fue modificado para el juego:
 se redujo la geometría, se separaron piezas móviles y se ajustaron escala, texturas y color.
@@ -34,6 +34,8 @@ ARMAS (CC BY 4.0)
   https://sketchfab.com/3d-models/m67-frag-grenadem67-256b80fab7204f35a9284c5f5ee93dad
 - Molotov: "Molotov Cocktail", de godlike
   https://sketchfab.com/3d-models/molotov-cocktail-d78c0bfaf7e2448cbd98a485ab079ad2
+- Mira de punto rojo: "FPS Red Dot Sight (Game Model)", de makivic
+  https://sketchfab.com/3d-models/0cf999d9363940c2b149dcd80c448554
 
 BRAZOS EN PRIMERA PERSONA (CC BY 4.0)
 - "First Person arms", de DJMaesen
@@ -69,4 +71,18 @@ MACHETE, BATE Y BARRETA (CC0, dominio público)
 - Bate: Poly Haven
   https://polyhaven.com/a/baseball_bat
 - Barreta: Poly Haven
-  https://polyhaven.com/a/crowbar_01`;
+  https://polyhaven.com/a/crowbar_01
+
+DISPAROS (CC0, dominio público): grabaciones reales, mezcladas y ajustadas para el juego
+- "The Free Firearm Sound Effects Library", de Still North Media
+  https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media
+
+EXPLOSIONES (CC0, dominio público), de Freesound
+- "Grenade Explosion SFX (medium-sized, meaty, realistic)"
+  https://freesound.org/s/609587/
+- "Explosion 1.wav"
+  https://freesound.org/s/165911/
+- "Explosion"
+  https://freesound.org/s/398283/
+- "Explode001"
+  https://freesound.org/s/136765/`;
