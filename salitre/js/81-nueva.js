@@ -4,10 +4,10 @@ const Nueva = {
   ini() {
     this.di(); if (!('serviceWorker' in navigator) || window.self !== window.top || window.EMBED || !(location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) return;
     const S = navigator.serviceWorker; this.puede = true; S.addEventListener('message', e => this.oye(e)); S.addEventListener('controllerchange', () => { if (S.controller) S.controller.postMessage('estado'); });
-    S.register('sw.js', { updateViaCache: 'none' }).then(r => { this.r = r; this.tb = Date.now(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'redundant' && this.baja && !this.lista) { this.baja = false; this.di('Se cortó la descarga. Sigues con la versión ' + VERSION + '.'); } }); }); }).catch(() => { });
+    S.register('sw.js', { updateViaCache: 'none' }).then(r => { this.r = r; for (const q of [3500, 25000]) setTimeout(() => { if (!document.hidden) { this.tb = 0; this.busca(); } }, q); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'redundant' && this.baja && !this.lista) { this.baja = false; this.di('Se cortó la descarga. Sigues con la versión ' + VERSION + '.'); } }); }); }).catch(() => { });
     S.ready.then(r => r.active && r.active.postMessage('estado')).catch(() => { });
     // En iPhone el ícono suele reabrir el juego desde la memoria, sin cargarlo: también ahí se busca
-    const ve = () => { if (document.hidden) return; if (S.controller && !this.lista) S.controller.postMessage('estado'); this.busca(); }; document.addEventListener('visibilitychange', ve); addEventListener('pageshow', ve); addEventListener('online', ve); setInterval(() => { if (!document.hidden && (J.menu || J.pausa)) this.busca(); }, 120000);
+    const ve = () => { if (document.hidden) return; if (S.controller && !this.lista) S.controller.postMessage('estado'); this.busca(); }; document.addEventListener('visibilitychange', ve); addEventListener('pageshow', ve); addEventListener('online', ve); setInterval(() => { if (!document.hidden && (J.menu || J.pausa)) this.busca(); }, 50000);
   },
   di(t) { this.txt = t || 'Versión ' + VERSION; for (const e of document.querySelectorAll('#sinred,.red')) e.textContent = this.txt; },
   oye(e) {

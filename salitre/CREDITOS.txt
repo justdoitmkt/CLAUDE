@@ -39,7 +39,7 @@ BRAZOS EN PRIMERA PERSONA (CC BY 4.0)
 - "First Person arms", de DJMaesen
   https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987
 
-EMPUÑADURAS Y RECARGAS adaptadas de estas animaciones (CC BY 4.0)
+EMPUÑADURAS, RECARGAS Y MOVIMIENTOS DE ARMAS Y MANOS adaptados de estas animaciones (CC BY 4.0)
 - "fps AK animated", de DJMaesen
   https://sketchfab.com/3d-models/fps-ak-animated-b0b1bae40337449189483f6187cf7af7
 - "fps animated carbine", de DJMaesen
@@ -62,6 +62,16 @@ EMPUÑADURAS Y RECARGAS adaptadas de estas animaciones (CC BY 4.0)
   https://sketchfab.com/3d-models/animated-fps-hands-rifle-animation-pack-5f2d0ed780a94724b36ab505f7564057
 - "FPS Arms remington (shotgun)", de Cransh
   https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881
+- "shotgun animated", de DJMaesen
+  https://sketchfab.com/3d-models/shotgun-animated-226237e0f49c4f69a9fc5a78df6a236c
+- "sniper animated", de DJMaesen
+  https://sketchfab.com/3d-models/sniper-animated-b48999a250b2433da59f705c371a49b2
+- "heavy pistol animated", de DJMaesen
+  https://sketchfab.com/3d-models/heavy-pistol-animated-b7c78c533ced40cd986c44594b778ed6
+- "knife Animated", de DJMaesen
+  https://sketchfab.com/3d-models/knife-animated-f3140db917cc43389c14b5b2536c1dc8
+- "crowbar animated", de DJMaesen
+  https://sketchfab.com/3d-models/crowbar-animated-3917e9e49645412da2b297950f14aad2
 
 MACHETE, BATE Y BARRETA (CC0, dominio público)
 - Machete: Poly Haven
