@@ -128,7 +128,11 @@ const Nav = {
       const v = B.t === 'puerta' ? 14 : B.t === 'vent' ? 22 : 0, m = v ? 0 : .24, a = lim(Math.floor((B.x0 - m - X) / C + .35), 0, N), b = lim(Math.ceil((B.x1 + m - X) / C - .35), 0, N), e = lim(Math.floor((B.z0 - m - Z) / C + .35), 0, N), g = lim(Math.ceil((B.z1 + m - Z) / C - .35), 0, N);
       for (let j = e; j < g; j++) for (let i = a; i < b; i++) { const q = i + j * N; if (v) { if (c[q]) c[q] = v; } else c[q] = 0; }
     });
-    // Los vanos con puerta o ventana reabren lo que el grosor del muro tapó
+    // Las puertas reabren lo que el grosor del muro tapó: cada hoja deja libre al menos su línea central
+    for (let j = Math.floor(Z / CH); j <= Math.floor((Z + N * C) / CH); j++) for (let i = Math.floor(X / CH); i <= Math.floor((X + N * C) / CH); i++) { const Q = Mundo.plan(i, j); if (Q && Q.eds) for (const e of Q.eds) if (e.D && e.x < X + N * C && e.X1 > X && e.z < Z + N * C && e.Z1 > Z) for (const p of e.D.puertas) {
+      const B = p.caja; if (!B || Math.abs(p.y - (piso0 ? e.y : y)) > 1) continue; const w = B.x1 - B.x0, h = B.z1 - B.z0, nx = w < h, cx = (B.x0 + B.x1) / 2 - X, cz = (B.z0 + B.z1) / 2 - Z, l = Math.max(0, (nx ? h : w) / 2 - .42), v = B.off || p.rota ? 1 : p.dura === 2 ? 60 : 14;
+      for (let u = -l; u <= l + .01; u += Math.max(.25, l)) for (let k = -.3; k <= .31; k += .3) { const a = Math.floor((cx + (nx ? k : u)) / C), b = Math.floor((cz + (nx ? u : k)) / C); if (a < 0 || b < 0 || a >= N || b >= N) continue; const q = a + b * N; if (!c[q] || v > 1 && Math.abs(k) < .1) c[q] = v; }
+    } }
     const cu = this.cub; for (const l of cu) l.length = 0; const si = lim(Math.floor((sx - X) / C), 1, N - 2), sj = lim(Math.floor((sz - Z) / C), 1, N - 2);
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = si + i + (sj + j) * N; d[q] = 0; cu[0].push(q); }
     const L = cu.length; let vac = 0;
@@ -165,11 +169,15 @@ const TIPO = {
 };
 const SONI = { cuervo: ['', '', 'saq_dolor', 'saq_muerte'], seco: ['seco_quieto', 'seco_alerta', 'seco_ataque', 'seco_muerte'], soldado: ['seco_quieto', 'seco_alerta', 'seco_ataque', 'seco_muerte'], saqueador: ['', '', 'saq_dolor', 'saq_muerte'], bruto: ['bruto', 'bruto', 'bruto', 'bruto'], coyote: ['', 'coyote_aullido', 'coyote', 'coyote_herido'], alacran: ['alacran', 'alacran', 'alacran', 'alacran_muerte'] };
 
+// Secos, gente y fauna se pelean entre sí; dentro del mismo bando se ayudan
+const BANDO = { seco: 1, soldado: 1, bruto: 1, saqueador: 2, cuervo: 2, coyote: 3, alacran: 3 };
+
 const Trazas = { l: [], pon(a, b, c, d, e, f, col = 0) { this.l.push([a, b, c, d, e, f, .055, col]); } };
 
+const _bo = { x: 0, y: 0, z: 0 };
 const Ent = {
-  l: [], cue: [], pro: [], fue: [], pool: {}, n: 0, calor: 0, tDir: 2, tHor: 0, npc: null, cla: new Map(), fr: 0,
-  limpiar() { for (const e of this.l.concat(this.cue)) this.guardar(e); for (const q of this.sue) G.escena.remove(q.m); this.sue.length = 0; this.esq.length = 0; this.l.length = this.cue.length = this.pro.length = this.fue.length = 0; this.cla.clear(); Nav.cs.clear(); this.calor = 0; this.horda = 0; },
+  l: [], cue: [], pro: [], fue: [], pool: {}, n: 0, tDir: 2, tHor: 0, hQ: 0, paz: 99, zo: new Map(), mano: 1, rinas: 0, npc: null, cla: new Map(), fr: 0,
+  limpiar() { for (const e of this.l.concat(this.cue)) this.guardar(e); for (const q of this.sue) G.escena.remove(q.m); this.sue.length = 0; this.esq.length = 0; this.l.length = this.cue.length = this.pro.length = this.fue.length = 0; this.cla.clear(); Nav.cs.clear(); this.zo.clear(); this.paz = 0; this.hQ = 0; this.horda = 0; this.hostiles = this.rinas = 0; },
   guardar(e) { G.escena.remove(e.c.m); if (e.arM) e.c.m.remove(e.arM); e.c.nueva = true; e.c.hy = undefined; (this.pool[e.pk] || (this.pool[e.pk] = [])).push(e.c); },
   sacar(ti, x, y, z, o = {}) {
     const t = TIPO[ti], ms = t.mod.filter(m => Modelos.t[m]); const mo = o.mod || ms[Math.random() * ms.length | 0]; if (!mo) return null; const tin = t.jefe ? (ti === 'cuervo' ? 1 : 0) : Math.random() * (t.hum ? 2 : 4) | 0, pk = mo + tin; let c = (this.pool[pk] || []).pop();
@@ -179,7 +187,7 @@ const Ent = {
     if (t.hum) { const L = P.nivel < 4 ? ['m1911', 'glock', 'r870', 'uzi', 'w94'] : P.nivel < 9 ? ['uzi', 'r870', 'ak', 'mp5', 'w94', 'm29'] : ['ak', 'm4', 'mp5', 'r700', 'r870', 'm60']; e.arma = o.arma || L[Math.random() * L.length | 0]; const M = Modelos.t[e.arma]; e.arM = new THREE.Mesh(M.g, M.mat); e.arM.castShadow = true; e.c.m.add(e.arM); e.bal = AR[e.arma].cap; e.tR = 0; e.gra = e.gra ?? (Math.random() < .3 + P.nivel * .02 ? 1 : 0) + (t.jefe ? 3 : 0); e.lan = 0; e.rec = 0; }
     this.l.push(e); if (e.clave) this.cla.set(e.clave, (this.cla.get(e.clave) || 0) + 1); this.pose(e, .016); return e;
   },
-  quitar(e, i) { if (e.clave) { const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.guardar(e); this.l.splice(i, 1); },
+  quitar(e, i) { e.ido = 1; const z = e.zk && this.zo.get(e.zk); if (z) z.n++; if (e.clave) { const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.guardar(e); this.l.splice(i, 1); },
 
   // ── Aparición ligada a pisos y lugares ──
   pisoListo(p) {
@@ -200,54 +208,79 @@ const Ent = {
     if (!b) { if (this.npc) this.npc.m.visible = false; return; } if (!this.npc) { this.npc = new Cuerpo('ezequiel'); G.escena.add(this.npc.m); } const c = this.npc, t = J.t; c.m.visible = true; c.m.position.set(b.x, b.y, b.z); c.m.rotation.y = Math.PI + lim(difAng(Math.PI, Math.atan2(P.x - b.x, P.z - b.z)), -.7, .7) * (d < 12 ? 1 : 0); const Z = this.npcE || (this.npcE = { vx: 0, vz: 0, a: 0 }); c.marcha(Z, dt, { rz: 0 }); c.torso(.05 + Math.sin(t * 1.3) * .02, Math.sin(t * .5) * .06); c.cabeza(.05 + Math.sin(t * .7) * .05, Math.sin(t * .43) * .15); c.brazo('Left', .35, -1, .1, .1, -.5, .8); c.brazo('Right', -.35, -1, .1, -.1, -.35 + Math.sin(t * 1.1) * .1, .8); c.suaviza(dt);
   },
 
+  /* Población finita. Cada zona de 192 m trae un cupo que se agota al matarlos y vuelve despacio (uno cada 40 s de calma).
+     Mientras te persiguen no nace nadie, y al terminar una pelea hay un respiro. Disparar atrae a los que ya existen: no crea más. */
+  zona(ci, no, pro) {
+    const k = Math.floor(P.x / 192) + ',' + Math.floor(P.z / 192); let z = this.zo.get(k); const m = pro ? 3 : ci ? (ci.capital ? 16 : 8) + (no ? 4 : 0) : no ? 6 : 4;
+    if (!z) this.zo.set(k, z = { k, n: m, t: J.t }); if (!pro && J.t - z.t > 40) { z.t = J.t; if (z.n < m) z.n++; } return z;
+  },
   director(dt) {
-    this.calor = Math.max(0, this.calor - dt * .5); this.tDir -= dt; if (this.tDir > 0) return; this.tDir = 1.1;
+    this.paz = this.hostiles > 0 ? 0 : this.paz + dt; this.tDir -= dt; if (this.tDir > 0) return; this.tDir = 1.1; const hor = this.horda > 0, E = Mision.e, pro = E.act === 'prologo';
     const ci = Mundo.ciudadEn(Math.floor(P.x / CH), Math.floor(P.z / CH)), no = Cielo.noche > .5; let am = 0; for (const e of this.l) if (!e.clave) am++;
-    let q = ci ? (ci.capital ? 11 : 6) + (no ? 6 : 0) : (no ? 5 : 2); if (J.t0 < 90) q = Math.min(q, 2); if (Mision.e.act === 'prologo') q = Mision.e.paso < 3 || Mision.e.paso > 9 ? 0 : 1; q += Math.min(6, this.calor / 6); if (this.horda > 0) q += 9; if (am >= q || this.l.length >= 27) return;
+    if (this.l.length >= 27) return; let z = null; if (hor) { this.tDir = E.act === 'final' ? 6 : 5; if (am >= 12 || (E.act !== 'final' && this.hQ <= 0)) return; }
+    else {
+      let q = ci ? (ci.capital ? 10 : 5) + (no ? 3 : 0) : (no ? 4 : 2); if (J.t0 < 90) q = Math.min(q, 2); if (pro) q = E.paso < 3 || E.paso > 9 || E.paso === 6 || E.paso === 7 ? 0 : 1; if (am >= q || this.paz < (pro ? 30 : ci && ci.capital ? 12 : 22)) return;
+      z = this.zona(ci, no, pro); if (z.n <= 0) return;
+    }
     for (let k = 0; k < 6; k++) {
-      const a = Math.random() * TAU, d = 34 + Math.random() * 30, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; const vi = Math.cos(difAng(P.ry + Math.PI, Math.atan2(x - P.x, z - P.z))) > .55; if (Sec.edificio(x, z, 1) || !Sec.en(x, z) || Sec.en(x, z).n) continue; const y = suelo(x, z); if (Math.abs(y - P.y) > 18 || ocupado(x, z, y + .4, y + 1.5, .5)) continue; if (vi && d < 55 && vista(P.x, P.y + 1.6, P.z, x, y + 1.4, z)) continue;
-      const r = Math.random(); let ti = 'seco', n = 1; if (this.horda > 0) { n = 3; ti = r < .15 ? 'soldado' : 'seco'; } else if (ci) { ti = r < .8 ? 'seco' : r < .9 ? 'soldado' : r < .97 ? 'saqueador' : 'alacran'; n = ti === 'saqueador' ? 2 : 1 + (Math.random() * 2 | 0); } else { ti = r < (no ? .3 : .4) ? 'coyote' : r < .62 ? 'alacran' : r < .84 ? 'seco' : 'saqueador'; n = ti === 'coyote' ? 3 : ti === 'alacran' ? 1 : 2; }
-      for (let i = 0; i < n; i++) { const e = this.sacar(ti, x + (Math.random() - .5) * 3, y, z + (Math.random() - .5) * 3); if (!e) break; e.y = suelo(e.x, e.z); if (this.horda > 0 || (no && Math.random() < .35)) { e.est = 'caza'; e.sabe = 14; e.corre = true; } else if (Math.random() < .5) { e.est = 'va'; e.dx = P.x + (Math.random() - .5) * 40; e.dz = P.z + (Math.random() - .5) * 40; e.tE = 20; } } return;
+      const a = Math.random() * TAU, d = 34 + Math.random() * 30, x = P.x + Math.cos(a) * d, z_ = P.z + Math.sin(a) * d; const vi = Math.cos(difAng(P.ry + Math.PI, Math.atan2(x - P.x, z_ - P.z))) > .55; if (Sec.edificio(x, z_, 1) || !Sec.en(x, z_) || Sec.en(x, z_).n) continue; const y = suelo(x, z_); if (Math.abs(y - P.y) > 18 || ocupado(x, z_, y + .4, y + 1.5, .5)) continue; if (vi && d < 55 && vista(P.x, P.y + 1.6, P.z, x, y + 1.4, z_)) continue;
+      const r = Math.random(); let ti = 'seco', n = 1; if (hor) { n = 3; ti = r < .15 ? 'soldado' : 'seco'; } else if (pro) ti = 'seco'; else if (ci) { ti = r < .74 ? 'seco' : r < .84 ? 'soldado' : r < .96 ? 'saqueador' : 'alacran'; n = ti === 'saqueador' ? 2 : 1 + (Math.random() * 2 | 0); } else { ti = r < (no ? .3 : .4) ? 'coyote' : r < .62 ? 'alacran' : r < .84 ? 'seco' : 'saqueador'; n = ti === 'coyote' ? 3 : ti === 'alacran' ? 1 : 2; }
+      if (z) n = Math.min(n, z.n); for (let i = 0; i < n; i++) { const e = this.sacar(ti, x + (Math.random() - .5) * 3, y, z_ + (Math.random() - .5) * 3); if (!e) break; e.y = suelo(e.x, e.z); if (z) { z.n--; e.zk = z.k; } if (hor) { this.hQ--; e.est = 'caza'; e.sabe = 14; e.corre = true; e.uv = { x: P.x, y: P.y, z: P.z }; } else if (Math.random() < .5) { e.est = 'va'; e.dx = P.x + (Math.random() - .5) * 60; e.dz = P.z + (Math.random() - .5) * 60; e.tE = 20; } } return;
     }
   },
-  ruido(x, z, r) { this.calor = Math.min(40, this.calor + r * .035); for (const e of this.l) { const d = Math.hypot(e.x - x, e.z - z); if (d < r * e.t.oir && e.est !== 'caza') { if (e.est !== 'caza' && (d < r * .45 || Math.random() < .6)) { e.est = 'va'; e.con = Math.max(e.con || 0, .4); e.dx = x + (Math.random() - .5) * 4; e.dz = z + (Math.random() - .5) * 4; e.tE = 16; e.corre2 = true; } } } },
+  empiezaHorda(t, n) { this.horda = t; this.hQ = n; },
+  // Un ruido atrae a los más cercanos, no a todo el mapa. Los muros lo apagan y siempre hay un tope de curiosos.
+  ruido(x, z, r, de) {
+    const E = Sec.edificio(x, z, .1), pro = Mision.e && Mision.e.act === 'prologo', ci = Mundo.ciudadEn(Math.floor(x / CH), Math.floor(z / CH)); let cu = pro ? 2 : ci && ci.capital ? 6 : 4; const L = [];
+    for (const e of this.l) {
+      if (e === de || e.est === 'rina') continue; if (!e.t.hum && (e.est === 'caza' || e.est === 'va' && e.corre2)) cu--; const d = Math.hypot(e.x - x, e.z - z); if (e.est === 'caza') { if (e.tSin > 1.5 && !e.t.jefe && d < r * .7) e.uv = { x, y: e.y, z }; continue; }
+      if (de && BANDO[de.ti] === BANDO[e.ti] && !e.t.hum) continue; const R = r * e.t.oir * ((e.E || null) !== (E || null) ? .55 : 1); if (d < R) L.push([d, R, e]);
+    }
+    L.sort((a, b) => a[0] - b[0]); for (const [d, R, e] of L) { const ya = e.est === 'va' && e.corre2; if (!ya && ((cu <= 0 && !e.t.hum) || Math.random() > 1.25 - d / R)) continue; if (!ya && !e.t.hum) cu--; e.est = 'va'; e.con = Math.max(e.con || 0, .4); const q = 1.5 + d * .12; e.dx = x + (Math.random() - .5) * q; e.dz = z + (Math.random() - .5) * q; e.tE = 16; e.corre2 = true; }
+  },
 
   // ── Bucle ──
   paso(dt) {
-    this.fr++; this.tur = 0; this.nMel = 0; this.sosp = 0; for (const e of this.l) if (!e.t.hum && e.est === 'caza' && Math.hypot(e.x - P.x, e.z - P.z) < 2.4) this.nMel++; Cer.paso(dt); this.escuadras(dt); this.sueltas(dt); let ve = false; this.director(dt); this.ezequiel(dt); if (this.horda > 0) this.horda -= dt; let hos = 0, jefe = null; const L = this.l;
+    this.fr++; this.tur = 0; this.nMel = 0; this.sosp = 0; for (const e of this.l) if (!e.t.hum && e.est === 'caza' && Math.hypot(e.x - P.x, e.z - P.z) < 2.4) this.nMel++; Cer.paso(dt); this.escuadras(dt); this.sueltas(dt); let ve = false; this.director(dt); this.ezequiel(dt); if (this.horda > 0) this.horda -= dt; let hos = 0, rin = 0, jefe = null; const L = this.l;
     for (let i = L.length - 1; i >= 0; i--) {
-      const e = L[i], dx = P.x - e.x, dz = P.z - e.z, d = e.d = Math.hypot(dx, dz); e.dy = P.y - e.y;
+      const e = L[i]; if (!e) continue; const dx = P.x - e.x, dz = P.z - e.z, d = e.d = Math.hypot(dx, dz); e.dy = P.y - e.y;
       if (d > (e.t.jefe ? 190 : 118) || (e.piso && !Sec.pisos.has(e.piso) && Math.abs(e.y - (Sec.edificio(e.x, e.z) || e).y) > 1) || (e.piso && !Sec.pisos.has(e.piso) && e.est === 'quieto')) { this.quitar(e, i); continue; }
-      this.pensar(e, dt); if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
+      this.pensar(e, dt); if (e.hp <= 0) continue; if (e.est === 'rina' && d < 70) rin++; if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
       this.pose(e, dt);
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], x = b.x - a.x, z = b.z - a.z, r = a.t.r + b.t.r + .12, d = x * x + z * z; if (d < r * r && d > 1e-4 && Math.abs(a.y - b.y) < 1) { const q = Math.sqrt(d), k = (r - q) / q * .5 * Math.min(1, dt * 9); if (!a.ruta) mover(a, -x * k, -z * k, a.t.r, 1.4, .4); if (!b.ruta) mover(b, x * k, z * k, b.t.r, 1.4, .4); } }
-    this.hostiles = hos; this.jefe = jefe; this.visto = ve;
+    this.hostiles = hos; this.rinas = rin; this.jefe = jefe; this.visto = ve;
     for (const c of this.cue) if (c.trp ? !c.trp.dorm : c.cae < 1.4 || c.vy) this.caer(c, dt); while (this.cue.length > 14) { const c = this.cue.shift(); c.obj.ido = true; this.guardar(c); }
     for (let i = this.cue.length - 1; i >= 0; i--) if (Math.hypot(this.cue[i].x - P.x, this.cue[i].z - P.z) > 130) { this.cue[i].obj.ido = true; this.guardar(this.cue[i]); this.cue.splice(i, 1); }
     this.proyectiles(dt); this.fuegos(dt);
   },
   // Coseno entre la mirada del jugador y la dirección hacia el enemigo
   mirado(e) { const s = -Math.sin(P.ry), c = -Math.cos(P.ry), l = e.d || 1; return ((e.x - P.x) * s + (e.z - P.z) * c) / l; },
-  alerta(e, t) { if (e.est === 'caza') return; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Son.pon('v_alerta', { x: e.x, y: e.y + 1.5, z: e.z, al: 45, fijo: 1 }) : Cer.comenta(e); } },
+  alerta(e, t) { if (e.est === 'caza') return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Son.pon('v_alerta', { x: e.x, y: e.y + 1.5, z: e.z, al: 45, fijo: 1 }) : Cer.comenta(e); } },
+  // ¿Hay paso libre entre su cuerpo y el tuyo? Ni golpes ni balas atraviesan paredes
+  alcanza(e) { return vista(e.x, e.y + Math.min(1.15, e.t.h * .7), e.z, P.x, P.y + P.ojo * .72, P.z); },
+  // Punta del cañón: si está pegado a un muro, la bala nace de su lado
+  boca(e, alt) { const s = Math.sin(e.a), c = Math.cos(e.a), y = e.y + alt, r = rayo(e.x, y, e.z, s, 0, c, .95, B => B.t === 'vent' && B.ref.rota && !B.ref.tab), k = r ? Math.max(0, Math.min(.85, r.d - .1)) : .85, q = r ? 0 : .1; _bo.x = e.x + s * k - c * q; _bo.y = y; _bo.z = e.z + c * k + s * q; return _bo; },
   percibe(e) { // vista y oído del enemigo
-    if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; if (d > v) return d < P.bulla * e.t.oir; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return d < 1.8 || vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z);
+    if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; if (d > v && !(P.bulla > 30 && d < P.bulla * .5 * e.t.oir)) return false; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z) || (d < 1.8 && this.alcanza(e));
   },
   pensar(e, dt) {
     const t = e.t, o = _obj; e.tV -= dt; e.tA -= dt; e.atu -= dt; e.gol = Math.max(0, e.gol - dt * 2.6); if (e.tE) e.tE -= dt; e.ag = 0; e.apu_ = 0; e.sup = Math.max(0, (e.sup || 0) - dt * .45);
     if (e.tV < 0) {
       e.tV = .24 + Math.random() * .1; e.ve = this.percibe(e); const n = Nav.nivel(e.x, e.y, e.z); e.E = n.E; e.fl = n.f;
       if (e.ve) {
-        if (e.est !== 'caza') { // la sospecha crece con la cercanía; agachado y de lejos tardan en estar seguros
-          const q = lim(e.d / (t.ver || 20), 0, 1); e.con = (e.con || 0) + e.tV * mez(6, .9, q) * (P.aga ? .5 : 1) * (P.vel > 4 ? 1.5 : 1); if (e.con > .35 && e.est === 'quieto') { e.a += difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z)) * .4; } if (e.con >= 1) { this.alerta(e); for (const w of this.l) if (w !== e && w.est !== 'caza' && (w.ti === e.ti || (w.t.hum && t.hum)) && Math.hypot(w.x - e.x, w.z - e.z) < (t.hum ? 26 : 9)) this.alerta(w, 8); }
+        e.uv = { x: P.x, y: P.y, z: P.z, vx: P.vx || 0, vz: P.vz || 0 }; if (e.est !== 'caza') { // la sospecha crece con la cercanía; agachado y de lejos tardan en estar seguros
+          const q = lim(e.d / (t.ver || 20), 0, 1); e.con = (e.con || 0) + e.tV * mez(6, .9, q) * (P.aga ? .5 : 1) * (P.vel > 4 ? 1.5 : 1); if (e.con > .35 && e.est === 'quieto') { e.a += difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z)) * .4; } if (e.con >= 1) { this.alerta(e); if (e.est === 'caza') for (const w of this.l) if (w !== e && w.est !== 'caza' && w.est !== 'rina' && (w.ti === e.ti || (w.t.hum && t.hum)) && Math.hypot(w.x - e.x, w.z - e.z) < (t.hum ? 26 : 9)) this.alerta(w, 8); }
         } else e.sabe = t.jefe ? 60 : t.hum ? 14 : 10;
       } else e.con = Math.max(0, (e.con || 0) - .08);
     }
-    e.tSin = e.ve ? 0 : (e.tSin || 0) + dt; if (e.con > .15 && e.est !== 'caza') this.sosp = Math.max(this.sosp, e.con);
-    if (e.est === 'caza') { e.con = 1; e.sabe -= dt; if (e.sabe < 0 || P.muerto) { e.est = 'va'; e.con = .5; e.dx = P.x + (Math.random() - .5) * 8; e.dz = P.z + (Math.random() - .5) * 8; e.tE = 9; e.corre2 = false; this.cierra(e); if (t.hum) Cer.grita(e, 't_perdi', 20); } }
-    e.tS -= dt; if (e.tS < 0) { e.tS = 4 + Math.random() * 9; if (e.d < 40 && !(e.sty === 'acecho' && e.est === 'caza')) this.voz(e, e.est === 'caza' ? 2 : 0, e.est === 'caza' ? .7 : .55); if (t.hum) { if (e.est !== 'caza') { if (e.d < 22) Son.pon(Math.random() < .7 ? 's_5' : 's_6', { x: e.x, y: e.y + 1.5, z: e.z, al: 26, fijo: 1 }); } else Cer.comenta(e); } }
+    e.tSin = e.ve ? 0 : (e.tSin || 0) + dt; if (e.con > .15 && e.est !== 'caza' && e.est !== 'rina') this.sosp = Math.max(this.sosp, e.con);
+    if (e.est === 'caza') { e.con = 1; e.sabe -= dt; const u = e.uv || (e.uv = { x: P.x, y: P.y, z: P.z }); if (!t.jefe && e.tSin > 1.2 && Math.abs(u.y - e.y) < 1.5 && Math.hypot(u.x - e.x, u.z - e.z) < 1.7) e.sabe = Math.min(e.sabe, .6); if (e.sabe < 0 || P.muerto) this.pierde(e); }
+    if (e.est === 'rina') e.sabe = Math.max(0, (e.sabe || 0) - dt); e.tOb = (e.tOb ?? Math.random() * .5) - dt; if (e.tOb < 0) { e.tOb = .4 + Math.random() * .25; this.blanco(e); }
+    e.tS -= dt; if (e.tS < 0) { e.tS = 4 + Math.random() * 9; if (e.d < 40 && !(e.sty === 'acecho' && e.est === 'caza')) this.voz(e, e.est === 'caza' ? 2 : 0, e.est === 'caza' ? .7 : .55); if (t.hum) { if (e.est === 'rina') { } else if (e.est !== 'caza') { if (e.d < 22) Son.pon(Math.random() < .7 ? 's_5' : 's_6', { x: e.x, y: e.y + 1.5, z: e.z, al: 26, fijo: 1 }); } else Cer.comenta(e); } }
     let vx = 0, vz = 0, v = 0, mira = e.a;
     if (e.ruta) { const w = e.ruta[0]; o.x = w[0]; o.z = w[1]; const q = Math.hypot(o.x - e.x, o.z - e.z); if (q < .32) { e.ruta.shift(); e.tru = 0; if (!e.ruta.length) e.ruta = null; } e.tru = (e.tru || 0) + dt; if (e.tru > 3.5) { e.ruta = null; e.tru = 0; } v = t.vc * .62; mira = Math.atan2(o.x - e.x, o.z - e.z); vx = o.x - e.x; vz = o.z - e.z; }
+    else if (e.est === 'rina') return this.rina(e, dt);
     else if (e.est === 'caza') {
       const al = Math.hypot(e.d, e.dy), cerca = e.d < t.alc + (P.auto ? 1.1 : 0) && Math.abs(e.dy) < 1.5; mira = Math.atan2(P.x - e.x, P.z - e.z);
       if (t.hum) return this.tirador(e, dt, al);
@@ -255,7 +288,7 @@ const Ent = {
       const mm = this.mirado(e), man = !t.bes && !t.jefe; e.tM = mm > .982 && P.arma && !AR[P.arma.id].cc && e.ve ? Math.min(2, (e.tM || 0) + dt) : Math.max(0, (e.tM || 0) - dt * 1.5);
       if (man && !e.sty) { e.ctx = Cer.ctx(); e.sty = this.horda > 0 ? 'directo' : Cer.elige('seco'); e.d0 = e.d; e.dmin = e.d; e.dm = 0; e.tC = 0; } if (man) { e.tC += dt; e.dmin = Math.min(e.dmin, e.d); }
       if (e.pega !== undefined) { // manotazo: se carga, embiste y pega sólo si sigues ahí
-        e.pega -= dt; v = e.pega > .06 && e.d > .8 ? (t.jefe ? 2.5 : 3.6) : .3; vx = P.x - e.x; vz = P.z - e.z; if (e.pega < 0) { e.pega = undefined; if (e.d < t.alc + .35 + (P.auto ? 1.1 : 0) && Math.abs(e.dy) < 1.6 && !(P.desl > 0 && Math.random() < .6)) { const q = t.dmg * (.85 + Math.random() * .3); e.dm = (e.dm || 0) + q; P.herir(q, e.x, e.z, t.ven ? 'veneno' : 'golpe'); Son.pon('tajo', { x: e.x, y: e.y + 1, z: e.z, v: .8 }); if (t.jefe) { P.empuja(P.x - e.x, P.z - e.z, 9); Son.pon('explosion', { x: e.x, y: e.y, z: e.z, v: .5, r: .7 }); } } }
+        e.pega -= dt; v = e.pega > .06 && e.d > .8 ? (t.jefe ? 2.5 : 3.6) : .3; vx = P.x - e.x; vz = P.z - e.z; if (e.pega < 0) { e.pega = undefined; if (e.d < t.alc + .35 + (P.auto ? 1.1 : 0) && Math.abs(e.dy) < 1.6 && (P.auto || this.alcanza(e)) && !(P.desl > 0 && Math.random() < .6)) { const q = t.dmg * (.85 + Math.random() * .3); e.dm = (e.dm || 0) + q; P.herir(q, e.x, e.z, t.ven ? 'veneno' : 'golpe'); Son.pon('tajo', { x: e.x, y: e.y + 1, z: e.z, v: .8 }); if (t.jefe) { P.empuja(P.x - e.x, P.z - e.z, 9); Son.pon('explosion', { x: e.x, y: e.y, z: e.z, v: .5, r: .7 }); } } }
       } else if ((cerca || (man && e.d < 2.3 && Math.abs(e.dy) < 1.2 && e.corre)) && (e.ve || e.d < 1)) { if (e.tA < 0 && e.atu < 0) { e.tA = t.cad * (.85 + Math.random() * .3); e.gol = 1; e.pega = .30; this.voz(e, 2); } else if (!cerca) { v = t.vc * .5; vx = P.x - e.x; vz = P.z - e.z; } }
       else {
         let r = t.bes || t.jefe ? 1 : e.corre ? 1 : .55; if (Cielo.noche > .5 && !t.jefe) r *= 1.12; this.rumbo(e, o); vx = o.x - e.x; vz = o.z - e.z; const dir = e.ve && Math.abs(e.dy) < 1.4 && o.x === P.x && o.z === P.z;
@@ -273,13 +306,24 @@ const Ent = {
         if (man && this.nMel >= 3 && e.d < 3.6 && e.d > 1.5 && dir) { const l = e.d, ux = (P.x - e.x) / l, uz = (P.z - e.z) / l, k = e.d < 2.7 ? -.7 : .1; vx = ux * k + uz * e.lado; vz = uz * k - ux * e.lado; r = .5; } else mira = e.d < 7 && dir ? mira : Math.atan2(vx, vz);
         e.rit = mez(e.rit ?? r, r, Math.min(1, dt * 3.5)); v = t.vc * e.vm * e.rit;
       }
-    } else if (e.est === 'va') { this.irA(e, e.dx, e.dz, o); vx = o.x - e.x; vz = o.z - e.z; v = e.corre2 ? t.vc * .5 : t.v; mira = Math.atan2(vx, vz); if (t.hum) e.apu_ = .5; if (Math.hypot(e.dx - e.x, e.dz - e.z) < 1.5 || e.tE < 0) { e.est = 'quieto'; e.tE = 3 + Math.random() * 6; e.corre2 = false; } }
+    } else if (e.est === 'va') { this.irA(e, e.dx, e.dz, o); vx = o.x - e.x; vz = o.z - e.z; v = e.corre2 ? t.vc * .5 : t.v; mira = Math.atan2(vx, vz); if (t.hum) e.apu_ = .5; if (Math.hypot(e.dx - e.x, e.dz - e.z) < 1.5 || e.tE < 0) { if (e.bus > 0) { e.bus--; const a = Math.random() * TAU, q = 3 + Math.random() * 6; e.dx = e.x + Math.cos(a) * q; e.dz = e.z + Math.sin(a) * q; e.tE = 5; e.corre2 = false; } else { e.est = 'quieto'; e.tE = 3 + Math.random() * 6; e.corre2 = false; } } }
     else if (!(e.tE > 0)) { if (Math.random() < .6 && !e.t.jefe && !e.fijo) { e.est = 'va'; const r = e.piso ? 3 : 11; e.dx = (e.piso ? e.ax : e.x) + (Math.random() - .5) * r * 2; e.dz = (e.piso ? e.az : e.z) + (Math.random() - .5) * r * 2; e.tE = 8; } else { e.tE = 2 + Math.random() * 5; e.gi = e.a + (Math.random() - .5) * 2; } } else if (e.gi !== undefined && e.con < .3) mira = e.gi;
     if (e.atu > 0) v *= .12; const l = Math.hypot(vx, vz) || 1; e.a += lim(difAng(e.a, mira), -dt * 7, dt * 7) * (e.est === 'quieto' ? .3 : 1); this.mueve(e, dt, vx / l * v, vz / l * v);
   },
   // Ir a un punto: en línea recta si está libre; si no, por su propio campo de flujo
-  irA(e, x, z, o) { o.x = x; o.z = z; const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz); if (d < .7) return d; const q = Math.min(d, 5), s = dx / d, c = dz / d, F = B => B.t === 'cosa' || B.t === 'muro' || B.t === 'puerta' ? false : B.t === 'vent' && B.ref.rota; if (!rayo(e.x + c * .26, e.y + .65, e.z - s * .26, s, 0, c, q) && !rayo(e.x - c * .26, e.y + .65, e.z + s * .26, s, 0, c, q)) return d; if (d > 23) return d; const f = Nav.campo('r' + e.id + ':' + Math.round(x) + ',' + Math.round(z), (e.x + x) / 2, (e.z + z) / 2, e.y, x, z, !(e.E && e.fl > 0), J.t, 2.6); Nav.sigue(f, e.x, e.z, o); return d; },
+  // Te perdieron: van hacia donde ibas, rebuscan un par de puntos y se rinden
+  pierde(e) { const u = e.uv || P; e.est = 'va'; e.con = .5; e.sabe = 0; e.dx = u.x + (u.vx || 0) * 1.1 + (Math.random() - .5) * 4; e.dz = u.z + (u.vz || 0) * 1.1 + (Math.random() - .5) * 4; e.tE = 7; e.bus = 2; e.corre2 = false; this.cierra(e); if (e.t.hum) Cer.grita(e, 't_perdi', 20); },
+  irA(e, x, z, o) { o.x = x; o.z = z; const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz); if (d < .7) return d; const q = Math.min(d, 5), s = dx / d, c = dz / d, F = B => B.t === 'cosa' || B.t === 'muro' || B.t === 'puerta' ? false : B.t === 'vent' && B.ref.rota; if (!(e.fiJ > J.t) && !rayo(e.x + c * .26, e.y + .65, e.z - s * .26, s, 0, c, q) && !rayo(e.x - c * .26, e.y + .65, e.z + s * .26, s, 0, c, q)) return d; if (d < 60 && this.porPuerta(e, x, z, o)) return d; if (d > 23) return d; if (!(e.fiJ > J.t)) e.fiJ = J.t + 1.3; const f = Nav.campo('r' + e.id + ':' + Math.round(x) + ',' + Math.round(z), (e.x + x) / 2, (e.z + z) / 2, e.y, x, z, !(e.E && e.fl > 0), J.t, 2.6); Nav.sigue(f, e.x, e.z, o); return d; },
+  // Entrar o salir de un edificio: se alinea con la puerta exterior que más conviene y la cruza derecho
+  porPuerta(e, x, z, o) {
+    const T = Sec.edificio(x, z, -.05), E = Sec.edificio(e.x, e.z, -.05); if (T === E || (e.E && e.fl > 0)) return false; const B = E || T; if (!B || !B.D) return false; let m = null, mv = 1e9;
+    for (const p of B.D.puertas) { if (!p.ext || p.f || !p.caja) continue; const v = Math.hypot(p.x - e.x, p.z - e.z) + Math.hypot(p.x - x, p.z - z) + (p.rota || p.ab ? 0 : p.tab ? 9 : p.cerr ? 5 : 1) - (e.pm === p ? 3 : 0); if (v < mv) { mv = v; m = p; } } if (!m) return false;
+    e.pm = m; const c = m.caja, X = (c.x0 + c.x1) / 2, Z = (c.z0 + c.z1) / 2, nx = c.x1 - c.x0 < c.z1 - c.z0, h = nx ? e.x - X : e.z - Z, l = nx ? e.z - Z : e.x - X, q = Math.sign(h) || 1; if ((m.ab || m.rota) && Math.abs(h) < 2.4 && Math.abs(l) < 2) return false; const k = Math.abs(l) < .3 && Math.abs(h) < 1.9 ? -1.3 * q : 1.15 * q; o.x = X + (nx ? k : 0); o.z = Z + (nx ? 0 : k); if (k * q < 0) return true;
+    if (Math.abs(h) < 3.5) for (const w of this.l) if (w !== e && w.pm === m && w.hp > 0 && w.est !== 'quieto' && Math.abs(w.y - e.y) < 1) { const g = Math.hypot(w.x - X, w.z - Z); if (g < 1.9 && (g < Math.hypot(e.x - X, e.z - Z) - .05 || w.id < e.id && g < Math.hypot(e.x - X, e.z - Z) + .05)) { o.x = X + (nx ? 2.3 * q : (e.id % 2 ? .8 : -.8)); o.z = Z + (nx ? (e.id % 2 ? .8 : -.8) : 2.3 * q); break; } } // hacen fila
+    const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz); if (d < 1.2 || d > 23) return true; const s = dx / d, w = dz / d, r = Math.min(d, 5); if (!rayo(e.x + w * .28, e.y + .55, e.z - s * .28, s, 0, w, r) && !rayo(e.x - w * .28, e.y + .55, e.z + s * .28, s, 0, w, r)) return true; const ax = o.x, az = o.z; Nav.sigue(Nav.campo('u' + m.id + (q > 0 ? 1 : 0), ax, az, e.y, ax, az, !E, J.t, 2.6), e.x, e.z, o); return true;
+  },
   rumbo(e, o) { // decide hacia dónde caminar: directo, por campo de flujo o por escalera
+    const u = e.uv; if (!e.ve && e.tSin > 1.2 && u && !e.t.jefe && Math.abs(u.y - e.y) < 1.5 && !(P.niv.E && P.niv.E === e.E && P.niv.f !== e.fl)) { this.irA(e, u.x, u.z, o); return; }
     o.x = P.x; o.z = P.z; const mn = Math.abs(e.dy) < 1.5; if (mn && e.ve && e.d < 14) { const a = Math.atan2(P.x - e.x, P.z - e.z), s = Math.sin(a), c = Math.cos(a), q = Math.min(e.d, 3); if (!choques(Math.min(e.x, e.x + s * q) - .25, Math.min(e.z, e.z + c * q) - .25, Math.max(e.x, e.x + s * q) + .25, Math.max(e.z, e.z + c * q) + .25, B => B.y0 < e.y + 1.4 && B.y1 > e.y + .5)) return; }
     if (e.d > 24) return; const pn = P.niv, pE = pn.E && pn.f > 0 ? pn.E : null; let k = 'p', y = P.y, sx = P.x, sz = P.z, x = P.x, z = P.z, su = !(pn.E && pn.f > 0), sig = null;
     if (!mn) {
@@ -287,15 +331,17 @@ const Ent = {
       else if (e.E && e.fl > (e.E === pn.E ? pn.f : 0)) { const w = Nav.escalera(e.E, e.fl - 1); if (w) { sig = w.reverse(); y = e.E.y + e.fl * e.E.H; k = 'b' + e.E.id + e.fl; su = false; } }
       if (sig) { sx = sig[0][0]; sz = sig[0][1]; if (Math.hypot(sx - e.x, sz - e.z) < .95) { e.ruta = sig.slice(1); e.tru = 0; o.x = sig[1][0]; o.z = sig[1][1]; return; } }
     }
-    const f = Nav.campo(k, x, z, y, sx, sz, su, J.t); Nav.sigue(f, e.x, e.z, o);
+    const f = Nav.campo(k, x, z, y, sx, sz, su, J.t); if (!Nav.sigue(f, e.x, e.z, o) && !sig) this.porPuerta(e, P.x, P.z, o);
   },
   mueve(e, dt, vx, vz) {
-    const k = Math.min(1, dt * 9); e.vx += (vx - e.vx) * k; e.vz += (vz - e.vz) * k; e.vel = Math.hypot(e.vx, e.vz); const t = e.t;
+    const k = Math.min(1, dt * 9); e.vx += (vx - e.vx) * k; e.vz += (vz - e.vz) * k; e.vel = Math.hypot(e.vx, e.vz); const t = e.t, ox = e.x, oz = e.z; if (e.des > 0) { e.des -= dt; const s = Math.sin(1.25 * e.lado), c = Math.cos(1.25), q = e.vx; e.vx = e.vx * c + e.vz * s; e.vz = e.vz * c - q * s; }
     if (e.brinco > 0) { e.brinco -= dt; e.x += e.bx * dt; e.z += e.bz * dt; e.y += (e.by - e.y) * Math.min(1, dt * 8); return; }
     if (e.vel > .02) {
-      const ch = mover(e, e.vx * dt, e.vz * dt, t.r, t.h * .85, .5);
-      if (ch) { const B = mover.con; if (B && e.est !== 'quieto') { if (B.t === 'puerta') { const p = B.ref; e.tP = (e.tP || .5) - dt; if (e.tP < 0) { if (t.hum && !p.cerr && !p.tab) { Vanos.abrir(p, 1); e.tP = .3; } else { e.tP = t.jefe ? .5 : .85 + Math.random() * .4; e.gol = 1; Vanos.golpear(p, t.jefe ? 200 : 13, Math.sign(e.vx), Math.sign(e.vz)); } } } else if (B.t === 'vent' && e.est === 'caza' && !t.jefe) { const v = B.ref; e.tP = (e.tP || .4) - dt; if (e.tP < 0) { e.tP = .8; if (v.tab) { e.gol = 1; Vanos.golpear(v, 13, 0, 0); } else if (!v.rota) { e.gol = 1; Vanos.vidrio(v, Math.sign(e.vx), Math.sign(e.vz)); } else { const s = v.eje ? Math.sign(v.x - e.x) : Math.sign(v.z - e.z); e.brinco = .55; e.bx = v.eje ? s * 2.6 : (v.x - e.x) / .55; e.bz = v.eje ? (v.z - e.z) / .55 : s * 2.6; e.by = v.y + v.s; } } } else if (t.jefe && B.t === 'cosa') e.lado *= Math.random() < .02 ? -1 : 1; }
-        if (e.est === 'va' && !(e.tE > 14)) { e.atas = (e.atas || 0) + dt; if (e.atas > 1.2) { e.atas = 0; e.est = 'quieto'; e.tE = 1; } } else if (e.est === 'caza' && e.d > 24) { const a = e.a + e.lado * 1.4; mover(e, Math.sin(a) * dt * 2.4, Math.cos(a) * dt * 2.4, t.r, t.h * .85, .5); if (Math.random() < dt * .4) e.lado *= -1; } }
+      if (e.apr > 0) e.apr -= dt; const ch = mover(e, e.vx * dt, e.vz * dt, t.r * (e.apr > 0 ? .55 : 1), t.h * .85, .5);
+      if (ch) { let B = mover.con; if (B && B.t !== 'puerta' && B.t !== 'vent' && e.est !== 'quieto') { const r = t.r + .22; choques(e.x - r, e.z - r, e.x + r, e.z + r, q => { if (q.t === 'puerta' && q.y0 < e.y + 1.2 && q.y1 > e.y + .4) { B = q; return true; } }); } if (B && e.est !== 'quieto') { if (B.t === 'puerta') { const p = B.ref; e.tP = (e.tP || .5) - dt; if (e.tP < 0) { if (t.hum && !p.cerr && !p.tab) { Vanos.abrir(p, 1); e.tP = .3; } else { e.tP = t.jefe ? .5 : .85 + Math.random() * .4; e.gol = 1; Vanos.golpear(p, t.jefe ? 200 : 13, Math.sign(e.vx), Math.sign(e.vz)); } } } else if (B.t === 'vent' && e.est === 'caza' && !t.jefe) { const v = B.ref; e.tP = (e.tP || .4) - dt; if (e.tP < 0) { e.tP = .8; if (v.tab) { e.gol = 1; Vanos.golpear(v, 13, 0, 0); } else if (!v.rota) { e.gol = 1; Vanos.vidrio(v, Math.sign(e.vx), Math.sign(e.vz)); } else { const s = v.eje ? Math.sign(v.x - e.x) : Math.sign(v.z - e.z); e.brinco = .55; e.bx = v.eje ? s * 2.6 : (v.x - e.x) / .55; e.bz = v.eje ? (v.z - e.z) / .55 : s * 2.6; e.by = v.y + v.s; } } } else if (t.jefe && B.t === 'cosa') e.lado *= Math.random() < .02 ? -1 : 1; }
+        if (e.est === 'va' && !(e.tE > 14)) { e.atas = (e.atas || 0) + dt; if (e.atas > 1.2) { e.atas = 0; e.est = 'quieto'; e.tE = 1; } } else if (e.est === 'caza' && e.d > 24) { const a = e.a + e.lado * 1.4; mover(e, Math.sin(a) * dt * 2.4, Math.cos(a) * dt * 2.4, t.r, t.h * .85, .5); if (Math.random() < dt * .4) e.lado *= -1; }
+        // Sin avanzar contra algo que no es puerta: se despega de lado
+        if (!(e.des > 0) && B && B.t !== 'puerta' && B.t !== 'vent') { if (Math.hypot(e.x - ox, e.z - oz) < e.vel * dt * .3) { e.tq = (e.tq || 0) + dt; if (e.tq > .3 && !(e.apr > 0)) e.apr = 1.1; if (e.tq > .9) { e.tq = 0; e.lado *= -1; e.des = .45 + Math.random() * .4; } } else e.tq = 0; } }
     }
     const y = piso(e.x, e.z, e.y, t.r * .6, .55); if (e.y > y + .06) { e.vy -= 18 * dt; e.y = Math.max(y, e.y + e.vy * dt); } else { e.y = y > e.y ? Math.min(y, e.y + dt * 6) : y; e.vy = 0; }
   },
@@ -315,7 +361,7 @@ const Ent = {
   cierra(e) { e.g = null; e.cb = null; e.rol = null; e.fa = null; },
   // ── Tirador: cobertura, asomarse, avanzar, flanquear, sacar con granada ──
   tirador(e, dt, al) {
-    const A = AR[e.arma], o = _obj, g = this.escuadra(e), t = e.t, mn = Math.abs(e.dy) < 1.6, a0 = Math.atan2(P.x - e.x, P.z - e.z); let vx = 0, vz = 0, v = 0, mira = a0, ti = 0; e.tR -= dt; e.tK = (e.tK || 0) - dt; e.tB = (e.tB || 0) - dt; e.ap2 = 0;
+    const A = AR[e.arma], o = _obj, g = this.escuadra(e), t = e.t, mn = Math.abs(e.dy) < 1.6, K = e.ve || e.tSin < 1.2 || !e.uv ? P : e.uv, a0 = Math.atan2(K.x - e.x, K.z - e.z); let vx = 0, vz = 0, v = 0, mira = a0, ti = 0; e.tR -= dt; e.tK = (e.tK || 0) - dt; e.tB = (e.tB || 0) - dt; e.ap2 = 0;
     const quiere = e.rec > 0 ? false : true, exp = g.asa > 0 && e.rol !== 'supri' && mn;
     const lleva = (x, z, k) => { const d = this.irA(e, x, z, o); vx = o.x - e.x; vz = o.z - e.z; v = Math.min(t.vc * k, d * 3.2 + .5); return d; };
     if (e.lan > 0) { e.lan -= dt; if (e.lan < .42 && !e.lz) { e.lz = 1; const D = Math.max(4, e.d), T_ = lim(D / 13, .6, 1.5), s = Math.sin(e.a), c = Math.cos(e.a), ex = (Math.random() - .5) * 2.4, ez = (Math.random() - .5) * 2.4; this.pro.push({ q: 'granada', en: e, x: e.x + s * .4, y: e.y + 1.9, z: e.z + c * .4, vx: (P.x + ex - e.x) / T_, vy: (P.y - e.y - 1.8) / T_ + 14 * T_ / 2, vz: (P.z + ez - e.z) / T_, t: 2.6 }); } }
@@ -332,7 +378,7 @@ const Ent = {
         else if (e.fa === 'cub') {
           lleva(C.x, C.z, .6); e.ag = 1; e.ap2 = .35; if (Math.hypot(C.x - e.x, C.z - e.z) < .25) v = 0; if (e.bal < A.cap * .4 && !e.rec) this.recargaE(e, A);
           e.tC_ = (e.tC_ || 0) - dt; if (e.tC_ < 0) { e.tC_ = .4; if (e.d < 45 && vista(P.x, P.y + P.ojo, P.z, e.x, e.y + .8, e.z)) { e.exp = (e.exp || 0) + 1; if (e.exp > 1) { e.exp = 0; e.cbV = C; e.cb = null; e.tB = 0; } } else e.exp = 0; }
-          if (e.rol === 'embosca' && e.d > 12 && J.t - e.t0 < 15 && !(e.hp < e.max)) e.tK = Math.max(e.tK, .1); if (e.tK < 0 && !e.rec && e.sup < .65) { if (this.puedeGranada(e, g)) { } else if (e.nA >= 2 + (e.id % 2) && e.rol !== 'supri') { e.cbV = C; e.cb = null; e.tB = 0; } else if (this.tur < 2 + (P.nivel > 5) + (P.nivel > 11) || t.jefe) { e.fa = 'aso'; e.tK = (1.0 + Math.random() * 1.1) * (1 - Cer.p.cab * .45) * (e.rol === 'supri' ? 1.5 : 1); e.nA++; e.a1 = 0; } else e.tK = .3; }
+          if (e.rol === 'embosca' && e.d > 12 && J.t - e.t0 < 15 && !(e.hp < e.max)) e.tK = Math.max(e.tK, .1); if (e.tK < 0 && !e.rec && e.sup < .65) { if (this.puedeGranada(e, g)) { } else if (e.nA >= 2 + (e.id % 2) && e.rol !== 'supri') { e.cbV = C; e.cb = null; e.tB = 0; } else if (this.tur < (this.mano < .8 ? 1 : 2) + (P.nivel > 5) + (P.nivel > 11) || t.jefe) { e.fa = 'aso'; e.tK = (1.0 + Math.random() * 1.1) * (1 - Cer.p.cab * .45) * (e.rol === 'supri' ? 1.5 : 1); e.nA++; e.a1 = 0; } else e.tK = .3; }
         } else { // asomado
           this.tur++; const d = Math.hypot(C.ax - e.x, C.az - e.z); if (!C.alto && d > .15) { vx = C.ax - e.x; vz = C.az - e.z; v = Math.min(t.vc * .75, d * 6); } e.ag = C.alto ? 0 : Cer.p.cab > .28 && e.id % 2 ? .75 : .15; e.ap2 = 1; e.a1 += dt; ti = e.ve || (e.rol === 'supri' && e.a1 > .5); if (e.tK < 0 || e.sup > .9 || e.bal <= 0) { e.fa = 'cub'; e.tK = .5 + Math.random() * 1.1 + e.sup * .8; }
         }
@@ -352,11 +398,53 @@ const Ent = {
   // Bala que pasa cerca: agacha la cabeza, pierde puntería
   silba(ox, oy, oz, dx, dy, dz, fin) { for (const e of this.l) { if (!e.t.hum) continue; const px = e.x - ox, py = e.y + 1.1 - oy, pz = e.z - oz, k = px * dx + py * dy + pz * dz; if (k < 1 || k > fin + 2) continue; const q = Math.hypot(px - dx * k, py - dy * k, pz - dz * k); if (q < 1.5) { e.sup = Math.min(1.4, (e.sup || 0) + (1.5 - q) * .34); if (e.est !== 'caza') this.alerta(e); if (e.fa === 'ir' || !e.cb) e.tLa = Math.min(e.tLa || 0, .1); } } },
   dispara(e, A, al) {
-    e.ret = 1; const s = Math.sin(e.a), c = Math.cos(e.a), alt = 1.36 - (e.agS || 0) * .38, ox = e.x + s * .85 - c * .1, oy = e.y + alt, oz = e.z + c * .85 + s * .1; Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160 }); Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (al < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
+    e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160 }); Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (al < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
     // Puntería: moverte ayuda, salvo que ya te hayan leído el lado
-    Cer.esquiva(); const pd = Cer.predice(), dir = P.latV < -1.1 ? 'i' : P.latV > 1.1 ? 'd' : '0'; let mv = Math.min(.42, P.vel * .055); if (dir !== '0') mv *= pd.c === dir ? 1 - .6 * pd.k : 1.2; const pr = lim((.60 - al * .0105 - mv - (P.aga ? .1 : 0) - (P.desl > 0 ? .3 : 0)) * (1 - (e.sup || 0) * .45) * (J.t - (e.gra0 || 0) < 1.1 ? .35 : 1) * (e.vel > 2 ? .5 : 1) * (e.ve ? 1 : .2), .04, .62), n = A.perd ? 4 : 1;
+    Cer.esquiva(); const pd = Cer.predice(), dir = P.latV < -1.1 ? 'i' : P.latV > 1.1 ? 'd' : '0'; let mv = Math.min(.42, P.vel * .055); if (dir !== '0') mv *= pd.c === dir ? 1 - .6 * pd.k : 1.2; const pr = lim((.60 - al * .0105 - mv - (P.aga ? .1 : 0) - (P.desl > 0 ? .3 : 0)) * (1 - (e.sup || 0) * .45) * (J.t - (e.gra0 || 0) < 1.1 ? .35 : 1) * (e.vel > 2 ? .5 : 1) * (e.ve ? 1 : .2) * this.mano, .04, .62), n = A.perd ? 4 : 1;
     for (let i = 0; i < n; i++) { const ac = Math.random() < pr, dx0 = P.x - ox, dy0 = P.y + P.ojo * .72 - oy, dz0 = P.z - oz, D = Math.hypot(dx0, dy0, dz0), er = ac ? .1 : .5 + Math.random() * 1.1, tx = P.x + (Math.random() - .5) * er * 2, ty = P.y + P.ojo * .75 + (Math.random() - .5) * er, tz = P.z + (Math.random() - .5) * er * 2; let dx = tx - ox, dy = ty - oy, dz = tz - oz; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; const r = rayo(ox, oy, oz, dx, dy, dz, 120, B => B.t === 'vent' && B.ref.rota && !B.ref.tab);
       if (r && r.c && r.c.t === 'vent' && !r.c.ref.tab) Vanos.vidrio(r.c.ref, dx, dz); const lib = !r || r.d > D - .5 || (r.c && r.c.t === 'vent' && !r.c.ref.tab); const fin = lib ? (ac ? D : 60) : r.d; Trazas.pon(ox, oy, oz, ox + dx * fin, oy + dy * fin, oz + dz * fin); if (ac && lib) { const q = (A.perd ? 6 : Math.min(26, 5 + A.dmg * .16)) * (al > 30 ? .8 : 1) * Math.min(1, .66 + P.nivel * .035); if (e.g) e.g.dm += q; P.herir(q, e.x, e.z, 'bala'); } else { if (lib && Math.random() < .7) Son.pon('zumbido', { v: .5, seco: 1 }); else if (r) impacto(r, dx, dy, dz, .8); } }
+  },
+  // ── Bandos: cada quien pelea con lo que tenga más cerca o con quien le pegó ──
+  blanco(e) {
+    const t = e.t; if (t.jefe || e.brinco > 0 || e.lan > 0 || e.ruta) return; const A = e.ob && e.ob.hp > 0 && !e.ob.ido ? e.ob : null, R = t.hum ? 28 : t.bes ? 12 : 16, y = BANDO[e.ti]; let m = null, mv = 1e9;
+    for (const w of this.l) {
+      if (w === e || w.hp <= 0 || w.t.jefe || BANDO[w.ti] === y) continue; const dx = w.x - e.x, dz = w.z - e.z, d = Math.hypot(dx, dz), ru = J.t - (w.tiro ?? -9) < 2; if (d > R * (ru ? 1.7 : 1) || Math.abs(w.y - e.y) > 2.4) continue;
+      if (w !== A && !ru && d > 7 && Math.abs(difAng(e.a, Math.atan2(dx, dz))) > 1.7) continue; let v = d; if (w === A) v *= .7; if (w.ob === e) v *= .6; if (e.hur === w && J.t - e.tHu < 4) v *= .5; if (v < mv) { mv = v; m = w; }
+    }
+    if (m && m !== A && Math.hypot(m.x - e.x, m.z - e.z) > 2.2 && !vista(e.x, e.y + t.h * .85, e.z, m.x, m.y + m.t.h * .7, m.z)) m = null;
+    // El jugador compite en la misma lista: cuenta la distancia, si te ve y si acabas de pegarle
+    if (e.est === 'caza' || (e.est === 'rina' && e.con >= 1 && (e.ve || e.sabe > 0))) { const pv = Math.hypot(e.d, e.dy) * (t.hum ? .85 : 1) * (J.t - (e.tHp ?? -9) < 4 ? .5 : 1) * (e.ve ? 1 : 2.2); if (pv <= mv) m = null; }
+    if (m) { if (e.est !== 'rina') { this.cierra(e); e.pega = undefined; e.est = 'rina'; e.vO = 0; e.tR = Math.max(e.tR || 0, .7 + Math.random() * .8); if (e.d < 45) this.voz(e, 1, .8); } if (e.ob !== m) { e.ob = m; e.tVi = 0; } } else if (e.est === 'rina') this.suelta(e);
+  },
+  suelta(e) { e.ob = null; e.pega = undefined; e.apu_ = 0; if (e.con >= 1 && (e.ve || e.sabe > 0) && !P.muerto) { e.est = 'caza'; e.sabe = Math.max(e.sabe || 0, e.t.hum ? 8 : 6); e.gra0 = J.t; } else { e.est = 'va'; e.con = Math.min(e.con || 0, .4); e.dx = e.x + (Math.random() - .5) * 8; e.dz = e.z + (Math.random() - .5) * 8; e.tE = 5; e.corre2 = false; } },
+  hacia(e, T, o) { o.x = T.x; o.z = T.z; const dx = T.x - e.x, dz = T.z - e.z, d = Math.hypot(dx, dz); if (d < 1) return; const q = Math.min(d, 4), s = dx / d, c = dz / d; if (!rayo(e.x + c * .26, e.y + .65, e.z - s * .26, s, 0, c, q) && !rayo(e.x - c * .26, e.y + .65, e.z + s * .26, s, 0, c, q)) return; if (this.porPuerta(e, T.x, T.z, o) || d > 23) return; Nav.sigue(Nav.campo('o' + T.id, T.x, T.z, T.y, T.x, T.z, !(T.E && T.fl > 0), J.t, .9), e.x, e.z, o); },
+  rina(e, dt) {
+    const T = e.ob, t = e.t, o = _obj; if (!T || T.hp <= 0 || T.ido) { this.suelta(e); return this.mueve(e, dt, 0, 0); }
+    const dx = T.x - e.x, dz = T.z - e.z, d = Math.hypot(dx, dz) || .01, dy = Math.abs(T.y - e.y), a0 = Math.atan2(dx, dz); let vx = 0, vz = 0, v = 0, mira = a0;
+    if (t.hum) {
+      const A = AR[e.arma]; e.tR -= dt; e.tVi = (e.tVi || 0) - dt; if (e.tVi < 0) { e.tVi = .25 + Math.random() * .1; e.vO = vista(e.x, e.y + 1.4, e.z, T.x, T.y + T.t.h * .7, T.z); } if (e.bal <= 0 && !e.rec) this.recargaE(e, A); if (e.rec > 0) { e.rec -= dt; if (e.rec <= 0) { e.rec = 0; e.bal = A.cap; } }
+      const ide = A.perd ? 6 : A.zoom ? 22 : 11, s = dx / d, c = dz / d; e.apu_ = e.vO && !e.rec ? 1 : .3; e.tLa = (e.tLa || 0) - dt; if (e.tLa < 0) { e.tLa = .8 + Math.random() * 1.4; e.lado = Math.random() < .6 ? -e.lado : e.lado; e.par = Math.random() < .4; }
+      if (!e.vO || dy > 1.6) { this.hacia(e, T, o); vx = o.x - e.x; vz = o.z - e.z; v = t.vc * .75; mira = Math.atan2(vx, vz); } else if (d < ide * .5 && !T.t.hum) { vx = -s + c * e.lado * .5; vz = -c - s * e.lado * .5; v = t.vc * .8; } else if (d > ide * 1.35) { vx = s + c * e.lado * .3; vz = c - s * e.lado * .3; v = t.vc * .7; } else if (e.par) e.ag = T.t.hum ? .8 : 0; else { vx = c * e.lado; vz = -s * e.lado; v = t.vc * .4; }
+      if (d < 1.5 && dy < 1.2 && e.tA < 0 && e.atu < 0) { e.tA = 1; e.gol = 1; this.hiere(T, 20, e, s, c); T.vx += s * 3; T.vz += c * 3; Son.pon('culata', { x: e.x, y: e.y + 1, z: e.z, v: .6, al: 25 }); }
+      if (e.vO && !(e.rec > 0) && (e.apS || 0) > .82 && e.bal > 0 && e.tR < 0 && e.atu <= 0 && Math.abs(difAng(e.a, a0)) < .25) { if (!(e.raf > 0)) e.raf = A.auto ? 3 + Math.random() * 3 | 0 : 1; e.raf--; e.bal--; e.tR = e.raf > 0 ? 60 / A.rpm : (A.auto ? .5 : .65) + Math.random() * .6; this.tiroA(e, A, T, d); }
+    } else {
+      const alc = t.alc + T.t.r * .5, cerca = d < alc && dy < 1.5;
+      if (e.pega !== undefined) { e.pega -= dt; v = e.pega > .06 && d > .8 ? 3 : .3; vx = dx; vz = dz; if (e.pega < 0) { e.pega = undefined; if (d < alc + .4 && dy < 1.6) { this.hiere(T, t.dmg * (2.6 + Math.random() * .9), e, dx / d, dz / d); Son.pon('tajo', { x: e.x, y: e.y + 1, z: e.z, v: .6, al: 25 }); } } }
+      else if (cerca) { if (e.tA < 0 && e.atu < 0) { e.tA = t.cad * (.85 + Math.random() * .3); e.gol = 1; e.pega = .3; if (Math.random() < .5) this.voz(e, 2, .8); } }
+      else { this.hacia(e, T, o); vx = o.x - e.x; vz = o.z - e.z; v = t.vc * e.vm * (t.bes || e.corre ? .95 : .62); mira = d < 6 ? a0 : Math.atan2(vx, vz); }
+    }
+    if (e.atu > 0) v *= .12; const l = Math.hypot(vx, vz) || 1; e.a += lim(difAng(e.a, mira), -dt * 8, dt * 8); this.mueve(e, dt, vx / l * v, vz / l * v);
+  },
+  // Disparo de un enemigo a otro: misma bala, mismo ruido, y el ruido llama a los Secos hacia quien tira
+  tiroA(e, A, T, d) {
+    e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160 }); if (e.d < 70) Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (e.d < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
+    const ac = Math.random() < lim(.52 - d * .015, .1, .44) * (e.vel > 1.5 ? .6 : 1), er = ac ? .1 : .9; let X = T.x + (Math.random() - .5) * er * 2 - ox, Y = T.y + T.t.h * .62 + (Math.random() - .5) * er - oy, Z = T.z + (Math.random() - .5) * er * 2 - oz; const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l;
+    const r = rayo(ox, oy, oz, X, Y, Z, 90, B => B.t === 'vent' && B.ref.rota && !B.ref.tab), lib = !r || r.d > l - .5, fin = lib ? (ac ? l : 50) : r.d; if (e.d < 90) Trazas.pon(ox, oy, oz, ox + X * fin, oy + Y * fin, oz + Z * fin); if (ac && lib) this.hiere(T, A.perd ? A.dmg * 3 * lim(1.3 - d / 18, .25, 1) : Math.min(60, A.dmg * .62), e, X, Z, { arma: e.arma }); else if (r && !lib && e.d < 50) impacto(r, X, Y, Z, .6);
+  },
+  // Daño entre enemigos: no da experiencia ni les enseña nada sobre ti, pero el cadáver y su botín quedan
+  hiere(w, d, de, dx, dz, o = {}) {
+    if (w.hp <= 0) return; const t = w.t; w.hp -= d; w.hur = de; w.tHu = J.t; w.atu = Math.max(w.atu, Math.min(.4, d / t.hp * .5) * t.emp); const s = Math.sin(w.a), c = Math.cos(w.a), q = Math.min(6, 1.4 + d * .04); w.vsx = (w.vsx || 0) + (dx * s + dz * c) * q; w.vsz = (w.vsz || 0) - (dx * c - dz * s) * q; w.vx += dx * Math.min(3, d * .04) * t.emp; w.vz += dz * Math.min(3, d * .04) * t.emp;
+    if (w.d < 60) Part.rafaga(w.x - dx * .15, w.y + t.h * .7, w.z - dz * .15, 5, w.ti === 'alacran' ? 'polvo' : 'sangre', dx, .2, dz); if (Math.random() < .3) this.voz(w, t.hum ? 2 : 1, .6); w.tOb = Math.min(w.tOb || 0, .1); if (w.hp <= 0) this.matar(w, Object.assign({ dx, dz, otro: 1 }, o));
   },
   // ── Jefe: embestida, golpe al suelo y rocas ──
   jefatura(e, dt, cerca) {
@@ -382,7 +470,7 @@ const Ent = {
       const ca = e.car > 0 ? 1 : 0, pr = e.pre > 0 ? 1 : 0; c.torso(.12 + ca * .55 - pr * .3 + g * .35 - al * .2 * (e.gol > .5) + sx * .4, cw * .16, sz * .4); c.cabeza(ca * .1 + sc * .3, 0); const su = e.gol > .55 ? 1 : 0;
       c.brazo('Left', .55, mez(-.9, 1.1, su) + pr * .6, .25 - cw * .45 + g * .9 + ca * .3, .15, mez(-.7, .9, su), .65 + g); c.brazo('Right', -.55, mez(-.9, 1.1, su) + pr * .6, .25 + cw * .45 + g * .9 + ca * .3, -.15, mez(-.7, .9, su), .65 + g);
     } else {
-      const ca = e.est === 'caza' ? 1 : 0; c.torso(.13 + s * .14 + co * .26 + g * .34 + ac + sx + (e.agS || 0) * .35, cw * mez(.12, .26, co) + (s - .5) * .3, Math.sin(w * .6) * .05 + (s - .5) * .16 + sz - vL * .02); c.cabeza(.02 + Math.sin(w) * .05 + sc + sx * .4, Math.sin(w * .37) * .3 * (1 - ca), (s - .5) * .7 * (1 - co * .5) + Math.sin(w * 1.7) * .05 + sz * .5);
+      const ca = e.est === 'caza' || e.est === 'rina' ? 1 : 0; c.torso(.13 + s * .14 + co * .26 + g * .34 + ac + sx + (e.agS || 0) * .35, cw * mez(.12, .26, co) + (s - .5) * .3, Math.sin(w * .6) * .05 + (s - .5) * .16 + sz - vL * .02); c.cabeza(.02 + Math.sin(w) * .05 + sc + sx * .4, Math.sin(w * .37) * .3 * (1 - ca), (s - .5) * .7 * (1 - co * .5) + Math.sin(w * 1.7) * .05 + sz * .5);
       if (g > .02) { const u = e.gol > .55 ? .95 : -.55; c.brazo('Left', .3, u, .9, .02, u * .7, 1); c.brazo('Right', -.3, u * (s > .5 ? .7 : 1), .9, -.02, u * .7, 1); }
       else if (ca) { const q = Math.sin(w * 2) * .12; if (co > .5) { c.brazo('Left', .45, -.45 - cw * .2, .55 - cw * .75, .15, .15 - cw * .3, 1); c.brazo('Right', -.45, -.45 + cw * .2, .55 + cw * .75, -.15, .15 + cw * .3, 1); } else { c.brazo('Left', .3, -.3 + s * .35 + q, 1, .05, .05 + s * .3, 1); c.brazo('Right', -.3, -.05 - s * .5 - q, 1, -.05, .3 - s * .5, 1); } }
       else { c.brazo('Left', .28, -1, .10 - cw * .4, .16, -1, .35 - cw * .2); c.brazo('Right', -.28, -1, .10 + cw * .4, -.16, -1, .35 + s * .3 + cw * .2); }
@@ -391,8 +479,8 @@ const Ent = {
   },
   // Postura con arma: el arma se coloca respecto a los hombros y las dos manos la buscan
   armado(e, dt, co, ac, cw, sx, sz, sc, res, vL) {
-    const c = e.c, p = e.apS, f = FA[e.arma], X = c.M.prep.ix, pi = f.ti === 'pistola' || f.ti === 'revolver', es = c.m.scale.x, r = e.ret, cor = co * (1 - p), rk = e.rec > 0 ? 1 : 0; e.rkS = mez(e.rkS || 0, rk, Math.min(1, dt * 9)); const R_ = e.rkS, inc = lim(Math.atan2(P.y + P.ojo * .75 - e.y - 1.35, Math.max(1, e.d)), -.6, .6) * p;
-    c.torso(.07 + cor * .22 + ac + sx - r * .05 + e.agS * .16 - inc * .4 + res, mez(.12, -.38, p) * (1 - R_ * .6) + cw * .12 * (1 - p) + (e.lan > 0 ? (e.lan > .42 ? .7 : -.4) : 0), sz - vL * .018); c.cabeza(-inc * .8 + sc + p * .05, mez(Math.sin(J.t * .5 + e.sem * 9) * .35 * (e.est === 'caza' ? 0 : 1), 0, p), sz * .5 + p * -.12);
+    const c = e.c, p = e.apS, f = FA[e.arma], X = c.M.prep.ix, pi = f.ti === 'pistola' || f.ti === 'revolver', es = c.m.scale.x, r = e.ret, cor = co * (1 - p), rk = e.rec > 0 ? 1 : 0; e.rkS = mez(e.rkS || 0, rk, Math.min(1, dt * 9)); const R_ = e.rkS, inc = lim(Math.atan2(P.y + P.ojo * .75 - e.y - 1.35, Math.max(1, e.d)), -.6, .6) * p * (e.est === 'rina' ? 0 : 1);
+    c.torso(.07 + cor * .22 + ac + sx - r * .05 + e.agS * .16 - inc * .4 + res, mez(.12, -.38, p) * (1 - R_ * .6) + cw * .12 * (1 - p) + (e.lan > 0 ? (e.lan > .42 ? .7 : -.4) : 0), sz - vL * .018); c.cabeza(-inc * .8 + sc + p * .05, mez(Math.sin(J.t * .5 + e.sem * 9) * .35 * (e.est === 'caza' || e.est === 'rina' ? 0 : 1), 0, p), sz * .5 + p * -.12);
     const SM = c.sale(X.LeftArm, _wa, 1).add(c.sale(X.RightArm, _wb, 1)).multiplyScalar(.5), W = e.wp || (e.wp = new THREE.Vector3(0, 1, .3)), Q = e.wq || (e.wq = new THREE.Quaternion());
     let gx = mez(-.13, pi ? -.03 : -.115, p), gy = mez(-.40, pi ? -.05 : -.145, p), gz = mez(.24, pi ? .50 : .22, p), rx = mez(-.62, inc, p), ry = mez(.62, pi ? 0 : .04, p), rz = 0; if (cor > .01) { gx = mez(gx, -.14, cor); gy = mez(gy, -.30, cor); gz = mez(gz, .24, cor); rx = mez(rx, .45, cor); ry = mez(ry, .95, cor); } if (R_ > .01) { gy = mez(gy, -.24, R_); gz = mez(gz, .27, R_); rx = mez(rx, .35, R_); ry = mez(ry, .3, R_); rz = R_ * .4; }
     gz -= r * .05; rx += r * .07; gx += cw * .03 * co; _q1.setFromEuler(_e1.set(rx, Math.PI + ry, rz, 'YXZ')); _e1.order = 'XYZ'; const k = c.nueva ? 1 : 1 - Math.exp(-dt * 15); Q.slerp(_q1, k); _wb.set(SM.x + gx, SM.y + gy, SM.z + gz); c.nueva ? W.copy(_wb) : W.lerp(_wb, k);
@@ -414,7 +502,7 @@ const Ent = {
     return b ? { e: b, d: bd, cab } : null;
   },
   dano(e, d, o = {}) {
-    if (e.hp <= 0) return 0; const t = e.t; if (o.cab) d *= t.casco ? 1.7 : t.jefe ? 1.8 : (o.mc || 2.6); if (e.est !== 'caza' && !(e.con > .7) && !o.fuego) { d *= o.cc && !t.jefe ? 4 : 1.6; if (o.cc && e.hp - d <= 0) { P.sigilo = (P.sigilo || 0) + 1; UI.aviso('Ni se enteró'); } } e.hp -= d; Cer.acierto(e, o); if (e.est !== 'caza') this.alerta(e); e.sabe = Math.max(e.sabe || 0, t.jefe ? 90 : 10);
+    if (e.hp <= 0) return 0; const t = e.t; if (o.cab) d *= t.casco ? 1.7 : t.jefe ? 1.8 : (o.mc || 2.6); if (e.est !== 'caza' && !(e.con > .7) && !o.fuego) { d *= o.cc && !t.jefe ? 4 : 1.6; if (o.cc && e.hp - d <= 0) { P.sigilo = (P.sigilo || 0) + 1; UI.aviso('Ni se enteró'); } } e.hp -= d; e.tHp = J.t; e.uv = { x: P.x, y: P.y, z: P.z }; Cer.acierto(e, o); if (e.est === 'rina') e.tOb = 0; if (e.est !== 'caza') this.alerta(e); e.sabe = Math.max(e.sabe || 0, t.jefe ? 90 : 10);
     if (!o.fuego) {
       e.atu = Math.max(e.atu, Math.min(.5, d / t.hp * .5) * t.emp + (o.emp || 0) * .3 * t.emp); const k = Math.min(5, d * .05 + (o.emp || 0) * 3) * t.emp; e.vx += (o.dx || 0) * k; e.vz += (o.dz || 0) * k; if (Math.random() < .35) this.voz(e, t.hum ? 2 : 1, .7);
       const s = Math.sin(e.a), c = Math.cos(e.a), F = (o.dx || 0) * s + (o.dz || 0) * c, L = (o.dx || 0) * c - (o.dz || 0) * s, q = Math.min(7, 1.6 + d * .045 + (o.emp || 0) * 2) * (t.jefe ? .3 : 1); if (o.cab) { e.vsc = (e.vsc || 0) + F * q * 2.4; e.vsx = (e.vsx || 0) + F * q * .5; } else e.vsx = (e.vsx || 0) + F * q; e.vsz = (e.vsz || 0) - L * q + (Math.random() - .5) * q * .4; if (t.hum) { e.sup = Math.min(1.4, (e.sup || 0) + .3); if (e.fa === 'aso') e.tK = Math.min(e.tK, .25); }
@@ -423,11 +511,11 @@ const Ent = {
   },
   matar(e, o = {}) {
     e.hp = 0; const i = this.l.indexOf(e); if (i < 0) return; if (e.clave) { const k = 'n:' + e.clave, m = mod[k] || (mod[k] = { m: 0, d: J.dia }); m.m++; m.d = J.dia; const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.l.splice(i, 1); this.voz(e, 3);
-    if (e.sty) Cer.premia('seco', e.ctx, e.sty, .65 * Math.min(1, (e.dm || 0) / 16) + .25 * (1 - lim((e.dmin - 1.5) / Math.max(5, e.d0), 0, 1)) + .1 * Math.min(1, e.tC / 14)); if (e.g) { const g = e.g; g.ba++; const v = g.m.find(w => w !== e && w.hp > 0); if (v) { if (g.ba >= 2 && g.m.length <= 3) { g.tac = 'cubre'; g.t = 8; for (const w of g.m) if (w !== e) { w.rol = 'cubre'; w.cb = null; w.tB = 0; } Cer.grita(v, 't_atras', 20); } else if (Math.random() < .6) Cer.grita(v, 's_3', 14); } }
+    if (e.sty && !o.otro) Cer.premia('seco', e.ctx, e.sty, .65 * Math.min(1, (e.dm || 0) / 16) + .25 * (1 - lim((e.dmin - 1.5) / Math.max(5, e.d0), 0, 1)) + .1 * Math.min(1, e.tC / 14)); if (e.g && !o.otro) { const g = e.g; g.ba++; const v = g.m.find(w => w !== e && w.hp > 0); if (v) { if (g.ba >= 2 && g.m.length <= 3) { g.tac = 'cubre'; g.t = 8; for (const w of g.m) if (w !== e) { w.rol = 'cubre'; w.cb = null; w.tB = 0; } Cer.grita(v, 't_atras', 20); } else if (Math.random() < .6) Cer.grita(v, 's_3', 14); } }
     if (e.rad) mod['jefe:' + e.rad] = 1; const an = Math.cos(difAng(e.a, Math.atan2(o.dx || 0, o.dz || 0))); e.dir = o.dx || o.dz ? (an > 0 ? 1 : -1) : (Math.random() < .5 ? 1 : -1); e.cae = 0; e.obj = { t: 'cadaver', n: e.t.n, x: e.x, y: e.y + .3, z: e.z, l: e.t.bot, id: 'k' + e.id, fresco: 1, ani: e.t.bes ? 1 : 0, e, arma: e.arma }; this.cue.push(e);
     if (e.arM) { const a = e.arM; e.c.m.updateMatrixWorld(true); a.matrixWorld.decompose(_wa, _q1, _wb); e.c.m.remove(a); a.position.copy(_wa); a.quaternion.copy(_q1); a.scale.copy(_wb); G.escena.add(a); e.arM = null; e.obj.armM = a; this.sue.push({ m: a, e, vx: e.vx * .5 + (o.dx || 0) * 1.5, vy: 1.6, vz: e.vz * .5 + (o.dz || 0) * 1.5, gx: (Math.random() - .5) * 9, gy: (Math.random() - .5) * 6, t: 0 }); }
     if (e.t.bes) { e.vx += (o.dx || 0) * 2.4; e.vz += (o.dz || 0) * 2.4; } else { o.fz = o.exp ? 6 : o.cc ? 3.2 : AR[o.arma] ? lim(1.6 + (AR[o.arma].perd ? AR[o.arma].dmg * 3.2 * (e.d < 9 ? 1.4 : .6) : AR[o.arma].dmg) * .022, 1.8, 7) : 3; e.trp = new Trapo(e, o); }
-    P.mato(e, o);
+    e.ob = null; if (o.otro) Mision.mato(e); else P.mato(e, o);
   },
   sue: [],
   // Armas que sueltan al morir: caen, giran y se quedan acostadas
@@ -447,9 +535,9 @@ const Ent = {
         if (r.c && r.c.t === 'vent' && !r.c.ref.tab) { Vanos.vidrio(r.c.ref, p.vx * .1, p.vz * .1); }
         else if (p.q === 'molotov') { this.pro.splice(i, 1); Son.pon('molotov', { x: r.x, y: r.y, z: r.z, al: 60 }); this.fue.push({ x: r.x + r.nx * .3, y: r.y + .05, z: r.z + r.nz * .3, r: 3 * (P.hab.artillero ? 1.4 : 1), t: 9 }); this.ruido(r.x, r.z, 25); continue; }
         else if (p.q === 'roca') { Part.rafaga(r.x, r.y, r.z, 16, 'polvo'); Son.pon('i_concreto', { x: r.x, y: r.y, z: r.z }); this.pro.splice(i, 1); continue; }
-        else { const q = p.vx * r.nx + p.vy * r.ny + p.vz * r.nz, b = .38; p.vx = (p.vx - 2 * q * r.nx) * (r.ny > .5 ? .62 : b); p.vz = (p.vz - 2 * q * r.nz) * (r.ny > .5 ? .62 : b); p.vy = (p.vy - 2 * q * r.ny) * b; p.x = r.x + r.nx * .07; p.y = r.y + r.ny * .07; p.z = r.z + r.nz * .07; if (l > 2) Son.pon('casquillo', { x: p.x, y: p.y, z: p.z, v: .8, r: .6 }); if (p.t < 0) { this.pro.splice(i, 1); explota(p.x, p.y, p.z, 6 * (P.hab.artillero ? 1.4 : 1), 170); } continue; }
+        else { const q = p.vx * r.nx + p.vy * r.ny + p.vz * r.nz, b = .38; p.vx = (p.vx - 2 * q * r.nx) * (r.ny > .5 ? .62 : b); p.vz = (p.vz - 2 * q * r.nz) * (r.ny > .5 ? .62 : b); p.vy = (p.vy - 2 * q * r.ny) * b; p.x = r.x + r.nx * .07; p.y = r.y + r.ny * .07; p.z = r.z + r.nz * .07; if (l > 2) Son.pon('casquillo', { x: p.x, y: p.y, z: p.z, v: .8, r: .6 }); if (p.t < 0) { this.pro.splice(i, 1); p.en ? explota(p.x, p.y, p.z, 6, 170, { de: p.en }) : explota(p.x, p.y, p.z, 6 * (P.hab.artillero ? 1.4 : 1), 170); } continue; }
       }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.q === 'molotov' && Math.random() < .6) Part.rafaga(p.x, p.y + .1, p.z, 1, 'fuego'); if (p.t < 0) { this.pro.splice(i, 1); if (p.q === 'granada') explota(p.x, p.y, p.z, 6 * (P.hab.artillero ? 1.4 : 1), 170); }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.q === 'molotov' && Math.random() < .6) Part.rafaga(p.x, p.y + .1, p.z, 1, 'fuego'); if (p.t < 0) { this.pro.splice(i, 1); if (p.q === 'granada') p.en ? explota(p.x, p.y, p.z, 6, 170, { de: p.en }) : explota(p.x, p.y, p.z, 6 * (P.hab.artillero ? 1.4 : 1), 170); }
     }
   },
   fuegos(dt) {
@@ -461,7 +549,7 @@ const _obj = { x: 0, z: 0 }, _wa = new THREE.Vector3(), _wb = new THREE.Vector3(
 
 function explota(x, y, z, r, dmg, o = {}) {
   Part.rafaga(x, y, z, 26, 'boom'); Part.rafaga(x, y, z, 16, 'humo'); Part.rafaga(x, y, z, 14, 'chispa'); Marcas.pon(0, x, suelo(x, z) > y - .5 ? suelo(x, z) : y - .05, z, 0, 1, 0, 3.2); const d = Math.hypot(x - P.x, y - P.y, z - P.z); Son.tiro('explosion', 1, { x, y, z, al: 220, v: 1.3 }); if (d < 9) Son.aturde(600), setTimeout(() => Son.aturde(20000), 900); G.temblor = Math.max(G.temblor || 0, lim(1.6 - d / 16, 0, 1.4)); G.dest = { x, y: y + 1, z, t: .16, i: 60 };
-  for (const e of Ent.l.slice()) { const q = Math.hypot(e.x - x, e.y + .8 - y, e.z - z); if (q < r) { const k = 1 - q / r, l = Math.hypot(e.x - x, e.z - z) || 1; Ent.dano(e, dmg * (.35 + k), { dx: (e.x - x) / l, dz: (e.z - z) / l, emp: 2, exp: 1 }); } } for (const c of Ent.cue) if (c.trp) { const q = Math.hypot(c.x - x, c.y - y, c.z - z); if (q < r) { const k = (1 - q / r) * 6, l = Math.hypot(c.x - x, c.z - z) || 1; c.trp.empuja(() => [(c.x - x) / l * k, k * (.5 + Math.random() * .6), (c.z - z) / l * k]); } } if (d < r * .85) { P.herir(75 * (1 - d / r), x, z, 'explosion'); P.empuja(P.x - x, P.z - z, 8 * (1 - d / r)); }
+  for (const e of Ent.l.slice()) { const q = Math.hypot(e.x - x, e.y + .8 - y, e.z - z); if (q < r) { const k = 1 - q / r, l = Math.hypot(e.x - x, e.z - z) || 1; if (o.de) Ent.hiere(e, dmg * (.35 + k), o.de, (e.x - x) / l, (e.z - z) / l, { exp: 1 }); else Ent.dano(e, dmg * (.35 + k), { dx: (e.x - x) / l, dz: (e.z - z) / l, emp: 2, exp: 1 }); } } for (const c of Ent.cue) if (c.trp) { const q = Math.hypot(c.x - x, c.y - y, c.z - z); if (q < r) { const k = (1 - q / r) * 6, l = Math.hypot(c.x - x, c.z - z) || 1; c.trp.empuja(() => [(c.x - x) / l * k, k * (.5 + Math.random() * .6), (c.z - z) / l * k]); } } if (d < r * .85) { P.herir(75 * (1 - d / r) * (P.auto || vista(x, y + .5, z, P.x, P.y + P.ojo * .8, P.z) ? 1 : .3), x, z, 'explosion'); P.empuja(P.x - x, P.z - z, 8 * (1 - d / r)); }
   choques(x - r * .6, z - r * .6, x + r * .6, z + r * .6, B => { if (B.t === 'puerta' && Math.abs(B.ref.y - y) < 2.5) { if (B.ref.dura < 2) Vanos.romper(B.ref); } else if (B.t === 'vent' && Math.abs(B.ref.y - y) < 3) { B.ref.tab = 0; Vanos.vidrio(B.ref); } }); Ent.ruido(x, z, 90);
 }
 // Impacto de bala según material

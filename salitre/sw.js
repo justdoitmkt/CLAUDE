@@ -1,5 +1,5 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "629d8c8de63e", F = [
+const V = "8e6e7ddf8c1f", F = [
   ["index.html",22435,"88b1adc5e2"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
@@ -16,14 +16,14 @@ const V = "629d8c8de63e", F = [
   ["js/50-objetos.js",19308,"5638b9c00c"],
   ["js/55-audio.js",17226,"991a0f4601"],
   ["js/59-cerebro.js",9570,"2b9d5747d4"],
-  ["js/60-enemigos.js",79713,"f42fed132c"],
+  ["js/60-enemigos.js",95597,"c75efa5e0b"],
   ["js/62-manos.js",63633,"520207c1f2"],
-  ["js/65-jugador.js",32828,"12993bbf62"],
+  ["js/65-jugador.js",32929,"abe3de1831"],
   ["js/70-mecanicas.js",33989,"6846a32911"],
   ["js/71-piezas.js",42112,"bb665239bb"],
-  ["js/72-historia.js",48516,"6aa1214f21"],
+  ["js/72-historia.js",49724,"306db91f8a"],
   ["js/75-interfaz.js",49713,"37f175c4b2"],
-  ["js/80-juego.js",63411,"a6d4af3c7f"],
+  ["js/80-juego.js",64782,"b9a49499b9"],
   ["iconos/180.png",21665,"92b3e2e4d2"],
   ["iconos/192.png",23410,"4487f9b5f3"],
   ["iconos/512.png",100881,"5a6188c392"],
@@ -42,7 +42,7 @@ const V = "629d8c8de63e", F = [
   ["datos/r_norteno.mp3",898135,"922ef03d18"],
   ["datos/r_swing.mp3",890298,"f767f95eb7"],
   ["datos/relieve.jpg",1601507,"2ab19aa22d"],
-  ["datos/sonidos.bin",8346906,"f590dd56ad"],
+  ["datos/sonidos.bin",8454570,"ce9d4ddeba"],
   ["datos/texturas.jpg",1859809,"a700b19205"]
 ];
 const N = 'salitre-archivos', T = F.reduce((a, f) => a + f[1], 0), url = f => new URL(f[0], self.registration.scope).href, llave = f => url(f) + '?h=' + f[2];

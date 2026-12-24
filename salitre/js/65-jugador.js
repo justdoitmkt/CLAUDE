@@ -21,7 +21,7 @@ const P = {
 
   // ── Daño, muerte, experiencia ──
   herir(d, x, z, tipo) {
-    if (this.muerto || J.fin || J.pausa) return; if (this.auto) { this.auto.vida -= d * (this.hab.mecanico ? .5 : 1) * .6; d *= .35; Son.pon('i_metal', { v: .6 }); } if (this.arm > 0 && tipo !== 'fuego' && tipo !== 'veneno' && tipo !== 'hambre') { const q = Math.min(this.arm, d * .5); this.arm -= q; d -= q; if (Math.floor((this.arm + q) / 50 - .001) > Math.floor(this.arm / 50 - .001)) { Son.pon('placa_rompe', { v: .8, seco: 1 }); UI.placas(1); } }
+    if (this.muerto || J.fin || J.pausa) return; if (tipo === 'bala' || tipo === 'golpe' || tipo === 'explosion' || tipo === 'veneno') d *= Ent.mano; if (this.auto) { this.auto.vida -= d * (this.hab.mecanico ? .5 : 1) * .6; d *= .35; Son.pon('i_metal', { v: .6 }); } if (this.arm > 0 && tipo !== 'fuego' && tipo !== 'veneno' && tipo !== 'hambre') { const q = Math.min(this.arm, d * .5); this.arm -= q; d -= q; if (Math.floor((this.arm + q) / 50 - .001) > Math.floor(this.arm / 50 - .001)) { Son.pon('placa_rompe', { v: .8, seco: 1 }); UI.placas(1); } }
     this.hp -= d; this.tHer = J.t; UI.golpe(d, x === undefined ? null : Math.atan2(x - this.x, z - this.z)); G.temblor = Math.max(G.temblor || 0, Math.min(.5, d * .018)); Cer.herido(d, tipo); if (tipo === 'veneno') this.ven = Math.min(12, this.ven + 6); if (d > 2 && J.t - (this.tQ || 0) > .45) { this.tQ = J.t; Son.pon('dolor', { v: .8, seco: 1 }); } if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) { } if (Mec.act && d > 3) Mec.golpe(d);
     if (this.hp <= 0) this.morir();
   },
