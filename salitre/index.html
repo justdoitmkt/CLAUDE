@@ -110,11 +110,11 @@ nav{display:flex;gap:4px;border-bottom:1.5px solid var(--ao);align-items:stretch
 <div id="perdido"><h3>El teléfono soltó la gráfica</h3><p>Tu partida quedó guardada.</p><button onclick="location.reload()">VOLVER A ABRIR</button></div>
 <div id="gira"><div></div>Acuesta el teléfono</div>
 <script src="lib/three.min.js"></script>
-<script src="js/00-base.js"></script><script src="js/10-mundo.js"></script><script src="js/20-grafica.js"></script><script src="js/21-imagen.js"></script><script src="js/22-hierba.js"></script><script src="js/25-modelos.js"></script><script src="js/30-edificios.js"></script><script src="js/40-sectores.js"></script><script src="js/50-objetos.js"></script><script src="js/55-audio.js"></script><script src="js/59-cerebro.js"></script><script src="js/60-enemigos.js"></script><script src="js/62-manos.js"></script><script src="js/65-jugador.js"></script><script src="js/70-mecanicas.js"></script>
-<script src="js/71-piezas.js"></script><script src="js/72-historia.js"></script><script src="js/75-interfaz.js"></script><script src="js/80-juego.js"></script>
+<script src="js/00-base.js"></script><script src="js/01-version.js"></script><script src="js/10-mundo.js"></script><script src="js/20-grafica.js"></script><script src="js/21-imagen.js"></script><script src="js/22-hierba.js"></script><script src="js/25-modelos.js"></script><script src="js/30-edificios.js"></script><script src="js/40-sectores.js"></script><script src="js/50-objetos.js"></script><script src="js/55-audio.js"></script><script src="js/59-cerebro.js"></script><script src="js/60-enemigos.js"></script><script src="js/62-manos.js"></script><script src="js/65-jugador.js"></script><script src="js/70-mecanicas.js"></script>
+<script src="js/71-piezas.js"></script><script src="js/72-historia.js"></script><script src="js/75-interfaz.js"></script><script src="js/80-juego.js"></script><script src="js/81-nueva.js"></script>
 <script>
 J.arranca();
-if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top && !window.EMBED) navigator.serviceWorker.register('sw.js').then(r => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); const di = t => { window.txRed = t; for (const e of document.querySelectorAll('#sinred,.red')) e.textContent = t; }; navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.k === 'red') di(e.data.n < e.data.t ? 'Guardando para jugar sin internet: ' + Math.round(e.data.n / e.data.t * 100) + ' %' : 'Listo para jugar sin internet.'); }); navigator.serviceWorker.ready.then(q => q.active && q.active.postMessage('estado')); }).catch(() => { });
+Nueva.ini();
 </script>
 </body>
 </html>
