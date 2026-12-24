@@ -60,7 +60,7 @@ const Son = {
   // ── Disparos ──
   // Grabaciones reales (ver CREDITOS.txt). Cada tiro lleva el golpe seco (cuatro tomas por arma, sin repetir la anterior) y aparte el eco del lugar.
   // Van por su propio canal: el compresor general les quitaba la pegada. Música y ambiente se hacen a un lado un instante.
-  FAM: { p45: 'p', p9: 'p', mp5: 'p', uzi: 'p', m44: 'g', ak: 'f', m4: 'f', w3030: 'f', m60: 'f', r308: 'g', r50: 'g', escopeta: 'e' }, GAN: { p45: 1.75, p9: 1.5, mp5: 1.4, uzi: 1.35, m44: 1.3, ak: 1.3, m4: 1.6, w3030: 1.3, m60: 1.35, r308: 1.35, r50: 1.35, escopeta: 1.3, silenciado: 1.5 }, nT: 0,
+  FAM: { p45: 'p', p9: 'p', mp5: 'p', uzi: 'p', m44: 'g', ak: 'f', m4: 'f', w3030: 'f', m60: 'f', r308: 'g', r50: 'g', escopeta: 'e' }, GAN: { p45: 1.35, p9: 1.2, mp5: 1.15, uzi: 1.2, m44: 1.3, ak: 1.35, m4: 1.3, w3030: 1.35, m60: 1.35, r308: 1.4, r50: 1.4, escopeta: 1.4, silenciado: 1.7 }, nT: 0,
   suelta(n, v, o = {}) {
     if (this.nT > (o.yo ? 60 : 24)) return null; /* tu arma siempre suena */ const b = this.busca(n); if (!b) return null; const C = this.ctx, s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = (o.r || 1) * (.975 + Math.random() * .05) * (this.lento || 1); g.gain.value = v; s.connect(g); let q = g;
     if (o.pan !== undefined && C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = o.pan; q.connect(p); q = p; } if (o.fc) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.fc; q.connect(f); q = f; }
@@ -70,11 +70,13 @@ const Son = {
     if (!this.ctx) return; if (!this.armas || !this.var[n]) { this.pon(n, Object.assign({ v: .95, rv: .5 }, o)); return; }
     const C = this.ctx, t = C.currentTime, F = this.FAM[n], sil = n === 'silenciado';
     if (o.x === undefined) {
-      this.suelta(n, this.GAN[n] || 1, { yo: 1 }); if (sil) return;
+      // Cada balazo tuyo releva al anterior en unos milisegundos: el grave no se encima y cada golpe se siente aparte
+      if (this.mio) this.mio.g.gain.setTargetAtTime(0, t, .022); this.mio = this.suelta(n, this.GAN[n] || 1, { yo: 1 }); if (sil) return;
       // Un solo eco vivo: en ráfaga el nuevo releva al anterior y no se amontonan
-      if (this.eco) { this.eco.g.gain.setTargetAtTime(0, t, .045); try { this.eco.s.stop(t + .3); } catch (e) { } } this.eco = this.suelta(P.dentro && !P.auto ? 'cuarto_' + (F === 'e' ? 'g' : F) : 'cola_' + F, P.dentro ? 1.1 : 1.25, { yo: 1 });
-      const g = C.createGain(), s = C.createOscillator(); s.frequency.setValueAtTime(120, t); s.frequency.exponentialRampToValueAtTime(44, t + .09); g.gain.setValueAtTime(.16 + pot * .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .12 + pot * .09); s.connect(g); g.connect(this.arm); s.start(t); s.stop(t + .25); // empuje para audífonos
-      this.agacha(.42 - pot * .12, .16 + pot * .12); return;
+      if (this.eco) { this.eco.g.gain.cancelScheduledValues(t); this.eco.g.gain.setTargetAtTime(0, t, .03); try { this.eco.s.stop(t + .3); } catch (e) { } } this.eco = this.suelta(P.dentro && !P.auto ? 'cuarto_' + (F === 'e' ? 'g' : F) : 'cola_' + F, P.dentro ? 1.15 : 1.3, { yo: 1 });
+      // El retumbo crece detrás del golpe: en ráfaga cada balazo pega limpio y el estruendo se abre al soltar el gatillo
+      if (this.eco) { const e = this.eco.g.gain, v = e.value; e.setValueAtTime(v * .12, t); e.setValueAtTime(v * .12, t + .09); e.linearRampToValueAtTime(v, t + (P.dentro ? .16 : .2)); }
+      this.agacha(.22 - pot * .1, .22 + pot * .16); return;
     }
     const dx = o.x - P.x, dy = (o.y ?? P.y) - P.y, dz = o.z - P.z, d = Math.hypot(dx, dy, dz), al = o.al || 160; if (d > al * 1.5) return; const c = Math.cos(P.ry), q = Math.sin(P.ry), pan = d > .4 ? lim((dx * c - dz * q) / d * .8, -1, 1) : 0, v = (o.v ?? .85) * lim(1.5 - d / al, 0, 1);
     const E = !!P.dentro !== !!(o.dentro ?? P.dentro), fc = E ? 1500 : d > 12 ? Math.max(2200, 17000 / (1 + d / 28)) : 0, ce = 1 - suave(22, 70, d), tarda = d > 30 ? d / 343 : 0; if (n === 'explosion') { if (ce > .03) this.suelta('explosion', v * ce / (1 + Math.pow(d / 26, 1.4)), { pan: pan * .6, fc, tarda }); if (ce < .97) this.suelta('lejos_e', v * (1 - ce) * .8, { pan, fc: E ? 900 : 0, tarda }); if (d < 40) this.agacha(.25, .7); return; }

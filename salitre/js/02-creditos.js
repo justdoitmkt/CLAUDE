@@ -85,4 +85,14 @@ EXPLOSIONES (CC0, dominio público), de Freesound
 - "Explosion"
   https://freesound.org/s/398283/
 - "Explode001"
-  https://freesound.org/s/136765/`;
+  https://freesound.org/s/136765/
+
+CUERPO GRAVE DE LOS DISPAROS (CC0, dominio público), de Freesound
+- "Meaty Gunshot", de morganpurkis
+  https://freesound.org/s/396316/
+- "Single Pistol Gunshot 3.3", de morganpurkis
+  https://freesound.org/s/392229/
+- "Rifle Gun Shot 01", de LilMati
+  https://freesound.org/s/433858/
+- "Tank Firing", de qubodup
+  https://freesound.org/s/168707/`;
