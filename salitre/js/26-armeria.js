@@ -21,7 +21,10 @@ const Armeria = {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(v(Int8Array, e.nr), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(v(Uint16Array, e.uv), 2, true)); g.setIndex(new THREE.BufferAttribute(v(e.n > 65535 ? Uint32Array : Uint16Array, e.i), 1)); return g;
   },
   async imagen(r, sRGB) { const im = await aImagen(this.buf.slice(this.B + r[0], this.B + r[0] + r[1]), 'image/webp'), t = new THREE.Texture(im); t.flipY = false; if (sRGB) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; },
-  piezas(id) { const M = Modelos.t[id]; if (!M.pz) { M.pz = {}; for (const k in this.I[id].pz) M.pz[k] = this.geo(this.I[id].pz[k]); } return M.pz; },
+  // El alza del M4 tapaba el blanco al apuntar: orejas y tambor bajan de la línea de mira y el aro se abre
+  alzaM4(g) { const a = g.attributes.position, L = .15106, aro = i => i >= 3795 && i <= 3988; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i); const z = a.getZ(i); if (z < .115 || z > .175) continue;
+      if (aro(i)) { x *= 1.9; y = L + (y - L) * 1.9; } else if (x > .0095 && y > .139 && z > .146) { x = .0096 + (x - .0096) * .55; y = .1402 + (y - .14855) * .55; } else if (y > .1418) y = .1418 + (y - .1418) * .23; else continue; a.setXY(i, x, y); } },
+  piezas(id) { const M = Modelos.t[id]; if (!M.pz) { M.pz = {}; for (const k in this.I[id].pz) M.pz[k] = this.geo(this.I[id].pz[k]); if (id === 'm4') this.alzaM4(M.pz.cuerpo); } return M.pz; },
   mallas(id, cuales) { const M = Modelos.t[id], z = this.piezas(id); return (cuales || Object.keys(z)).map(k => { const m = new THREE.Mesh(z[k], M.matV); if (k === 'manija') m.position.set(...FA[id].cerr.slice(0, 3)); return m; }); },
   // Textura completa: se pide al empuñar o al traerla en un hueco
   traer(id) {
