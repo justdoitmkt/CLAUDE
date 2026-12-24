@@ -40,5 +40,5 @@ aquí como archivo de Blender. Los dos militares casi no cambiaron entre una y o
 
 ## Vistas
 - Escuela, hoja de resumen: [ver](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5/ESC_1_escuela_hoja.jpg) (2 MB)
-- Parque, hoja de resumen: [ver](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5/PAR_1_parque_hoja.jpg)
+- Parque, hoja de resumen: [ver](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5/PAR_1_parque_hoja.jpg) (3 MB)
 - Todas las vistas: [carpeta](https://github.com/justdoitmkt/CLAUDE/tree/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5)

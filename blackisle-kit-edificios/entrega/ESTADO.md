@@ -1262,7 +1262,8 @@ asientos, no escalones), radiador, rin y tamaño de los letreros.
 
 ZIP: `BLACKISLE_UE5_PAR_1_parque.zip` más `_parte2`, `_parte3` y `_parte4` (96, 96, 96 y 32 MB) y `BLACKISLE_UE5_base.zip` rehecho (98 MB: manifiesto, importador, LEEME y las 12
 texturas de la serie; el siguiente asentamiento con texturas nuevas necesitará una segunda parte de la base). El ZIP común, los de la escuela y los de los 13 modelos no
-se tocaron. Se simuló la instalación (descomprimir todo en una carpeta vacía): 628 mallas y 124 texturas, ninguna falta.
+se tocaron. Se simuló la instalación (descomprimir todo en una carpeta vacía): 628 mallas y 124 texturas, ninguna falta. Vistas: 39 en `render_qa/ue5/PAR_1_parque_ue5_*.png` y la
+hoja `PAR_1_parque_hoja.jpg`; todas revisadas.
 
 **Por debajo del estándar o sin comprobar** (dicho tal cual, R-AAA 6):
 - No se ha probado dentro de Unreal: aquí no está instalado. El importador se revisó por sintaxis y contra los archivos del ZIP.
