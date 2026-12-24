@@ -6,8 +6,8 @@ const Son = {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), g = v => { const n = C.createGain(); n.gain.value = v; return n; };
     this.maestro = g(this.vol.gen); const co = C.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 5; co.attack.value = .003; co.release.value = .18; 
-    // Límite final suave: recto hasta 0.72 y de ahí dobla, para que un balazo encima de todo no truene la bocina
-    const me = g(.5), fin = C.createWaveShaper(), cu = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .72 ? a : .72 + .26 * Math.tanh((a - .72) / .26)); } fin.curve = cu; me.connect(fin); fin.connect(C.destination); this.fin = fin; this.maestro.connect(co); co.connect(me);
+    // Límite final suave: recto hasta 0.84 y de ahí dobla, para que un balazo encima de todo no truene la bocina
+    const me = g(.5), fin = C.createWaveShaper(), cu = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .84 ? a : .84 + .14 * Math.tanh((a - .84) / .14)); } fin.curve = cu; me.connect(fin); fin.connect(C.destination); this.fin = fin; this.maestro.connect(co); co.connect(me);
     this.armM = g(this.vol.gen); this.armM.connect(me); this.lpA = C.createBiquadFilter(); this.lpA.type = 'lowpass'; this.lpA.frequency.value = 20000; this.lpA.connect(this.armM); this.arm = g(this.vol.efe); this.arm.connect(this.lpA); this.patoA = g(1); this.patoM = g(1);
     this.lp = C.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.maestro); // aturdimiento, adrenalina
     this.efe = g(this.vol.efe); this.efe.connect(this.lp); this.mus = g(this.vol.mus); this.mus.connect(this.patoM); this.patoM.connect(this.maestro); this.voz = g(this.vol.voz); this.voz.connect(this.maestro); this.amb = g(.8); this.amb.connect(this.patoA); this.patoA.connect(this.lp);
@@ -60,7 +60,7 @@ const Son = {
   // ── Disparos ──
   // Grabaciones reales (ver CREDITOS.txt). Cada tiro lleva el golpe seco (cuatro tomas por arma, sin repetir la anterior) y aparte el eco del lugar.
   // Van por su propio canal: el compresor general les quitaba la pegada. Música y ambiente se hacen a un lado un instante.
-  FAM: { p45: 'p', p9: 'p', mp5: 'p', uzi: 'p', m44: 'g', ak: 'f', m4: 'f', w3030: 'f', m60: 'f', r308: 'g', r50: 'g', escopeta: 'e' }, GAN: { p45: 1.35, p9: 1.2, mp5: 1.15, uzi: 1.2, m44: 1.3, ak: 1.35, m4: 1.3, w3030: 1.35, m60: 1.35, r308: 1.4, r50: 1.4, escopeta: 1.4, silenciado: 1.7 }, nT: 0,
+  FAM: { p45: 'p', p9: 'p', mp5: 'p', uzi: 'p', m44: 'g', ak: 'f', m4: 'f', w3030: 'f', m60: 'f', r308: 'g', r50: 'g', escopeta: 'e' }, GAN: { p45: 1.9, p9: 1.85, mp5: 1.8, uzi: 1.8, m44: 1.95, ak: 1.95, m4: 1.9, w3030: 1.95, m60: 1.95, r308: 2, r50: 2.05, escopeta: 2, silenciado: 1.7 }, nT: 0,
   suelta(n, v, o = {}) {
     if (this.nT > (o.yo ? 60 : 24)) return null; /* tu arma siempre suena */ const b = this.busca(n); if (!b) return null; const C = this.ctx, s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = (o.r || 1) * (.975 + Math.random() * .05) * (this.lento || 1); g.gain.value = v; s.connect(g); let q = g;
     if (o.pan !== undefined && C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = o.pan; q.connect(p); q = p; } if (o.fc) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.fc; q.connect(f); q = f; }

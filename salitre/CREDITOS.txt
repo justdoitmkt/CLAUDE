@@ -85,7 +85,21 @@ EXPLOSIONES (CC0, dominio público), de Freesound
 - "Explode001"
   https://freesound.org/s/136765/
 
-CUERPO GRAVE DE LOS DISPAROS (CC0, dominio público), de Freesound
+DISPAROS DE TU ARMA: grabaciones de estudio de los paquetes GDC Game Audio Bundle de Sonniss
+(licencia libre de regalías para videojuegos; mezcladas y modificadas para SALITRE)
+- Pole Position Production: AKM, HK416, G36C, G3, MP5, Uzi, Mini Uzi, Glock 18, VP70, SIG P229,
+  Remington 700, FN FAL, L7A2, Barrett M98B, S&W M29, SPAS-12, K98k y Springfield 1903
+- Audiobeast, The London Warehouse Firearms Library: Colt M1911, HK416 y Browning M2
+- Dramatic Cat: Saiga-12 y SVD Dragunov
+- Super Thump: Luger y M3 Grease Gun
+- Watson Wu: AK-47
+- FLYSOUND: Mosin-Nagant
+- Coll Anderson: M4
+- SoundMorph, INTERVENTION: MP5
+- TS Sound: escopeta calibre 12
+  https://sonniss.com/gameaudiogdc
+
+ECOS Y DISPAROS LEJANOS (CC0, dominio público), de Freesound
 - "Meaty Gunshot", de morganpurkis
   https://freesound.org/s/396316/
 - "Single Pistol Gunshot 3.3", de morganpurkis
