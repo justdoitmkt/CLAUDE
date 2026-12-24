@@ -9,7 +9,7 @@ const Mundo = {
   ciudades: [], viasX: new Set(), viasZ: new Set(), lugares: new Map(), planes: new Map(), postes: null,
 
   trazar(sem) {
-    SEMILLA = sem; this.ciudades = []; this.viasX.clear(); this.viasZ.clear(); this.lugares.clear(); this.planes.clear();
+    SEMILLA = sem; this.ciudades = []; this.viasX.clear(); this.viasZ.clear(); this.lugares.clear(); this.planes.clear(); this._al.clear(); this._gr.clear();
     this._tipo = new Map();
     const r = Azar(hash(sem, 77, 5));
     const ang = r() * TAU;
@@ -83,14 +83,18 @@ const Mundo = {
   },
 
   base: (x, z) => ruido(x / 1500, z / 1500, 20) * 46 + ruido(x / 620, z / 620, 21) * 12,
-  // Altura del terreno en cualquier punto
-  altura(x, z) {
+  // Terreno sin relieve fino: ondulación grande, ya nivelada hacia cada ciudad. Deja en _li cuánto queda libre (0 = suelo de ciudad)
+  tierra(x, z) {
     let h = this.base(x, z), libre = 1;
     for (const c of this.ciudades) {
       const dx = x - c.x, dz = z - c.z, R = (c.r + 1.6) * CH, R2 = (c.r + 6) * CH, d2 = dx * dx + dz * dz;
       if (d2 < R2 * R2) { const t = 1 - suave(R, R2, Math.sqrt(d2)); h = mez(h, c.h, t); libre = Math.min(libre, 1 - t); }
     }
-    if (libre <= 0) return h;
+    this._li = libre; return h;
+  },
+  // Altura del terreno en cualquier punto
+  altura(x, z) {
+    const h = this.tierra(x, z), libre = this._li;
     const cx = Math.floor(x / CH), cz = Math.floor(z / CH);
     // Distancia a carreteras cercanas
     let dv = 90;
@@ -115,20 +119,36 @@ const Mundo = {
     const b = Math.max(Math.abs(x), Math.abs(z)) / CH;
     const sierra = suave(LIMC - 5, LIMC + 1, b) * 130; if (sierra > 0) m = Math.max(m, suave(LIMC - 4, LIMC, b));
     let hh = h + d * m + sierra;
-    // Lugares: terreno aplanado
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    // Lugares: terreno aplanado, con rampa larga. Donde se cruzan dos rampas mandan las dos, cada una según su cercanía
+    let sw = 0, sh = 0;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
       if (this.lugar(cx + i, cz + j)) {
-        const lx = (cx + i + .5) * CH, lz = (cz + j + .5) * CH, q = Math.max(Math.abs(x - lx), Math.abs(z - lz));
-        if (q < 56) hh = mez(hh, this.altLugar(cx + i, cz + j), 1 - suave(28, 56, q));
+        const ex = Math.max(0, Math.abs(x - (cx + i + .5) * CH) - 28), ez = Math.max(0, Math.abs(z - (cz + j + .5) * CH) - 28); let q = Math.sqrt(ex * ex + ez * ez);
+        if (q >= 66) continue; const a = this.altLugar(cx + i, cz + j); if (q <= 0) return a;
+        q = Math.min(66, q * (1 + (ruido(x / 21, z / 21, 43) - .35) * .7 * m)); // lejos de la carretera, la orilla sale irregular como la de un cerro
+        const t = 1 - suave(0, 66, q), w = t / (1.000001 - t); sw += w; sh += a * w;
       }
     }
-    return hh;
+    return sw ? (hh + sh) / (1 + sw) : hh;
   },
-  _al: new Map(),
+  _al: new Map(), _gr: new Map(),
+  // Lugares que se tocan forman un grupo con un solo nivel; si el grupo toca una ciudad, usa el de la ciudad.
+  // Así el edificio y su terreno siempre salen de la misma cuenta
+  grupo(cx, cz) {
+    let g = this._gr.get(this.k(cx, cz)); if (g) return g;
+    const L = [[cx, cz]], ya = new Set([this.k(cx, cz)]); let c = null;
+    for (let q = 0; q < L.length; q++) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = L[q][0] + i, b = L[q][1] + j, w = this.k(a, b); if (ya.has(w)) continue; ya.add(w); const d = this.ciudadEn(a, b); if (d) c = c || d; else if (this.lugar(a, b)) L.push([a, b]); }
+    g = { L, c, v: 0 }; for (const [a, b] of L) g.v += this.tierra((a + .5) * CH, (b + .5) * CH) / L.length; if (c) g.v = c.h;
+    for (const [a, b] of L) this._gr.set(this.k(a, b), g); return g;
+  },
   altLugar(cx, cz) {
-    const k = this.k(cx, cz) + SEMILLA * 7e6; let v = this._al.get(k);
-    if (v === undefined) { v = this.base((cx + .5) * CH, (cz + .5) * CH); this._al.set(k, v); }
-    return v;
+    const k = this.k(cx, cz); let v = this._al.get(k); if (v !== undefined) return v;
+    const g = this.grupo(cx, cz); v = g.v;
+    if (!g.c) { // se acerca al nivel de los grupos vecinos para que la carretera entre ellos no quede empinada
+      const D = new Map(); for (const [a, b] of g.L) for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (!this.lugar(a + i, b + j)) continue; const o = this.grupo(a + i, b + j), d = Math.max(Math.abs(i), Math.abs(j)); if (o !== g && !(D.get(o) <= d)) D.set(o, d); }
+      let s = 1, t = v; for (const [o, d] of D) { const w = (d < 3 ? .8 : .25) * (o.c ? 1.6 : 1); s += w; t += o.v * w; } v = t / s;
+    }
+    for (const [a, b] of g.L) this._al.set(this.k(a, b), v); return v;
   },
   ciudadCerca(x, z) {
     let m = null, d = 1e9;

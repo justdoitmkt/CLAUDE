@@ -117,7 +117,7 @@ const P = {
 // ───────── El Vocho: 1600, 46 hp, caja 3.80/2.06/1.26/0.89, diferencial 4.375 ─────────
 const Coche = {
   a: null, REL: [3.8, 2.06, 1.26, .89], DIF: 4.375, RUEDA: 1.96,
-  crear(o) { if (this.a) this.quitar(); const m = new THREE.Mesh(Modelos.t.vocho.g, Modelos.t.vocho.mat); m.castShadow = m.receiveShadow = true; m.rotation.order = 'YXZ'; G.escena.add(m); this.a = Object.assign({ x: 0, y: 0, z: 0, a: 0, v: 0, gas: 4, vida: 260, mar: 0, rpm: 850, dir: 0, px: 0, rz: 0, vl: 0 }, o, { m }); const A = this.a; A.obj = { t: 'micoche', n: 'Tu Vocho', id: 'micoche' }; this.colo(); return A; },
+  crear(o) { if (this.a) this.quitar(); const m = new THREE.Mesh(Modelos.t.vocho.g, Modelos.t.vocho.mat); m.castShadow = m.receiveShadow = true; m.rotation.order = 'YXZ'; Sombra.bajo(m, .86); G.escena.add(m); this.a = Object.assign({ x: 0, y: 0, z: 0, a: 0, v: 0, gas: 4, vida: 260, mar: 0, rpm: 850, dir: 0, px: 0, rz: 0, vl: 0 }, o, { m }); const A = this.a; A.obj = { t: 'micoche', n: 'Tu Vocho', id: 'micoche' }; this.colo(); return A; },
   quitar() { if (this.a) { G.escena.remove(this.a.m); this.a = null; } },
   colo() { const A = this.a; A.m.position.set(A.x, A.y, A.z); A.m.rotation.set(A.px, A.a, A.rz); Object.assign(A.obj, { x: A.x, y: A.y + .9, z: A.z }); },
   subir() { P.auto = this.a; P.rec = null; P.camb = 0; Manos.cl = null; P.aga = false; P.ry = this.a.a + Math.PI; P.rx = -.04; Son.pon('vw_marcha', { v: 1, seco: 1 }); this.a.arr = 1.1; UI.modo(); },

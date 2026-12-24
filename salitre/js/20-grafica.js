@@ -116,11 +116,20 @@ function matCapas(o = {}) {
         if (ka < 4) { float q = vr2(vMun.xz * .05) * .6 + vr2(vMun.xz * .21 + 7.) * .4;
           if (ka < 2) { mat2 gi = mat2(.248, .186, -.186, .248); float wq = smoothstep(.3, .75, q) * .6; if (wq > .02) tx = mix(tx, textureLod(tapiz, vec3(gi * vUvA, fk), lo - 1.69), wq); }
           mac = .80 + .40 * q; }
-        if (mz > .002) { float kf = floor(vCapa.y + .5); vec4 tb = textureGrad(tapiz, vec3(vUvA, kf), gx, gy); float w = clamp((mz * 2. - 1. + (tb.a - tx.a) * 1.7) * 1.8 + .5, 0., 1.); if (w > .5) kn = int(kf); tx = mix(tx, tb, w); }
-        fk = float(kn); vec3 fis = FIS[kn]; if (lej < 18.) tx.rgb *= 1. + (textureLod(tapiz, vec3(vUvA * 6.7, 3.), lo + 2.74).a - .5) * .7 * (1. - lej / 18.) * min(1., fis.x);
+        vec2 uvF = vUvA;
+        if (mz > .002) { float kf = floor(vCapa.y + .5); vec4 tb;
+          if (ka == 0) kf = vCapa.y > 1.5 ? ${gl1(T.ROCA)} : 1.; // el terreno sólo mezcla tierra o roca: nunca la textura que caiga en medio
+          if (ka == 0 && kf > 1.5) { // roca: proyectada por los tres lados para que no se estire en la ladera
+            vec3 nm = abs(inverseTransformDirection(normalize(vNormal), viewMatrix)); nm *= nm; nm *= nm; nm /= nm.x + nm.y + nm.z; vec2 ux = vMun.zy * .2, uz = vMun.xy * .2; tb = textureGrad(tapiz, vec3(vUvA, kf), gx, gy) * nm.y;
+            if (nm.x > .02) tb += textureGrad(tapiz, vec3(ux, kf), dFdx(ux), dFdy(ux)) * nm.x; else tb /= 1. - nm.x; if (nm.z > .02) tb += textureGrad(tapiz, vec3(uz, kf), dFdx(uz), dFdy(uz)) * nm.z; else tb /= 1. - nm.z;
+            uvF = nm.y > max(nm.x, nm.z) ? vUvA : nm.x > nm.z ? ux : uz;
+          } else tb = textureGrad(tapiz, vec3(vUvA, kf), gx, gy);
+          float w = clamp((mz * 2. - 1. + (tb.a - tx.a) * 1.7) * 1.8 + .5, 0., 1.); if (w > .5) kn = int(kf); else uvF = vUvA; tx = mix(tx, tb, w); }
+        gx = dFdx(uvF); gy = dFdy(uvF); if (dot(gx, gx) + dot(gy, gy) > .2) { uvF = vUvA; gx = dFdx(vUvA); gy = dFdy(vUvA); }
+        fk = float(kn); vec3 fis = FIS[kn]; if (lej < 18.) tx.rgb *= 1. + (textureLod(tapiz, vec3(uvF * 6.7, 3.), lo + 2.74).a - .5) * .7 * (1. - lej / 18.) * min(1., fis.x);
         diffuseColor.rgb *= tx.rgb * mac * mix(1., .62 + .76 * tx.a, .7); gBr = vec2(fis.y * (.55 + .9 * tx.a), fis.z);`)
       .replace('#include <normal_fragment_maps>', `
-        if (lej < 40. && fis.x > .01) { const float e = 1. / 512.; float ln = max(lo - .6, 0.); vec2 dh = vec2(textureLod(tapiz, vec3(vUvA + vec2(e, 0.), fk), ln).a, textureLod(tapiz, vec3(vUvA + vec2(0., e), fk), ln).a) - textureLod(tapiz, vec3(vUvA, fk), ln).a;
+        if (lej < 40. && fis.x > .01) { const float e = 1. / 512.; float ln = max(lo - .6, 0.); vec2 dh = vec2(textureLod(tapiz, vec3(uvF + vec2(e, 0.), fk), ln).a, textureLod(tapiz, vec3(uvF + vec2(0., e), fk), ln).a) - textureLod(tapiz, vec3(uvF, fk), ln).a;
           vec3 q0 = -dFdx(vViewPosition), q1 = -dFdy(vViewPosition), a1 = cross(q1, normal), a0 = cross(normal, q0), tT = a1 * gx.x + a0 * gy.x, tB = a1 * gx.y + a0 * gy.y; float dt = max(dot(tT, tT), dot(tB, tB));
           if (dt > 0.) normal = normalize(normal - (tT * dh.x + tB * dh.y) * inversesqrt(dt) * fis.x * faceDirection * 1.5 * (1. - smoothstep(16., 40., lej))); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vCapa.w / 60.);')

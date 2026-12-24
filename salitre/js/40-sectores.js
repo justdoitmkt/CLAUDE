@@ -24,6 +24,18 @@ const Inst = {
   }
 };
 
+// Sombra de contacto bajo los coches: sin ella parecen flotar aunque las llantas toquen el piso
+const Sombra = {
+  init() {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'), I = x.createImageData(64, 128);
+    for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const u = Math.max(0, Math.abs(i - 31.5) - 12) / 19, v = Math.max(0, Math.abs(j - 63.5) - 40) / 23, k = 1 - Math.min(1, Math.hypot(u, v)); I.data[(i + j * 64) * 4 + 3] = 215 * k * k * (3 - 2 * k); }
+    x.putImageData(I, 0, 0); const t = new THREE.CanvasTexture(c), g = new THREE.PlaneGeometry(2.75, 5.7); g.rotateX(-Math.PI / 2); g.translate(0, .035, 0);
+    this.g = g; this.mat = mezclaT(new THREE.MeshBasicMaterial({ map: t, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    Inst.alta('sombra', g, this.mat, 110); const m = Inst.t.sombra.m; m.castShadow = m.receiveShadow = false; m.renderOrder = 1;
+  },
+  bajo(m, s) { const q = new THREE.Mesh(this.g, this.mat); q.scale.setScalar(s); q.renderOrder = 1; m.add(q); return m; }
+};
+
 // ── Piezas de decorado ──
 function roca(M, x, y, z, r, sem, col = [.8, .62, .47]) {
   const q = Azar(sem), n = 7, f = 4, s0 = M.v, ex = q.ran(.8, 1.4), ez = q.ran(.8, 1.4), h = q.ran(.6, 1.1);
@@ -143,7 +155,10 @@ const BOLSA = (s, t, n, x, y, z, l, p, o = {}) => s.objs.push(Object.assign({ t,
 
 function pondAuto(M, s, col, x, y, z, a, r, vocho) { const Pr = typeof Mision !== 'undefined' && Mision.e && Mision.e.d.prologo; if (Pr && (Math.hypot(x - Pr.vx, z - Pr.vz) < 17 || Math.hypot(x - Pr.jx, z - Pr.jz) < 4)) return;
   const n = vocho ? 'vocho' : r.de(['sedan', 'sedan', 'camioneta']), c = r.de([[1, 1, 1], [.9, .7, .6], [.7, .8, .8], [.95, .85, .6], [.6, .5, .45]]), l = n === 'vocho' ? 2 : 2.3;
-  if (Inst.hay(n)) s.mods.push({ n, x, y, z, a, c }); else autoMalla(M, x, y, z, a, [c[0] * .5, c[1] * .45, c[2] * .4]);
+  // Se inclina con el camino, para que las cuatro llantas toquen
+  let rx = 0, rz = 0; if (!s.p.ciudad) { const h = (u, w) => suelo(x + Math.sin(a) * u + Math.cos(a) * w, z + Math.cos(a) * u - Math.sin(a) * w), f1 = h(1.5, 0), f2 = h(-1.5, 0), l1 = h(0, .8), l2 = h(0, -.8); rx = -Math.atan2(f1 - f2, 3); rz = Math.atan2(l1 - l2, 1.6); y = (f1 + f2 + l1 + l2) / 4; }
+  s.mods.push({ n: 'sombra', x, y, z, a, rx, rz, s: n === 'vocho' ? .86 : 1.04 });
+  if (Inst.hay(n)) s.mods.push({ n, x, y, z, a, c, rx, rz }); else autoMalla(M, x, y, z, a, [c[0] * .5, c[1] * .45, c[2] * .4]);
   const X = Math.abs(Math.sin(a)) * l + Math.abs(Math.cos(a)) * .85, Z = Math.abs(Math.cos(a)) * l + Math.abs(Math.sin(a)) * .85;
   if (Math.abs(Math.sin(2 * a)) < .35) col.push(caj(x - X, y, z - Z, x + X, y + 1.4, z + Z, 'cosa', T.METAL)); else for (let i = -1; i <= 1; i++) { const u = x + Math.sin(a) * l * .62 * i, v = z + Math.cos(a) * l * .62 * i; col.push(caj(u - .9, y, v - .9, u + .9, y + 1.35, v + .9, 'cosa', T.METAL)); }
   if (s.n === 0) { const q = r(); if (q < .5) BOLSA(s, 'cajuela', 'Cajuela', x - Math.sin(a) * (l + .2), y + .8, z - Math.cos(a) * (l + .2), 'auto', 5); else if (q < .8) BOLSA(s, 'sifon', 'Tanque de gasolina', x + Math.cos(a) * 1, y + .6, z - Math.sin(a) * 1, 'gas', 1); }
@@ -160,8 +175,8 @@ function sueloCiudad(M, s, col, n) {
   for (const [x, z, a] of [[5, 18, Math.PI], [5, 46, Math.PI], [59, 18, 0], [59, 46, 0]]) if (r.si(.8)) { faro(M, X + x, y, Z + z, a); if (n === 0) { col.push(caj(X + x - .12, y, Z + z - .12, X + x + .12, y + 5, Z + z + .12, 'cosa', T.METAL)); } }
   if (t !== 'centro' && r.si(.8)) { const pz = [[5, 5], [32, 5], [59, 5]]; for (const [x, z] of pz) poste(M, X + x, y, Z + z, 8); for (let i = 0; i < 2; i++) for (const d of [-1, 1]) cable(M, [X + pz[i][0] + d, y + 7.3, Z + 5], [X + pz[i + 1][0] + d, y + 7.3, Z + 5]); }
   for (let i = 0; i < (t === 'plaza' ? 10 : t === 'residencial' ? 6 : 3); i++) { const x = X + r.ran(5, 59), z = Z + r.ran(5, 59); if (!libre(x, z, 1.6)) continue; if (r.si(.45)) palma(M, x, y, z, r.ran(4, 8), r.ent(0, 1e9)); else if (r.si(.5)) arbolSeco(M, x, y, z, r.ran(3, 5), r.ent(0, 1e9)); else if (Inst.hay('saguaro')) s.mods.push({ n: 'saguaro', x, y, z, a: r() * TAU, s: r.ran(.6, 1) }); else saguaro(M, x, y, z, r.ran(2, 4), r.ent(0, 1e9)); if (n === 0) col.push(caj(x - .2, y, z - .2, x + .2, y + 3, z + .2, 'cosa', T.TABLA)); }
-  // Autos abandonados
-  for (let i = 0; i < r.ent(1, t === 'centro' ? 5 : 3); i++) { const l = r.ent(0, 3), u = r.ran(9, 55), g = r.si(.25) ? r.ran(-.6, .6) : 0, f = r.ran(2, 3); const [x, z, a] = [[u, f, Math.PI / 2], [u, 64 - f, Math.PI / 2], [f, u, 0], [64 - f, u, 0]][l]; pondAuto(M, s, col, X + x, h, Z + z, a + g + (r.si(.5) ? Math.PI : 0), r, r.si(.25)); }
+  // Autos abandonados: si el lugar ya está ocupado, el coche se recorre por la misma calle
+  const pu = []; for (let i = 0; i < r.ent(1, t === 'centro' ? 5 : 3); i++) { const l = r.ent(0, 3), u = r.ran(9, 55), g = r.si(.25) ? r.ran(-.6, .6) : 0, f = r.ran(2, 3); let x, z, a; for (let k = 0; k < 9; k++) { const w = 9 + (u - 9 + k * 5.7) % 46; [x, z, a] = [[w, f, Math.PI / 2], [w, 64 - f, Math.PI / 2], [f, w, 0], [64 - f, w, 0]][l]; if (pu.every(q => Math.hypot(q[0] - x, q[1] - z) > 5.6)) break; } pu.push([x, z]); pondAuto(M, s, col, X + x, h, Z + z, a + g + (r.si(.5) ? Math.PI : 0), r, r.si(.25)); }
   if (r.si(.14)) espectacular(M, col, X + r.ran(12, 52), y, Z + r.de([6.5, 57.5]), 0, r);
   if (n) return;
   // Detalle cercano
