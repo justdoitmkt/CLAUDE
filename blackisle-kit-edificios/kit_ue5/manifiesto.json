@@ -1,6 +1,6 @@
 {
  "kit": "BLACKISLE · edificios y cabañas para Unreal Engine 5",
- "version_repo": "a0ef31e",
+ "version_repo": "973e2f6",
  "unidades": "Los GLB están en metros (glTF): el importador de Unreal los pasa a centímetros (x100).",
  "ejes": "Blender: z arriba, fachada principal hacia -y. La conversión de ejes la hace el importador glTF; comun/geometria/SM_BLK_Ejes.glb (caja de 1,0 x 0,5 x 0,25 m en +x, +y, +z de Blender) dice a dónde fue cada eje.",
  "partes": {
@@ -34,10 +34,15 @@
    "colision": "ninguna",
    "nota": "carga: tarimas de los racks (MIL_1); armas, munición y cajas de la tienda (MIL_2); colisión en cajas dentro de Colision"
   },
+  "Pavimento": {
+   "nanite": true,
+   "colision": "ninguna",
+   "nota": "pavimentos de obra (plaza de adoquín, cancha, andadores): se puede ocultar o borrar si el nivel trae los suyos (PAR_1); colisión en cajas dentro de Colision"
+  },
   "Grafiti": {
    "nanite": false,
    "colision": "ninguna",
-   "nota": "calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1)"
+   "nota": "calcas de malla a 1,5 mm del muro con un solo atlas RGBA; se puede ocultar o borrar entera (ESC_1, PAR_1)"
   },
   "Escombro": {
    "nanite": false,
@@ -1023,6 +1028,27 @@
    "MacroFuerza": 0.3,
    "dos_caras": false,
    "nota": "T31_corteza.png a 0.6 m por repetición; rugosidad 0.95, metal 0.0 (en el ORM)"
+  },
+  "BLK_lona": {
+   "maestro": "M_BLK_Repetible",
+   "texturas": {
+    "BC": "T_BLK_lona_BC",
+    "N": "T_BLK_lona_N",
+    "ORM": "T_BLK_lona_ORM"
+   },
+   "UVEscala": 1.0,
+   "Tinte": [
+    1,
+    1,
+    1
+   ],
+   "LumaMedia": 0.05,
+   "PesoVC": 0.75,
+   "AOFuerza": 1.0,
+   "NormalFuerza": 1.0,
+   "MacroFuerza": 0.3,
+   "dos_caras": true,
+   "nota": "T32_lona_vieja.png a 2.0 m por repetición; rugosidad 0.93, metal 0.0 (en el ORM)"
   },
   "BLK_aluminium": {
    "maestro": "M_BLK_Color",
@@ -6207,6 +6233,431 @@
     }
    },
    "ficha": "modelos/ESC_1_escuela/ESC_1_escuela.json"
+  },
+  "PAR_1_parque": {
+   "id": "PAR_1_parque",
+   "mallas": {
+    "Estructura": {
+     "nombre": "SM_PAR_1_parque_Estructura",
+     "archivo": "modelos/PAR_1_parque/SM_PAR_1_parque_Estructura.glb",
+     "triangulos": 2570279,
+     "ranuras": [
+      "BLK_wall_brick",
+      "BLK_concrete",
+      "BLK_metal_rust",
+      "BLK_wall_teal",
+      "BLK_wall_cream",
+      "BLK_mortar",
+      "BLK_brick",
+      "BLK_tile_white",
+      "BLK_block",
+      "BLK_terrazzo",
+      "BLK_slab_worn",
+      "BLK_galvanized",
+      "BLK_steel",
+      "BLK_cable",
+      "BLK_plastic",
+      "BLK_paper",
+      "BLK_aluminium",
+      "BLK_amber",
+      "BLK_rubber"
+     ],
+     "mib": 122.971
+    },
+    "Detalle": {
+     "nombre": "SM_PAR_1_parque_Detalle",
+     "archivo": "modelos/PAR_1_parque/SM_PAR_1_parque_Detalle.glb",
+     "triangulos": 927974,
+     "ranuras": [
+      "BLK_paint_white",
+      "BLK_metal_rust",
+      "BLK_mortar",
+      "BLK_concrete",
+      "BLK_locker_grey",
+      "BLK_aluminium",
+      "BLK_brass",
+      "BLK_steel",
+      "BLK_cardboard",
+      "BLK_plywood",
+      "BLK_metal_paint",
+      "BLK_rubber",
+      "BLK_plastic",
+      "BLK_cable",
+      "BLK_polymer",
+      "BLK_paper",
+      "BLK_amber",
+      "BLK_plaster",
+      "BLK_galvanized",
+      "BLK_linen",
+      "BLK_plastic_blue",
+      "BLK_lona",
+      "BLK_burlap",
+      "BLK_wool_blue",
+      "BLK_wood_grey",
+      "BLK_roof_metal",
+      "BLK_roof_metal_light",
+      "BLK_wood_worn",
+      "BLK_paint_yellow",
+      "BLK_wood"
+     ],
+     "mib": 40.161
+    },
+    "Vidrio": {
+     "nombre": "SM_PAR_1_parque_Vidrio",
+     "archivo": "modelos/PAR_1_parque/SM_PAR_1_parque_Vidrio.glb",
+     "triangulos": 259714,
+     "ranuras": [
+      "BLK_glass"
+     ],
+     "mib": 9.308
+    },
+    "Pavimento": {
+     "nombre": "SM_PAR_1_parque_Pavimento",
+     "archivo": "modelos/PAR_1_parque/SM_PAR_1_parque_Pavimento.glb",
+     "triangulos": 251842,
+     "ranuras": [
+      "BLK_concrete",
+      "BLK_slab_worn"
+     ],
+     "mib": 11.21
+    },
+    "Grafiti": {
+     "nombre": "SM_PAR_1_parque_Grafiti",
+     "archivo": "modelos/PAR_1_parque/SM_PAR_1_parque_Grafiti.glb",
+     "triangulos": 105478,
+     "ranuras": [
+      "BLK_PAR_1_parque_grafiti"
+     ],
+     "mib": 2.329
+    },
+    "Colision": {
+     "nombre": "SM_PAR_1_parque_Colision",
+     "archivo": "modelos/PAR_1_parque/SM_PAR_1_parque_Colision.glb",
+     "triangulos": 140376,
+     "ranuras": [
+      "BLK_colision"
+     ],
+     "mib": 9.637
+    }
+   },
+   "piezas": 558,
+   "texturas": {},
+   "orientacion": {
+    "invertidas": 0,
+    "costuras": 0
+   },
+   "focos_m_blender": [
+    [
+     -29.15,
+     -13.75,
+     2.54
+    ],
+    [
+     -28.7,
+     -6.325,
+     2.54
+    ],
+    [
+     -30.35,
+     -10.625,
+     2.54
+    ],
+    [
+     -30.35,
+     -3.925,
+     2.54
+    ],
+    [
+     -29.25,
+     0.425,
+     2.69
+    ],
+    [
+     -32.05,
+     0.475,
+     2.54
+    ],
+    [
+     -28.35,
+     5.375,
+     2.54
+    ],
+    [
+     -28.95,
+     10.475,
+     2.54
+    ],
+    [
+     -22.55,
+     -14.2,
+     2.375
+    ],
+    [
+     -22.55,
+     -9.5,
+     2.41
+    ],
+    [
+     -22.55,
+     -4.5,
+     2.41
+    ],
+    [
+     -22.55,
+     0.5,
+     2.41
+    ],
+    [
+     -22.55,
+     5.5,
+     2.41
+    ],
+    [
+     -22.55,
+     10.2,
+     2.375
+    ],
+    [
+     0.0,
+     0.2,
+     3.67
+    ],
+    [
+     0.0,
+     -20.0,
+     2.51
+    ],
+    [
+     6.4,
+     -14.3,
+     2.51
+    ],
+    [
+     -0.5,
+     -8.6,
+     2.51
+    ],
+    [
+     -6.9,
+     -14.3,
+     2.51
+    ],
+    [
+     -15.0,
+     -6.1,
+     2.485
+    ],
+    [
+     -15.0,
+     -2.5,
+     2.51
+    ],
+    [
+     -15.0,
+     1.1,
+     2.485
+    ],
+    [
+     -16.4,
+     -17.4,
+     1.36
+    ],
+    [
+     -10.1,
+     -21.1,
+     1.36
+    ],
+    [
+     9.9,
+     -16.4,
+     1.36
+    ],
+    [
+     9.2,
+     -22.8,
+     1.36
+    ],
+    [
+     11.0,
+     11.6,
+     1.3
+    ],
+    [
+     -18.4,
+     -23.4,
+     1.36
+    ],
+    [
+     -8.424,
+     20.75,
+     3.496
+    ],
+    [
+     -7.132,
+     20.75,
+     4.982
+    ],
+    [
+     -4.513,
+     20.75,
+     6.495
+    ],
+    [
+     -2.065,
+     20.75,
+     6.752
+    ],
+    [
+     -3.0,
+     22.5,
+     4.2
+    ],
+    [
+     -12.52,
+     25.28,
+     2.42
+    ],
+    [
+     6.58,
+     25.28,
+     2.44
+    ],
+    [
+     -7.309,
+     11.16,
+     1.955
+    ],
+    [
+     -3.0,
+     10.4,
+     1.955
+    ],
+    [
+     1.309,
+     11.16,
+     1.955
+    ],
+    [
+     28.83,
+     26.02,
+     2.141
+    ],
+    [
+     26.43,
+     26.02,
+     2.141
+    ],
+    [
+     32.32,
+     19.77,
+     2.141
+    ],
+    [
+     32.32,
+     22.17,
+     2.141
+    ],
+    [
+     27.6,
+     -14.0,
+     1.2
+    ],
+    [
+     -6.4,
+     -20.0,
+     3.16
+    ],
+    [
+     6.4,
+     -8.6,
+     3.16
+    ],
+    [
+     -7.4,
+     -8.6,
+     3.16
+    ],
+    [
+     -7.4,
+     -4.6,
+     3.16
+    ],
+    [
+     -7.4,
+     6.4,
+     3.16
+    ],
+    [
+     13.4,
+     -9.4,
+     3.16
+    ],
+    [
+     -19.8,
+     -19.0,
+     3.16
+    ]
+   ],
+   "medidas_estructura_m": {
+    "x": 71.752,
+    "y": 61.752,
+    "z": 10.774,
+    "min": [
+     -35.876,
+     -30.876,
+     -0.1
+    ],
+    "max": [
+     35.876,
+     30.876,
+     10.674
+    ]
+   },
+   "medidas_m": {
+    "x": 71.752,
+    "y": 61.752,
+    "z": 10.774,
+    "min": [
+     -35.876,
+     -30.876,
+     -0.1
+    ],
+    "max": [
+     35.876,
+     30.876,
+     10.674
+    ],
+    "nota": "ejes de Blender (z arriba, metros); entrada principal hacia -y; pivote = centro del parque (bajo el quiosco) a nivel del terreno. Lo del retén de la calle rebasa la barda."
+   },
+   "triangulos": {
+    "unicos": 26654955,
+    "en_escena": 47874154
+   },
+   "comprobaciones": {
+    "orientacion_sin_islas_invertidas": true,
+    "materiales_con_especificacion": true,
+    "base_en_suelo": true,
+    "instancias_completas": true,
+    "piezas_presentes": true
+   },
+   "ok": true,
+   "mib_total": 1147.8,
+   "fachada_principal": {
+    "eje_blender": "-y",
+    "rasgo": "arco de entrada del parque con el portón y el nido de ametralladora; el edificio con portal queda a la izquierda (-x), la cancha a la derecha (+x) y la concha al fondo (+y)"
+   },
+   "materiales_atlas": {
+    "BLK_PAR_1_parque_grafiti": {
+     "maestro": "M_BLK_Grafiti",
+     "texturas": {
+      "BC": "T_PAR_1_parque_grafiti_BC"
+     },
+     "Rugosidad": 0.72,
+     "dos_caras": false,
+     "nota": "calcas de malla a 1,5 mm del muro; alfa enmascarado (dither), malla sin Nanite"
+    }
+   },
+   "ficha": "modelos/PAR_1_parque/PAR_1_parque.json"
   }
  }
 }

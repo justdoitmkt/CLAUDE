@@ -226,7 +226,7 @@ entradas: la principal al sur (arco CITY PARK) y el portón de la cancha al orie
   la azotea depende de la escalera marina. El peralte de las gradas es de 45 cm: sube `Max Step Height` a 45 en tu personaje o deja que las salte.
 - **Piezas sueltas, grafiti, madera y colisión:** igual que en la escuela (§3.6). En el Outliner quedan en `BLK_PAR_1_parque/Muebles y juegos`, `Campamento`, `Barda y accesos`,
   `Municion y viveres`, `Azotea` y `Alambre`.
-- **Peso:** @@PESO@@
+- **Peso:** 26,7 millones de triángulos únicos (48 en escena, porque los muebles y costales se repiten como copias) en 558 piezas distintas colocadas 1 843 veces. Todo va con Nanite salvo el vidrio. Las seis tiendas de lona son lo más pesado (unos 540 000 cada una).
 
 ## 4. Pasos
 1. **Copia la carpeta `kit_ue5` completa a disco**, fuera de `Content/` (por ejemplo junto al `.uproject`).

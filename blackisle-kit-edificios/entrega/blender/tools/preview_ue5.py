@@ -226,13 +226,23 @@ def build_material(name, spec, tdir_c, tdir_m):
     return mat
 
 
-def _detalle(f, vistas):
+def _centro(kit, p):
+    """Centro de la caja de la pieza en sus ejes de Blender, leído del encabezado del GLB (los cables tienen el origen lejos de su malla)."""
+    with open(os.path.join(kit, p["archivo"]), "rb") as h:
+        b = h.read(20)
+        j = json.loads(h.read(int.from_bytes(b[12:16], "little")))
+    A = [j["accessors"][q["attributes"]["POSITION"]] for m in j["meshes"] for q in m["primitives"]]
+    c = [(min(a["min"][i] for a in A) + max(a["max"][i] for a in A)) / 2 for i in range(3)]
+    return Vector((c[0], -c[2], c[1]))
+
+
+def _detalle(f, vistas, kit):
     """Qué piezas ve cada tanda y con cuánto detalle: completas a menos de 9 m de la cámara; más lejos se aligeran (en Unreal lo hace Nanite)."""
-    out = {}
+    out, cen = {}, [_centro(kit, p) for p in f["piezas"]]
     for q in f["instancias"]:
         dim = f["piezas"][q["p"]].get("dim_m", (4, 4, 4))
         ra = 0.5 * math.sqrt(sum(x * x for x in dim))
-        z0 = Vector(q["t"]) + Vector((0, 0, dim[2] / 2))
+        z0 = Matrix(q["r"]) @ cen[q["p"]] + Vector(q["t"])
         for (_, c, t, lens) in vistas:
             e, v = (Vector(t) - Vector(c)).normalized(), z0 - Vector(c)
             prof = v.dot(e)
@@ -263,7 +273,7 @@ def pon_piezas(kit, d, sc, vistas=None):
     """Piezas compartidas de la ficha: una malla por archivo y un objeto enlazado por instancia (como el importador de Unreal)."""
     f = json.load(open(os.path.join(kit, d["ficha"])))
     lib = {}
-    det = _detalle(f, vistas) if vistas else None
+    det = _detalle(f, vistas, kit) if vistas else None
     for i, p in enumerate(f["piezas"]):
         lib[i] = []
         if det is not None and i not in det:

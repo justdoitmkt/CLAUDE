@@ -1219,4 +1219,54 @@ cerrados y de la escuela no se modificaron.
 Sin fuente que las respalde (salen de proporción y experiencia): farol de 3,45 m, adoquín hexagonal de 40 cm, peralte de 45 cm de las gradas curvas (son
 asientos, no escalones), radiador, rin y tamaño de los letreros.
 
-@@RESTO@@
+**Decisiones técnicas**
+- Tiendas (`kit/parque_tienda.py`): la lona cae por simulación propia de tela (longitudes fijas entre cumbrera, estacas y vientos), no por un prisma con ruido. Costuras,
+  ojillos, remiendos cosidos, puertas recogidas con cinta, faldón pisado con ladrillos y vientos a blocks. Unos 540 000 triángulos cada una.
+- Material nuevo `lona` (T32, `tools/texturas_parque.py`): la T15 que usaba la escuela trae manchas en anillo cada metro y se repetían a la vista en paños grandes.
+- La mesa de radio, las barricadas y los parches de azotea del parque son versiones propias en `kit/parque_base.py`: corrigen defectos de las piezas de la escuela sin tocarla.
+- Vistas: `preview_ue5.py --solo` aligera las piezas según la distancia a la cámara (malla completa a menos de 9 m). Con las 558 piezas completas no cabía en memoria.
+- `tools/rehornea_pieza.py`: vuelve a hornear una pieza suelta con los mismos pasos que el modelo completo y actualiza la ficha. Se usó con los parches de azotea.
+- `esc_graffiti.py` reconoce también las barricadas del parque; para la escuela el resultado es el mismo.
+
+**Pruebas** (sobre el modelo armado, después de los últimos cambios)
+| Prueba | Resultado |
+|---|---|
+| Recorrido (cápsula de 28 cm de radio, 1,75 m, escalón de 45 cm) | 19 de 19 zonas, entre 97,5 y 100 % del piso alcanzado; a la azotea, solo por la escalera marina |
+| Choques entre piezas | 0 |
+| Apoyos | los avisos que quedan son piezas fijas a muro, colgadas o de equilibrio (rejas, tubería, luminarias, cables); revisados |
+| Grafiti | 47 de 47 en muros y barda, 13 de 13 en curvas |
+| Rendijas de luz en interiores | 0 |
+
+**Defectos encontrados al revisar y corregidos**
+| Defecto | Corrección |
+|---|---|
+| Tiendas como prismas planos, con manchas repetidas y parches pegados | módulo nuevo con caída de tela y textura propia |
+| Tablero de corcho de la guardia encima de una ventana | movido al paño libre |
+| Cables de batería de la radio con dobleces en ángulo recto y bajada de antena que subía a media nada | cables en curva suelta; la antena va cinchada a la columna |
+| Láminas de la barda que se cruzaban en el traslape | montadas a la altura real de la onda |
+| Parches de azotea lisos como cartulina; el primer arreglo dejaba manchas en cuadritos | orilla rasgada, chapopote, arrugas, una esquina levantada y desgarres de contorno irregular |
+| Tabiques sin recorte en los vanos y esquinas abiertas en la concha | rehechos |
+| Paso cerrado en baños y bodega (lo atrapó la prueba de recorrido) | muebles recorridos |
+
+**Cifras del horneado final** (`kit_ue5/modelos/PAR_1_parque`; el primero se repitió después de corregir lo de arriba):
+| Parte | Triángulos |
+|---|---|
+| Estructura | 2 570 279 |
+| Detalle | 927 974 |
+| Vidrio | 259 714 |
+| Pavimento | 251 842 |
+| Grafiti | 105 478 |
+| Colision | 140 376 |
+| Piezas sueltas | 558 únicas, 1 843 colocadas |
+| **Total** | **26 654 955 únicos · 47 874 154 en escena · 1148 MiB de GLB** |
+
+ZIP: `BLACKISLE_UE5_PAR_1_parque.zip` más `_parte2`, `_parte3` y `_parte4` (96, 96, 96 y 32 MB) y `BLACKISLE_UE5_base.zip` rehecho (98 MB: manifiesto, importador, LEEME y las 12
+texturas de la serie; el siguiente asentamiento con texturas nuevas necesitará una segunda parte de la base). El ZIP común, los de la escuela y los de los 13 modelos no
+se tocaron. Se simuló la instalación (descomprimir todo en una carpeta vacía): 628 mallas y 124 texturas, ninguna falta.
+
+**Por debajo del estándar o sin comprobar** (dicho tal cual, R-AAA 6):
+- No se ha probado dentro de Unreal: aquí no está instalado. El importador se revisó por sintaxis y contra los archivos del ZIP.
+- La colisión de los muebles es la malla completa (*Complex as Simple*): correcta, pero cara para consola.
+- Las tres trincheras del tiro al blanco y varias de las barricadas repiten módulo: a lo lejos se nota la junta recta entre tramos de costales.
+- El óxido del contenedor de armas repite su textura y se nota en los paños largos.
+- La vegetación seca y los árboles son malla, sin viento ni niveles de detalle propios.

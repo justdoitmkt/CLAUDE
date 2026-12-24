@@ -10,12 +10,13 @@ Los archivos viven en GitHub, en la rama `claude/gracious-dirac-5f11li`: no cadu
 | Paquete | Enlace |
 |---|---|
 | Texturas comunes | [parte 1](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_comun.zip) (96 MB) · [parte 2](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_comun_parte2.zip) (9 MB) |
-| Base (importador, instrucciones, texturas de la serie de saqueadores) | [descargar](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_base.zip) (87 MB) |
+| Base (importador, instrucciones, texturas de la serie de saqueadores) | [descargar](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_base.zip) (98 MB) |
 
 ## Asentamientos de saqueadores
 | Modelo | Enlace |
 |---|---|
 | Escuela abandonada (ESC_1) | [parte 1](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_ESC_1_escuela.zip) (96 MB) · [parte 2](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_ESC_1_escuela_parte2.zip) (96 MB) · [parte 3](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_ESC_1_escuela_parte3.zip) (77 MB) |
+| Campamento en el parque (PAR_1) | [parte 1](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_PAR_1_parque.zip) (96 MB) · [parte 2](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_PAR_1_parque_parte2.zip) (96 MB) · [parte 3](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_PAR_1_parque_parte3.zip) (96 MB) · [parte 4](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/kit_ue5_descargas/BLACKISLE_UE5_PAR_1_parque_parte4.zip) (32 MB) |
 
 ## Los 13 modelos anteriores
 El ZIP para Unreal que está aquí es el de **noviembre**. La versión final de **diciembre** tiene mucho más detalle; de nueve modelos está
@@ -39,4 +40,5 @@ aquí como archivo de Blender. Los dos militares casi no cambiaron entre una y o
 
 ## Vistas
 - Escuela, hoja de resumen: [ver](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5/ESC_1_escuela_hoja.jpg) (2 MB)
+- Parque, hoja de resumen: [ver](https://github.com/justdoitmkt/CLAUDE/raw/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5/PAR_1_parque_hoja.jpg)
 - Todas las vistas: [carpeta](https://github.com/justdoitmkt/CLAUDE/tree/claude/gracious-dirac-5f11li/blackisle-kit-edificios/entrega/render_qa/ue5)
