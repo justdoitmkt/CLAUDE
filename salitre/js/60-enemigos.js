@@ -183,7 +183,7 @@ const Ent = {
     const t = TIPO[ti], ms = t.mod.filter(m => Modelos.t[m]); const mo = o.mod || ms[Math.random() * ms.length | 0]; if (!mo) return null; const tin = t.jefe ? (ti === 'cuervo' ? 1 : 0) : Math.random() * (t.hum ? 2 : 4) | 0, pk = mo + tin; let c = (this.pool[pk] || []).pop();
     if (!c) { if (t.bes) { const m = matBestia(mo); c = { m: new THREE.Mesh(Modelos.t[mo].g, m), u: m.userData.u }; c.m.castShadow = c.m.receiveShadow = true; c.m.rotation.order = 'YXZ'; } else c = new Cuerpo(mo, tin); }
     c.m.scale.setScalar(o.esc || (t.jefe ? (ti === 'cuervo' ? 1.1 : 1) : .95 + Math.random() * .12)); c.m.rotation.set(0, 0, 0); G.escena.add(c.m); const f = 1 + (P.nivel - 1) * .045;
-    const e = Object.assign({ ti, t, c, pk, id: ++this.n, d: Math.hypot(x - P.x, z - P.z), dy: 0, x, y, z, vy: 0, a: Math.random() * TAU, hp: t.hp * f * (o.hp || 1), max: t.hp * f * (o.hp || 1), est: 'quieto', f: Math.random() * 9, vel: 0, tA: 0, tG: 0, tV: Math.random(), tS: 2 + Math.random() * 7, vx: 0, vz: 0, dx: 0, dz: 0, atu: 0, gol: 0, ax: x, az: z, lado: Math.random() < .5 ? 1 : -1, sem: Math.random(), corre: Math.random() < (Cielo.noche > .5 ? .75 : .4), vm: .85 + Math.random() * .3 }, o); if (o.esc && typeof o.esc === 'number') delete e.esc;
+    const e = Object.assign({ ti, t, c, pk, id: ++this.n, d: Math.hypot(x - P.x, z - P.z), dy: 0, x, y, z, vy: 0, a: Math.random() * TAU, hp: t.hp * f * (o.hp || 1), max: t.hp * f * (o.hp || 1), est: 'quieto', f: Math.random() * 9, vel: 0, tA: 0, tG: 0, tV: Math.random(), tS: 2 + Math.random() * 7, vx: 0, vz: 0, dx: 0, dz: 0, atu: 0, gol: 0, ax: x, az: z, lado: Math.random() < .5 ? 1 : -1, sem: Math.random(), corre: Math.random() < (Cielo.noche > .5 ? .75 : .4), vm: .85 + Math.random() * .3, vl: .55 + Math.random() * .75 }, o); if (o.esc && typeof o.esc === 'number') delete e.esc;
     if (t.hum) { const L = P.nivel < 4 ? ['m1911', 'glock', 'r870', 'uzi', 'w94'] : P.nivel < 9 ? ['uzi', 'r870', 'ak', 'mp5', 'w94', 'm29'] : ['ak', 'm4', 'mp5', 'r700', 'r870', 'm60']; e.arma = o.arma || L[Math.random() * L.length | 0]; const M = Modelos.t[e.arma]; e.arM = new THREE.Mesh(M.g, M.mat); e.arM.castShadow = true; e.c.m.add(e.arM); e.bal = AR[e.arma].cap; e.tR = 0; e.gra = e.gra ?? (Math.random() < .3 + P.nivel * .02 ? 1 : 0) + (t.jefe ? 3 : 0); e.lan = 0; e.rec = 0; }
     this.l.push(e); if (e.clave) this.cla.set(e.clave, (this.cla.get(e.clave) || 0) + 1); this.pose(e, .016); return e;
   },
@@ -334,6 +334,8 @@ const Ent = {
     const f = Nav.campo(k, x, z, y, sx, sz, su, J.t); if (!Nav.sigue(f, e.x, e.z, o) && !sig) this.porPuerta(e, P.x, P.z, o);
   },
   mueve(e, dt, vx, vz) {
+    // Seguro: una velocidad inválida borraría el modelo de la pantalla
+    if (!Number.isFinite(vx + vz)) { vx = vz = 0; e.rit = undefined; } if (!Number.isFinite(e.vx + e.vz)) e.vx = e.vz = 0;
     const k = Math.min(1, dt * 9); e.vx += (vx - e.vx) * k; e.vz += (vz - e.vz) * k; e.vel = Math.hypot(e.vx, e.vz); const t = e.t, ox = e.x, oz = e.z; if (e.des > 0) { e.des -= dt; const s = Math.sin(1.25 * e.lado), c = Math.cos(1.25), q = e.vx; e.vx = e.vx * c + e.vz * s; e.vz = e.vz * c - q * s; }
     if (e.brinco > 0) { e.brinco -= dt; e.x += e.bx * dt; e.z += e.bz * dt; e.y += (e.by - e.y) * Math.min(1, dt * 8); return; }
     if (e.vel > .02) {
