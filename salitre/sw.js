@@ -1,12 +1,12 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "9ef1bf0e16e2", NV = 12, F = [
+const V = "1fb7b3821d44", NV = 13, F = [
   ["index.html",22972,"d9167e6635"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
   ["lib/three.min.js",669884,"170c6789f4"],
   ["js/00-base.js",3920,"f227849912"],
-  ["js/01-version.js",121,"ff4832d258"],
+  ["js/01-version.js",121,"08377a5328"],
   ["js/10-mundo.js",15065,"3f72c09795"],
   ["js/20-grafica.js",40128,"7b69b18bef"],
   ["js/21-imagen.js",12481,"3a61af226f"],
@@ -17,7 +17,7 @@ const V = "9ef1bf0e16e2", NV = 12, F = [
   ["js/50-objetos.js",19308,"5638b9c00c"],
   ["js/55-audio.js",17226,"991a0f4601"],
   ["js/59-cerebro.js",9570,"2b9d5747d4"],
-  ["js/60-enemigos.js",95597,"c75efa5e0b"],
+  ["js/60-enemigos.js",95640,"8f6ea6b682"],
   ["js/62-manos.js",63633,"520207c1f2"],
   ["js/65-jugador.js",37111,"8a2d556597"],
   ["js/70-mecanicas.js",34030,"60f27be058"],
@@ -25,7 +25,7 @@ const V = "9ef1bf0e16e2", NV = 12, F = [
   ["js/72-historia.js",49724,"306db91f8a"],
   ["js/75-interfaz.js",47822,"87facb7de5"],
   ["js/76-tienda.js",11472,"440e2d3bad"],
-  ["js/80-juego.js",68367,"0c11480593"],
+  ["js/80-juego.js",68369,"6aa97159c3"],
   ["js/81-nueva.js",3642,"42e51708f6"],
   ["iconos/180.png",21665,"92b3e2e4d2"],
   ["iconos/192.png",23410,"4487f9b5f3"],
