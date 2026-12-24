@@ -11,9 +11,9 @@ const Foto = {
   },
   // Vista de lado, cañón a la izquierda. c.e = píxeles por metro
   lado(k, mn, mx, obj, W = 512) { if (this.m[k]) return this.m[k]; const l = (mx[2] - mn[2]) * .53, h = (mx[1] - mn[1]) * .56, H = Math.max(16, Math.round(W * h / l)), cam = new THREE.OrthographicCamera(-l, l, h, -h, .01, 9); cam.position.set(-3, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2); cam.lookAt(0, cam.position.y, cam.position.z); const c = this.saca(k, W, H, obj, cam); c.e = W / 2 / l; return c; },
-  arma(id) { const M = Modelos.t[id]; if (!M) return null; despiezar(id); return this.lado('a:' + id, M.mn, M.mx, [new THREE.Mesh(M.g, M.matV)]); },
+  arma(id) { const M = Modelos.t[id]; if (!M) return null; return this.lado('a:' + id, M.mn, M.mx, Armeria.mallas(id)); },
   // Cuerpo del arma y su pieza móvil por separado
-  partes(id) { const M = Modelos.t[id], z = despiezar(id), mv = ['corr', 'perno', 'bomba', 'lev'].find(k => z[k]); return [this.lado('p:' + id, M.mn, M.mx, Object.keys(z).filter(k => k !== mv).map(k => new THREE.Mesh(z[k], M.matV))), mv ? this.lado('q:' + id, M.mn, M.mx, [new THREE.Mesh(z[mv], M.matV)]) : null]; },
+  partes(id) { const M = Modelos.t[id], z = despiezar(id), mv = ['corr', 'perno', 'bomba', 'lev'].find(k => z[k]); return [this.lado('p:' + id, M.mn, M.mx, Armeria.mallas(id, Object.keys(z).filter(k => k !== mv))), mv ? this.lado('q:' + id, M.mn, M.mx, Armeria.mallas(id, [mv])) : null]; },
   bestia(n) { const M = Modelos.t[n]; return this.lado('b:' + n, M.mn, M.mx, [new THREE.Mesh(M.g, M.mat)]); },
   // Cuerpo de frente, brazos caídos. y0–y1: fracción de la estatura que se encuadra
   cuerpo(n, y0 = -.02, y1 = 1.03, W = 300) {

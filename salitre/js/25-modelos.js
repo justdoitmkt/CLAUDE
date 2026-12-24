@@ -1,7 +1,7 @@
 'use strict';
 // ───────── Carga del paquete de modelos (datos/modelos.bin) ─────────
 // Brillo, dureza y relieve por modelo
-const BRILLOS = { vocho: [.75, 46, .5], sedan: [.5, 30, .8], camioneta: [.5, 30, .8], bomba: [.45, 28, .8], saguaro: [.08, 10, 1.5], coyote: [.05, 10, 1], alacran: [.5, 34, 1.2], soldado: [.2, 20, 1], granada: [.4, 30, 1], molotov: [.8, 50, .6] };
+const BRILLOS = { vocho: [.75, 46, .5], sedan: [.5, 30, .8], camioneta: [.5, 30, .8], bomba: [.45, 28, .8], saguaro: [.08, 10, 1.5], coyote: [.05, 10, 1], alacran: [.5, 34, 1.2], soldado: [.2, 20, 1] };
 const Modelos = {
   t: {},
   async cargar() {
@@ -13,6 +13,6 @@ const Modelos = {
       if (e.j) { g.setAttribute('skinIndex', new THREE.BufferAttribute(v(Uint8Array, e.j), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(v(Uint8Array, e.w), 4, true)); }
       const im = await aImagen(buf.slice(B + e.t[0], B + e.t[0] + e.t[1]), 'image/jpeg'), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true;
       this.t[k] = { g, tex: t, h: e.h, mn: e.mn, mx: e.mx, mat: lucir(new THREE.MeshLambertMaterial({ map: t }), ...(BRILLOS[k] || [.12, 14, 1])) };
-    }));
+    })); await Armeria.cargar();
   }
 };

@@ -22,7 +22,7 @@ const Nueva = {
   // En el menú entra sola; a media partida espera a la pausa o al menú
   aplica() {
     if (!this.lista) return; if (!J.menu) { this.di('Hay versión nueva lista'); UI.aviso('Hay versión nueva: entra al salir al menú', 1); return; } let a = 0; try { a = +sessionStorage.getItem('salitre_act') || 0; } catch (e) { }
-    if (document.querySelector('#cod.on,#guia.on') || Date.now() - a < 20000) { this.di('Versión nueva lista: cierra el juego y ábrelo otra vez'); return; } this.di('Abriendo la versión nueva…'); setTimeout(() => { if (J.menu) this.reabre(); }, 900);
+    if (document.querySelector('#cod.on,#guia.on,#cred.on') || Date.now() - a < 20000) { this.di('Versión nueva lista: cierra el juego y ábrelo otra vez'); return; } this.di('Abriendo la versión nueva…'); setTimeout(() => { if (J.menu) this.reabre(); }, 900);
   },
   reabre() { try { sessionStorage.setItem('salitre_act', Date.now()); } catch (e) { } J.guardaSusp(); location.reload(); },
 };

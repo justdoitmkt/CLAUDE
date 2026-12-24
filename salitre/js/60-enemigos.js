@@ -177,7 +177,7 @@ const Trazas = { l: [], pon(a, b, c, d, e, f, col = 0) { this.l.push([a, b, c, d
 const _bo = { x: 0, y: 0, z: 0 };
 const Ent = {
   l: [], cue: [], pro: [], fue: [], pool: {}, n: 0, tDir: 2, tHor: 0, hQ: 0, paz: 99, zo: new Map(), mano: 1, rinas: 0, npc: null, cla: new Map(), fr: 0,
-  limpiar() { for (const e of this.l.concat(this.cue)) this.guardar(e); for (const q of this.sue) G.escena.remove(q.m); this.sue.length = 0; this.esq.length = 0; this.l.length = this.cue.length = this.pro.length = this.fue.length = 0; this.cla.clear(); Nav.cs.clear(); this.zo.clear(); this.paz = 0; this.hQ = 0; this.horda = 0; this.hostiles = this.rinas = 0; },
+  limpiar() { for (const e of this.l.concat(this.cue)) this.guardar(e); for (const q of this.sue) G.escena.remove(q.m); this.sue.length = 0; this.esq.length = 0; this.l.length = this.cue.length = this.pro.length = this.fue.length = 0; this.cla.clear(); Nav.cs.clear(); this.zo.clear(); this.paz = 0; this.hQ = 0; this.horda = 0; this.hostiles = this.rinas = 0; this.cama = null; },
   guardar(e) { G.escena.remove(e.c.m); if (e.arM) e.c.m.remove(e.arM); e.c.nueva = true; e.c.hy = undefined; (this.pool[e.pk] || (this.pool[e.pk] = [])).push(e.c); },
   sacar(ti, x, y, z, o = {}) {
     const t = TIPO[ti], ms = t.mod.filter(m => Modelos.t[m]); const mo = o.mod || ms[Math.random() * ms.length | 0]; if (!mo) return null; const tin = t.jefe ? (ti === 'cuervo' ? 1 : 0) : Math.random() * (t.hum ? 2 : 4) | 0, pk = mo + tin; let c = (this.pool[pk] || []).pop();
@@ -190,8 +190,27 @@ const Ent = {
   quitar(e, i) { e.ido = 1; const z = e.zk && this.zo.get(e.zk); if (z) z.n++; if (e.clave) { const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.guardar(e); this.l.splice(i, 1); },
 
   // ── Aparición ligada a pisos y lugares ──
+  /* Quién ocupa cada edificio. Se decide una vez por edificio y casi siempre es nadie: más o menos una de cada tres casas trae a alguien.
+     Devuelve null si el edificio usa su población de siempre (radio, cuartel, mina, búnker y todo el prólogo). */
+  inquilinos(e) {
+    const M = Mision.e, pro = M.d && M.d.prologo; if (!M.hechas.prologo || M.act === 'prologo' || /^(radio|cuartel|bunker|mina)$/.test(e.uso)) return null;
+    if (e.id === this.cama || (J.ini && e.id === J.ini.ed) || (pro && e.id === pro.re)) return []; // donde duermes no hay nadie
+    const r = Azar(hash(e.sem, 4711, 3)), v = r.ran(0, 1), mi = M.act && M.d && M.d[M.act], ob = !!mi && mi.ed === e.id, casa = e.uso === 'casa' || e.uso === 'motel', gr = e.w * e.d >= 20 || e.pisos > 2 || /^(hotel|deptos|hospital|oficina|banco|casino|cine|policia|bodega)$/.test(e.uso);
+    const alto = Math.min(e.pisos, 3), f0 = r.si(.65) ? 0 : r.ent(0, alto - 1), L = [], pon = (ti, n, f) => { for (let i = 0; i < n; i++) L.push({ ti, f }); };
+    if (ob || v < (casa || !gr ? .14 : .24)) { const n = (gr || ob ? 3 : 2) + (P.nivel >= 8 ? 1 : 0); pon('saqueador', n - 1, ob ? 0 : f0); pon('saqueador', 1, alto > 1 ? (ob ? 1 : f0 ? f0 - 1 : 1) : 0); return L; }
+    if (gr) return null; if (v < (casa ? .29 : .36)) pon('seco', 1 + (r.si(.45) ? 1 : 0) + (e.w * e.d >= 12 && r.si(.4) ? 1 : 0), f0); else if (v < (casa ? .34 : .39)) r.si(.55) ? pon('alacran', 1, 0) : pon('coyote', 2, 0);
+    return L;
+  },
   pisoListo(p) {
-    const e = p.e, f = p.f, k = e.id + ':' + f; if (this.cla.has(k) || Mision.limpio(e.id)) return; const m = mod['n:' + k]; let mu = 0; if (m) { if (J.dia - m.d >= 3) delete mod['n:' + k]; else mu = m.m; }
+    const e = p.e, f = p.f, k = e.id + ':' + f, k0 = k; if (this.cla.has(k) || Mision.limpio(e.id)) return; const m = mod['n:' + k]; let mu = 0; if (m) { if (J.dia - m.d >= 3) delete mod['n:' + k]; else mu = m.m; }
+    if (J.t0 < 4 && Sec.edificio(P.x, P.z, .5) === e) this.cama = e.id; const I = this.inquilinos(e);
+    if (I) {
+      let i = 0; for (const q of I) if (q.f === f && i++ >= mu && this.l.length < 24) for (let k = 0, R = e.D.pis[f].R; k < 14; k++) {
+        const c = suerte.de(suerte.de(R).cel), x = e.x + c[0] * 4 + suerte.ran(.8, 3.2), z = e.z + c[1] * 4 + suerte.ran(.8, 3.2), y = e.y + f * e.H; if (Math.hypot(x - P.x, z - P.z) < 6 && Math.abs(P.y - y) < 2 || ocupado(x, z, y + .3, y + 1.6, .34)) continue;
+        this.sacar(q.ti, x, y, z, { clave: k0, piso: k0, casa: e.id }); break;
+      }
+      return;
+    }
     const r = Azar(hash(e.sem, f, 991)), D = { casa: .5, hotel: .75, deptos: .7, hospital: 1.3, oficina: .7, banco: .8, casino: 1, cine: 1.2, policia: 1, radio: 1, bodega: 1, cantina: .7, mina: 1.4, bunker: 1.5, cuartel: .6, mercado: 1 }[e.uso] ?? .55;
     let n = Math.max(0, Math.floor(r.ran(-.6, 1.9) * D * Math.sqrt(e.w * e.d) / 3.6)); const cen = e.principal && e.uso === 'radio'; if (cen) n = f === e.pisos - 1 ? 3 : 3; const R = e.D.pis[f].R;
     for (let i = 0; i < n; i++) { const c = r.de(r.de(R).cel), x = e.x + c[0] * 4 + r.ran(1, 3), z = e.z + c[1] * 4 + r.ran(1, 3); if (i < mu) continue; const y = e.y + f * e.H; if (Math.hypot(x - P.x, z - P.z) < 5 && Math.abs(P.y - y) < 2) continue; if (choques(x - .35, z - .35, x + .35, z + .35, B => B.y0 < y + 1.6 && B.y1 > y + .3)) continue; const jefe = cen && f === e.pisos - 1 && i === 0 && !mod['jefe:' + e.id]; this.sacar(jefe ? 'bruto' : cen || e.uso === 'cuartel' || e.uso === 'bunker' || e.uso === 'policia' && r.si(.4) ? 'soldado' : e.uso === 'mina' && r.si(.4) ? 'alacran' : 'seco', x, y, z, { clave: k, piso: k, rad: jefe ? e.id : 0 }); }
@@ -233,7 +252,7 @@ const Ent = {
   ruido(x, z, r, de) {
     const E = Sec.edificio(x, z, .1), pro = Mision.e && Mision.e.act === 'prologo', ci = Mundo.ciudadEn(Math.floor(x / CH), Math.floor(z / CH)); let cu = pro ? 2 : ci && ci.capital ? 6 : 4; const L = [];
     for (const e of this.l) {
-      if (e === de || e.est === 'rina') continue; if (!e.t.hum && (e.est === 'caza' || e.est === 'va' && e.corre2)) cu--; const d = Math.hypot(e.x - x, e.z - z); if (e.est === 'caza') { if (e.tSin > 1.5 && !e.t.jefe && d < r * .7) e.uv = { x, y: e.y, z }; continue; }
+      if (e === de || e.est === 'rina') continue; if (e.casa && e.est !== 'caza' && !(E && E.id === e.casa) && Math.hypot(e.x - x, e.z - z) > 10) continue; if (!e.t.hum && (e.est === 'caza' || e.est === 'va' && e.corre2)) cu--; const d = Math.hypot(e.x - x, e.z - z); if (e.est === 'caza') { if (e.tSin > 1.5 && !e.t.jefe && d < r * .7) e.uv = { x, y: e.y, z }; continue; }
       if (de && BANDO[de.ti] === BANDO[e.ti] && !e.t.hum) continue; const R = r * e.t.oir * ((e.E || null) !== (E || null) ? .55 : 1); if (d < R) L.push([d, R, e]);
     }
     L.sort((a, b) => a[0] - b[0]); for (const [d, R, e] of L) { const ya = e.est === 'va' && e.corre2; if (!ya && ((cu <= 0 && !e.t.hum) || Math.random() > 1.25 - d / R)) continue; if (!ya && !e.t.hum) cu--; e.est = 'va'; e.con = Math.max(e.con || 0, .4); const q = 1.5 + d * .12; e.dx = x + (Math.random() - .5) * q; e.dz = z + (Math.random() - .5) * q; e.tE = 16; e.corre2 = true; }
@@ -256,13 +275,13 @@ const Ent = {
   },
   // Coseno entre la mirada del jugador y la dirección hacia el enemigo
   mirado(e) { const s = -Math.sin(P.ry), c = -Math.cos(P.ry), l = e.d || 1; return ((e.x - P.x) * s + (e.z - P.z) * c) / l; },
-  alerta(e, t) { if (e.est === 'caza') return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Son.pon('v_alerta', { x: e.x, y: e.y + 1.5, z: e.z, al: 45, fijo: 1 }) : Cer.comenta(e); } },
+  alerta(e, t) { if (e.est === 'caza') return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.casa && h) e.tR = Math.max(e.tR || 0, .5 + Math.random() * .4); if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Son.pon('v_alerta', { x: e.x, y: e.y + 1.5, z: e.z, al: 45, fijo: 1 }) : Cer.comenta(e); } },
   // ¿Hay paso libre entre su cuerpo y el tuyo? Ni golpes ni balas atraviesan paredes
   alcanza(e) { return vista(e.x, e.y + Math.min(1.15, e.t.h * .7), e.z, P.x, P.y + P.ojo * .72, P.z); },
   // Punta del cañón: si está pegado a un muro, la bala nace de su lado
   boca(e, alt) { const s = Math.sin(e.a), c = Math.cos(e.a), y = e.y + alt, r = rayo(e.x, y, e.z, s, 0, c, .95, B => B.t === 'vent' && B.ref.rota && !B.ref.tab), k = r ? Math.max(0, Math.min(.85, r.d - .1)) : .85, q = r ? 0 : .1; _bo.x = e.x + s * k - c * q; _bo.y = y; _bo.z = e.z + c * k + s * q; return _bo; },
   percibe(e) { // vista y oído del enemigo
-    if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; if (d > v && !(P.bulla > 30 && d < P.bulla * .5 * e.t.oir)) return false; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z) || (d < 1.8 && this.alcanza(e));
+    if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (e.casa && e.est !== 'caza' && d > 6 && (!P.niv.E || P.niv.E.id !== e.casa)) return false; if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; if (d > v && !(P.bulla > 30 && d < P.bulla * .5 * e.t.oir)) return false; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z) || (d < 1.8 && this.alcanza(e));
   },
   pensar(e, dt) {
     const t = e.t, o = _obj; e.tV -= dt; e.tA -= dt; e.atu -= dt; e.gol = Math.max(0, e.gol - dt * 2.6); if (e.tE) e.tE -= dt; e.ag = 0; e.apu_ = 0; e.sup = Math.max(0, (e.sup || 0) - dt * .45);
@@ -270,7 +289,7 @@ const Ent = {
       e.tV = .24 + Math.random() * .1; e.ve = this.percibe(e); const n = Nav.nivel(e.x, e.y, e.z); e.E = n.E; e.fl = n.f;
       if (e.ve) {
         e.uv = { x: P.x, y: P.y, z: P.z, vx: P.vx || 0, vz: P.vz || 0 }; if (e.est !== 'caza') { // la sospecha crece con la cercanía; agachado y de lejos tardan en estar seguros
-          const q = lim(e.d / (t.ver || 20), 0, 1); e.con = (e.con || 0) + e.tV * mez(6, .9, q) * (P.aga ? .5 : 1) * (P.vel > 4 ? 1.5 : 1); if (e.con > .35 && e.est === 'quieto') { e.a += difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z)) * .4; } if (e.con >= 1) { this.alerta(e); if (e.est === 'caza') for (const w of this.l) if (w !== e && w.est !== 'caza' && w.est !== 'rina' && (w.ti === e.ti || (w.t.hum && t.hum)) && Math.hypot(w.x - e.x, w.z - e.z) < (t.hum ? 26 : 9)) this.alerta(w, 8); }
+          const q = lim(e.d / (t.ver || 20), 0, 1); e.con = (e.con || 0) + e.tV * mez(6, .9, q) * (P.aga ? .5 : 1) * (P.vel > 4 ? 1.5 : 1) * (e.casa && t.hum ? .5 : 1); if (e.con > .35 && e.est === 'quieto') { e.a += difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z)) * .4; } if (e.con >= 1) { this.alerta(e); if (e.est === 'caza') for (const w of this.l) if (w !== e && w.est !== 'caza' && w.est !== 'rina' && (w.ti === e.ti || (w.t.hum && t.hum)) && w.casa === e.casa && Math.hypot(w.x - e.x, w.z - e.z) < (t.hum ? 26 : 9)) this.alerta(w, 8); }
         } else e.sabe = t.jefe ? 60 : t.hum ? 14 : 10;
       } else e.con = Math.max(0, (e.con || 0) - .08);
     }
@@ -288,7 +307,7 @@ const Ent = {
       const mm = this.mirado(e), man = !t.bes && !t.jefe; e.tM = mm > .982 && P.arma && !AR[P.arma.id].cc && e.ve ? Math.min(2, (e.tM || 0) + dt) : Math.max(0, (e.tM || 0) - dt * 1.5);
       if (man && !e.sty) { e.ctx = Cer.ctx(); e.sty = this.horda > 0 ? 'directo' : Cer.elige('seco'); e.d0 = e.d; e.dmin = e.d; e.dm = 0; e.tC = 0; } if (man) { e.tC += dt; e.dmin = Math.min(e.dmin, e.d); }
       if (e.pega !== undefined) { // manotazo: se carga, embiste y pega sólo si sigues ahí
-        e.pega -= dt; v = e.pega > .06 && e.d > .8 ? (t.jefe ? 2.5 : 3.6) : .3; vx = P.x - e.x; vz = P.z - e.z; if (e.pega < 0) { e.pega = undefined; if (e.d < t.alc + .35 + (P.auto ? 1.1 : 0) && Math.abs(e.dy) < 1.6 && (P.auto || this.alcanza(e)) && !(P.desl > 0 && Math.random() < .6)) { const q = t.dmg * (.85 + Math.random() * .3); e.dm = (e.dm || 0) + q; P.herir(q, e.x, e.z, t.ven ? 'veneno' : 'golpe'); Son.pon('tajo', { x: e.x, y: e.y + 1, z: e.z, v: .8 }); if (t.jefe) { P.empuja(P.x - e.x, P.z - e.z, 9); Son.pon('explosion', { x: e.x, y: e.y, z: e.z, v: .5, r: .7 }); } } }
+        e.pega -= dt; v = e.pega > .06 && e.d > .95 ? (t.jefe ? 2.5 : 3.6) : e.d > .95 ? .3 : -1.6; vx = P.x - e.x; vz = P.z - e.z; if (e.pega < 0) { e.pega = undefined; if (e.d < t.alc + .35 + (P.auto ? 1.1 : 0) && Math.abs(e.dy) < 1.6 && (P.auto || this.alcanza(e)) && !(P.desl > 0 && Math.random() < .6)) { const q = t.dmg * (.85 + Math.random() * .3); e.dm = (e.dm || 0) + q; P.herir(q, e.x, e.z, t.ven ? 'veneno' : 'golpe'); Son.pon('tajo', { x: e.x, y: e.y + 1, z: e.z, v: .8 }); if (t.jefe) { P.empuja(P.x - e.x, P.z - e.z, 9); Son.pon('explosion', { x: e.x, y: e.y, z: e.z, v: .5, r: .7 }); } } }
       } else if ((cerca || (man && e.d < 2.3 && Math.abs(e.dy) < 1.2 && e.corre)) && (e.ve || e.d < 1)) { if (e.tA < 0 && e.atu < 0) { e.tA = t.cad * (.85 + Math.random() * .3); e.gol = 1; e.pega = .30; this.voz(e, 2); } else if (!cerca) { v = t.vc * .5; vx = P.x - e.x; vz = P.z - e.z; } }
       else {
         let r = t.bes || t.jefe ? 1 : e.corre ? 1 : .55; if (Cielo.noche > .5 && !t.jefe) r *= 1.12; this.rumbo(e, o); vx = o.x - e.x; vz = o.z - e.z; const dir = e.ve && Math.abs(e.dy) < 1.4 && o.x === P.x && o.z === P.z;
@@ -410,7 +429,7 @@ const Ent = {
   blanco(e) {
     const t = e.t; if (t.jefe || e.brinco > 0 || e.lan > 0 || e.ruta) return; const A = e.ob && e.ob.hp > 0 && !e.ob.ido ? e.ob : null, R = t.hum ? 28 : t.bes ? 12 : 16, y = BANDO[e.ti]; let m = null, mv = 1e9;
     for (const w of this.l) {
-      if (w === e || w.hp <= 0 || w.t.jefe || BANDO[w.ti] === y) continue; const dx = w.x - e.x, dz = w.z - e.z, d = Math.hypot(dx, dz), ru = J.t - (w.tiro ?? -9) < 2; if (d > R * (ru ? 1.7 : 1) || Math.abs(w.y - e.y) > 2.4) continue;
+      if (w === e || w.hp <= 0 || w.t.jefe || BANDO[w.ti] === y || ((w.casa || e.casa) && (w.E || null) !== (e.E || null))) continue; const dx = w.x - e.x, dz = w.z - e.z, d = Math.hypot(dx, dz), ru = J.t - (w.tiro ?? -9) < 2; if (d > R * (ru ? 1.7 : 1) || Math.abs(w.y - e.y) > 2.4) continue;
       if (w !== A && !ru && d > 7 && Math.abs(difAng(e.a, Math.atan2(dx, dz))) > 1.7) continue; let v = d; if (w === A) v *= .7; if (w.ob === e) v *= .6; if (e.hur === w && J.t - e.tHu < 4) v *= .5; if (v < mv) { mv = v; m = w; }
     }
     if (m && m !== A && Math.hypot(m.x - e.x, m.z - e.z) > 2.2 && !vista(e.x, e.y + t.h * .85, e.z, m.x, m.y + m.t.h * .7, m.z)) m = null;

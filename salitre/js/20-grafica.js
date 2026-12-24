@@ -395,7 +395,7 @@ async function iniciarGrafica(lienzo) {
   const t = G.tapiz = new THREE.DataArrayTexture(D, N, N, N_CAPAS); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.onUpdate = () => { t.image.data = null; }; t.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
   G.mat = matCapas(); G.matDoble = matCapas({ side: THREE.DoubleSide });
   G.matVidrio = mezclaT(new THREE.MeshLambertMaterial({ color: 0x9fb4a8, opacity: .32, depthWrite: false }));
-  G.cajas = new Partes(new THREE.BoxGeometry(1, 1, 1), 900);
+  G.cajas = new Partes(new THREE.BoxGeometry(1, 1, 1), 900); { const v = new THREE.LatheGeometry([[0, -.5], [.56, -.5], [.56, -.44], [.46, -.42], [.46, -.38], [.5, -.35], [.5, .28], [.36, .38], [.36, .5], [.28, .5], [.28, .1], [0, .1]].map(q => new THREE.Vector2(q[0], q[1])), 10); v.rotateX(Math.PI / 2); G.vainas = new Partes(v.toNonIndexed(), 50); }
   Cielo.init(); Part.init(); Marcas.init(); Hierba.init(); Ritmo.ini(); Post.init();
   G.A = new Malla(110000); G.B = new Malla(140000); G.Cc = new Malla(12000);
 }

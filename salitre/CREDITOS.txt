@@ -1,0 +1,70 @@
+SALITRE: créditos de modelos y animaciones
+
+Todo lo marcado CC BY 4.0 se usa bajo https://creativecommons.org/licenses/by/4.0/ y fue modificado para el juego:
+se redujo la geometría, se separaron piezas móviles y se ajustaron escala, texturas y color.
+
+ARMAS (CC BY 4.0)
+- AKM: "AK-47(Disassembly of weapons)", de skartemka
+  https://sketchfab.com/3d-models/ak-47disassembly-of-weapons-a1a1750320864923884608db5dc0ea33
+- M4A1: "M4A1 Carbine", de MrM0lten
+  https://sketchfab.com/3d-models/m4a1-carbine-9bb8f18ad94d4b468e447a2d43bd08b9
+- MP5: "MP5 submachinegun", de Michael Karel
+  https://sketchfab.com/3d-models/mp5-submachinegun-2a9ce66fe96643fc8f20927401e5054c
+- Uzi: "Uzi", de Kelisei Ventura
+  https://sketchfab.com/3d-models/uzi-a6bdc3eced8c4fb990545d5b9b53abab
+- Colt 1911: "M1911 pistol", de e.belous
+  https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4
+- Glock 17: "G17 pistol", de MarkkuK
+  https://sketchfab.com/3d-models/g17-pistol-374ba78efdef4151acd626fb82f81369
+- Revólver: "Revolver - Kaliber .357 Magnum", de the_table
+  https://sketchfab.com/3d-models/revolver-kaliber-357-magnum-ced386123bc146588e6e1a138fb12384
+- Remington 870: "Remington 870 (PBR|GR)", de tris.blend
+  https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6
+- Winchester 1894: "Winchester Rifle", de Stephan Bdn
+  https://sketchfab.com/3d-models/winchester-rifle-a847494d6f1847339a13ad56fba67328
+- Rifle de cerrojo: "USMC M40A5 Sniper", de Urpo
+  https://sketchfab.com/3d-models/usmc-m40a5-sniper-f724d89f40db46b0afce2b57ac6d4823
+- Barrett: "M107 Sniper Rifle", de zacharykozak
+  https://sketchfab.com/3d-models/m107-sniper-rifle-63a2768a60954e3990658da4e2683f71
+- M60: "M60", de studio lab
+  https://sketchfab.com/3d-models/m60-b0bcc1b6363744d096b1b51c619d79d5
+- Granada: "m67 frag grenade/m67 осколочная граната", de mypPi
+  https://sketchfab.com/3d-models/m67-frag-grenadem67-256b80fab7204f35a9284c5f5ee93dad
+- Molotov: "Molotov Cocktail", de godlike
+  https://sketchfab.com/3d-models/molotov-cocktail-d78c0bfaf7e2448cbd98a485ab079ad2
+
+BRAZOS EN PRIMERA PERSONA (CC BY 4.0)
+- "First Person arms", de DJMaesen
+  https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987
+
+EMPUÑADURAS Y RECARGAS adaptadas de estas animaciones (CC BY 4.0)
+- "fps AK animated", de DJMaesen
+  https://sketchfab.com/3d-models/fps-ak-animated-b0b1bae40337449189483f6187cf7af7
+- "fps animated carbine", de DJMaesen
+  https://sketchfab.com/3d-models/fps-animated-carbine-62977bb4c53047a185b9f3a0cdf56b87
+- "fps animated smg", de DJMaesen
+  https://sketchfab.com/3d-models/fps-animated-smg-ea3dad7478624495a5a46f40127b0579
+- "fps smg9 animated", de DJMaesen
+  https://sketchfab.com/3d-models/fps-smg9-animated-e77e2cd81dc048b998fd4652da644eb0
+- "fps 50cal", de DJMaesen
+  https://sketchfab.com/3d-models/fps-50cal-8f9b2ed393f7445995dbb02ff40d462f
+- "fps pistol Animated", de DJMaesen
+  https://sketchfab.com/3d-models/fps-pistol-animated-a8cdd6c2e936484aaf67e1786c8320d9
+- "revolver animated", de DJMaesen
+  https://sketchfab.com/3d-models/revolver-animated-a34b6d0ddc774744bc3567d6afc0878f
+- "LMG animated", de DJMaesen
+  https://sketchfab.com/3d-models/lmg-animated-50d67a9e586148a49c086fe3127e7abb
+- "FPS pistol animations", de Cransh
+  https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d
+- "Animated FPS hands (rifle animation pack)", de Cransh
+  https://sketchfab.com/3d-models/animated-fps-hands-rifle-animation-pack-5f2d0ed780a94724b36ab505f7564057
+- "FPS Arms remington (shotgun)", de Cransh
+  https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881
+
+MACHETE, BATE Y BARRETA (CC0, dominio público)
+- Machete: Poly Haven
+  https://polyhaven.com/a/machete
+- Bate: Poly Haven
+  https://polyhaven.com/a/baseball_bat
+- Barreta: Poly Haven
+  https://polyhaven.com/a/crowbar_01
