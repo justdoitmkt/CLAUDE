@@ -154,10 +154,14 @@ function carriles(M, s, y0, plano) { // medias calles en las orillas del sector
 const BOLSA = (s, t, n, x, y, z, l, p, o = {}) => s.objs.push(Object.assign({ t, n, x, y, z, l, p, id: s.cx + ',' + s.cz + ':s' + s.objs.length, s }, o));
 
 function pondAuto(M, s, col, x, y, z, a, r, vocho) { const Pr = typeof Mision !== 'undefined' && Mision.e && Mision.e.d.prologo; if (Pr && (Math.hypot(x - Pr.vx, z - Pr.vz) < 17 || Math.hypot(x - Pr.jx, z - Pr.jz) < 4)) return;
-  const n = vocho ? 'vocho' : r.de(['sedan', 'sedan', 'camioneta']), c = r.de([[1, 1, 1], [.9, .7, .6], [.7, .8, .8], [.95, .85, .6], [.6, .5, .45]]), l = n === 'vocho' ? 2 : 2.3;
+  // El único Vocho del yermo es el del jugador: los abandonados iguales al suyo no se podían usar y se confundían con él.
+  // `vos` recuerda dónde había uno en partidas anteriores a la versión 12; `sinAuto` es el lugar que ya ocupa el del jugador
+  if (vocho) (s.vos || (s.vos = [])).push({ x, y, z, a }); const no = (mod.sinAuto || []).some(q => Math.hypot(q[0] - x, q[1] - z) < 1);
+  const n = vocho ? 'sedan' : r.de(['sedan', 'sedan', 'camioneta']), c = r.de([[1, 1, 1], [.9, .7, .6], [.7, .8, .8], [.95, .85, .6], [.6, .5, .45]]), l = 2.3;
   // Se inclina con el camino, para que las cuatro llantas toquen
   let rx = 0, rz = 0; if (!s.p.ciudad) { const h = (u, w) => suelo(x + Math.sin(a) * u + Math.cos(a) * w, z + Math.cos(a) * u - Math.sin(a) * w), f1 = h(1.5, 0), f2 = h(-1.5, 0), l1 = h(0, .8), l2 = h(0, -.8); rx = -Math.atan2(f1 - f2, 3); rz = Math.atan2(l1 - l2, 1.6); y = (f1 + f2 + l1 + l2) / 4; }
-  s.mods.push({ n: 'sombra', x, y, z, a, rx, rz, s: n === 'vocho' ? .86 : 1.04 });
+  if (no) { if (s.n === 0 && r() < .8) s.objs.push({ t: 'nada', n: '', x: 1e9, y: 0, z: 1e9, id: 'nada' }); return; } // conserva la numeración de lo demás
+  s.mods.push({ n: 'sombra', x, y, z, a, rx, rz, s: 1.04 });
   if (Inst.hay(n)) s.mods.push({ n, x, y, z, a, c, rx, rz }); else autoMalla(M, x, y, z, a, [c[0] * .5, c[1] * .45, c[2] * .4]);
   const X = Math.abs(Math.sin(a)) * l + Math.abs(Math.cos(a)) * .85, Z = Math.abs(Math.cos(a)) * l + Math.abs(Math.sin(a)) * .85;
   if (Math.abs(Math.sin(2 * a)) < .35) col.push(caj(x - X, y, z - Z, x + X, y + 1.4, z + Z, 'cosa', T.METAL)); else for (let i = -1; i <= 1; i++) { const u = x + Math.sin(a) * l * .62 * i, v = z + Math.cos(a) * l * .62 * i; col.push(caj(u - .9, y, v - .9, u + .9, y + 1.35, v + .9, 'cosa', T.METAL)); }
