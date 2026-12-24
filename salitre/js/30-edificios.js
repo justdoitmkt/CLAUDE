@@ -349,7 +349,22 @@ function interiorPiso(M, e, f) {
   };
   for (let j = 0; j < d; j++) for (let i = 0; i <= w; i++) tramo(0, i, j, P.vx[i + j * ew]);
   for (let j = 0; j <= d; j++) for (let i = 0; i < w; i++) tramo(1, i, j, P.vz[i + j * w]);
-  // Muebles
+  // Muebles: ninguno puede cortar el paso entre dos puertas. Se revisa con la misma cuadrícula de medio metro que usan los enemigos para caminar
+  const paso = (() => {
+    const C = .5, X = Math.floor(e.x / C) - 1, Z = Math.floor(e.z / C) - 1, W = Math.ceil(e.X1 / C) + 1 - X, L = Math.ceil(e.Z1 / C) + 1 - Z, n = W * L, bl = new Uint8Array(n), ab = new Uint8Array(n), vi = new Uint8Array(n), fi = new Int32Array(n), li = (v, t) => Math.max(0, Math.min(t, v));
+    const raya = (x0, z0, x1, z1, k) => { const a = li(Math.floor((x0 - .24) / C - X + .35), W), b = li(Math.ceil((x1 + .24) / C - X - .35), W), c = li(Math.floor((z0 - .24) / C - Z + .35), L), q = li(Math.ceil((z1 + .24) / C - Z - .35), L); for (let j = c; j < q; j++) for (let i = a; i < b; i++) bl[i + j * W] += k; };
+    const cel = (x, z) => li(Math.floor(x / C) - X, W - 1) + li(Math.floor(z / C) - Z, L - 1) * W, me = [];
+    for (const B of out.col) if (B.y0 <= yb + 1.45 && B.y1 >= yb + .58) raya(B.x0, B.z0, B.x1, B.z1, 1);
+    raya(e.x - 1, e.z - 1, e.x + GV, e.Z1 + 1, 1); raya(e.X1 - GV, e.z - 1, e.X1 + 1, e.Z1 + 1, 1); raya(e.x - 1, e.z - 1, e.X1 + 1, e.z + GV, 1); raya(e.x - 1, e.Z1 - GV, e.X1 + 1, e.Z1 + 1, 1);
+    const vano = (nx, x, z, v) => { if (!v || v.t !== 'puerta' && v.t !== 'arco') return; const cx = nx ? x : x + v.c, cz = nx ? z + v.c : z; for (const q of [-.8, .8]) { const a = cx + (nx ? q : 0), b = cz + (nx ? 0 : q); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) me.push(cel(a, b)); } if (v.t === 'puerta') { const l = Math.max(0, v.an / 2 - .42); for (let u = -l; u <= l + .01; u += Math.max(.25, l)) for (let k = -.3; k <= .31; k += .3) ab[cel(cx + (nx ? k : u), cz + (nx ? u : k))] = 1; } };
+    for (let j = 0; j < d; j++) for (let i = 0; i <= w; i++) vano(1, e.x + i * 4, e.z + j * 4, P.vx[i + j * ew]); for (let j = 0; j <= d; j++) for (let i = 0; i < w; i++) vano(0, e.x + i * 4, e.z + j * 4, P.vz[i + j * w]);
+    const llega = () => { vi.fill(0); let h = 0, t = 0; const s0 = me.find(q => ab[q] || !bl[q]); if (s0 === undefined) return; vi[s0] = 1; fi[t++] = s0; while (h < t) { const q = fi[h++], i = q % W; for (const r2 of [i ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (r2 >= 0 && r2 < n && !vi[r2] && (ab[r2] || !bl[r2])) { vi[r2] = 1; fi[t++] = r2; } } };
+    llega(); const ok = me.filter(q => vi[q]);
+    return { raya, libre() { llega(); return ok.every(q => vi[q]); } };
+  })();
+  const cajas = (m, cx, cz, rot) => { const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; return m.s.filter(b => b[1] <= 1.45 && b[4] >= .58).map(b => { const a = cx + b[0] * co + b[2] * si, c = cz - b[0] * si + b[2] * co, p = cx + b[3] * co + b[5] * si, q = cz - b[3] * si + b[5] * co; return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; }); };
+  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; const L = cajas(m, cx, cz, rot); if (!L.length) return true; for (const b of L) paso.raya(b[0], b[1], b[2], b[3], 1); if (paso.libre()) return true; for (const b of L) paso.raya(b[0], b[1], b[2], b[3], -1); return false; };
+  const omite = nom => { const m = MUEBLES[nom]; r.ran(.62, .82); if (m && m.o) nObj++; }; // gasta el mismo azar y el mismo número: lo que ya saqueaste en tu partida sigue igual
   let nObj = 0;
   const poner = (nom, cx, cz, rot, cuarto) => {
     const m = MUEBLES[nom]; if (!m) return; const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; // giro en cuartos de vuelta
@@ -374,11 +389,11 @@ function interiorPiso(M, e, f) {
     }
     for (let k = sl.length - 1; k > 0; k--) { const m = r.ent(0, k);[sl[k], sl[m]] = [sl[m], sl[k]]; }
     const alto = n => MUEBLES[n].s.some(s => s[4] > 1.3) || n === 'botiquin';
-    const usa = nom => { const k = sl.findIndex(s => !(s[3].t === 'vent' && alto(nom))); if (k < 0) return; const s = sl.splice(k, 1)[0]; const c = s[3].c || 2, jx = s[3].t === 'vent' ? 0 : r.ran(-.35, .35); poner(nom, s[0] + (s[2] % 2 ? 0 : jx), s[1] + (s[2] % 2 ? jx : 0), s[2], cu); };
-    for (const n of cu.req || []) usa(n);
+    const usa = (nom, fijo) => { const k = sl.findIndex(s => !(s[3].t === 'vent' && alto(nom))); if (k < 0) return; const s = sl.splice(k, 1)[0]; const c = s[3].c || 2, jx = s[3].t === 'vent' ? 0 : r.ran(-.35, .35); const m = MUEBLES[nom], an = m && m.s.length ? Math.max(...m.s.map(b => Math.max(-b[0], b[3]))) : 1; for (const q of [0, -.4, .4, -.8, .8, -1.2, 1.2]) { const t = jx + q; if (q && Math.abs(t) > 1.8 - an) continue; const x = s[0] + (s[2] % 2 ? 0 : t), z = s[1] + (s[2] % 2 ? t : 0); if (cabe(nom, x, z, s[2])) return poner(nom, x, z, s[2], cu); } if (fijo) poner(nom, s[0] + (s[2] % 2 ? 0 : jx), s[1] + (s[2] % 2 ? jx : 0), s[2], cu); else omite(nom); };
+    for (const n of cu.req || []) usa(n, 1);
     const cu_n = Math.round(R.cel.length * (cu.d ?? 1.1) * r.ran(.6, 1.2)); if (cu.f.length) for (let k = 0; k < cu_n && sl.length; k++) usa(r.peso(cu.f));
     // Centro de celdas (dejando libres los vanos alineados)
-    if (cu.c) for (const [i, j] of R.cel) if (r.si(R.cel.length > 2 ? .55 : R.cel.length > 1 ? .25 : .12)) { const n = r.de(cu.c); poner(n, e.x + i * 4 + 2, e.z + j * 4 + 2, r.ent(0, 3), cu); }
+    if (cu.c) for (const [i, j] of R.cel) if (r.si(R.cel.length > 2 ? .55 : R.cel.length > 1 ? .25 : .12)) { const n = r.de(cu.c); const x = e.x + i * 4 + 2, z = e.z + j * 4 + 2, g = r.ent(0, 3), L = [[0, 0, 0], [0, 0, 1], [.5, 0, 0], [-.5, 0, 0], [0, .5, 0], [0, -.5, 0], [.5, 0, 1], [-.5, 0, 1], [0, .5, 1], [0, -.5, 1]].find(q => cabe(n, x + q[0], z + q[1], (g + q[2]) % 4)); if (L) poner(n, x + L[0], z + L[1], (g + L[2]) % 4, cu); else omite(n); }
     // Restos humanos y mugre
     if (r.si(.16)) { const [i, j] = r.de(R.cel); out.cad.push({ x: e.x + i * 4 + r.ran(1.3, 2.7), z: e.z + j * 4 + r.ran(1.3, 2.7), y: yb, a: r() * TAU }); }
     for (const [i, j] of R.cel) if (r.si(.4)) { const x = e.x + i * 4 + r.ran(.8, 3.2), z = e.z + j * 4 + r.ran(.8, 3.2), t = r.ran(.12, .4); M.cajaG(x, yb, z, t, .012, t * 1.3, r() * TAU, r.si(.6) ? T.PAPEL : T.TABLA, [.55, .5, .42]); }

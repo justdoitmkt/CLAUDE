@@ -143,7 +143,7 @@ const Nav = {
     }
     return f;
   },
-  sigue(f, x, z, o) { const N = this.N, C = this.C, i = Math.floor((x - f.x) / C), j = Math.floor((z - f.z) / C); if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return false; let m = f.d[i + j * N], b = -1; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if (!u && !v) continue; const q = i + u + (j + v) * N, e = f.d[q]; if (e < m && (!u || !v || (f.c[i + u + j * N] && f.c[i + (j + v) * N]))) { m = e; b = q; } } if (b < 0) return false; o.x = f.x + (b % N + .5) * C; o.z = f.z + ((b / N | 0) + .5) * C; return true; },
+  sigue(f, x, z, o) { const N = this.N, C = this.C, i = Math.floor((x - f.x) / C), j = Math.floor((z - f.z) / C); if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return false; const fu = !f.c[i + j * N]; let m = f.d[i + j * N], b = -1; /* pegado a una esquina su celda cuenta como muro: de ahí se sale en diagonal */ for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if (!u && !v) continue; const q = i + u + (j + v) * N, e = f.d[q]; if (e < m && (!u || !v || fu || (f.c[i + u + j * N] && f.c[i + (j + v) * N]))) { m = e; b = q; } } if (b < 0) return false; o.x = f.x + (b % N + .5) * C; o.z = f.z + ((b / N | 0) + .5) * C; return true; },
   nivel(x, y, z) { const E = Sec.edificio(x, z, .1); if (!E) return { E: null, f: 0 }; return { E, f: lim(Math.floor((y - E.y + .7) / E.H), 0, E.pisos) }; },
   // Puntos de paso de la escalera entre f y f+1
   escalera(E, f) { const S = E.D && E.D.esc; if (!S) return null; const x = E.x + S.si * 4, z = E.z + S.sj * 4, xo = S.lado > 0 ? x + 4.7 : x - .7, a = z + .85, b = z + 7.15, xf = f % 2 ? x + 2.95 : x + 1.05, [p, q] = f % 2 ? [b, a] : [a, b]; return [[xo, p], [x + 2, p], [xf, p], [xf, q], [x + 2, q], [xo, q]]; }
