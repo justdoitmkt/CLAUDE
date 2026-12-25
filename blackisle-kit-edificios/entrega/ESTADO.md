@@ -1271,3 +1271,26 @@ hoja `PAR_1_parque_hoja.jpg`; todas revisadas.
 - Las tres trincheras del tiro al blanco y varias de las barricadas repiten módulo: a lo lejos se nota la junta recta entre tramos de costales.
 - El óxido del contenedor de armas repite su textura y se nota en los paños largos.
 - La vegetación seca y los árboles son malla, sin viento ni niveles de detalle propios.
+
+## DER_1_edificio (edificio de departamentos derrumbado, tomado por saqueadores) · referencias (2026-12-25)
+Tercer asentamiento de la serie. El usuario aprobó las referencias ("Si"). `nano_banana_2_1` a 1k, 1,5 créditos cada una. **5 de 12 generadas**
+(7,5 créditos; saldo 382,98 -> 375,48). Las otras 7 las rechazó Higgsfield sin cobrar: "daily generation limit for your grace period". Sus
+instrucciones están en `refs_higgsfield/DER_1_edificio/pendientes.json`. El saldo ya no era de 565,79: entre el 23 a las 17:49 y las 20:26 UTC hubo
+gastos ajenos a este trabajo (figuras y rigging 3D).
+Ancla de la primera vista: ESC_1 hero (55a5a106) y `ref_grafiti_planta_baja_1`; las demás usan DER_1 hero. Revisadas una por una:
+| Vista | job | Qué fija |
+|---|---|---|
+| hero | 6e943799 | cinco pisos, mitad izquierda sin fachada con cuartos de colores, torre de escalera rota al frente, mitad derecha con losas vencidas, parapetos de costales y lámina, montacargas de cuerda, vigía y tinacos |
+| trasera | c1d7ed91 | fachada de atrás en pie: balcones, herrería, bajantes, aires oxidados, colchones con aspilleras, puerta blindada, ranuras de la torre |
+| sala | 4563df99 | departamento abierto: canto de losa con varilla, hueco entre departamentos, estufa con tiro, cortina de parches, parapeto con aspillera |
+| armería | 7c75f9dc | jaula de malla, casilleros con latas de munición, tablero de pistolas, armero de madera, tina con cartuchos, ventana tapiada |
+| materiales | dd335533 | losa rota con mosaico en sección, columna con estribos, tabique con papel tapiz, escalón de terrazo, azulejo con tubería, puente de tablas, escombro |
+- **Faltan:** aérea, escalera, guardia, dormitorio, cocina, mando y derrumbe.
+- **No se copia de las imágenes:** los tags ilegibles (biblioteca de grafiti existente); los letreros de las latas y cajas; el lado del derrumbe en
+  `trasera`, que salió sin invertir (visto desde atrás, el derrumbe queda a la izquierda).
+- **Planta propuesta** (`DER_1_planta_propuesta.png`): 44 × 16 m, cinco pisos de 2,88 m más azotea; unos 2 400 m² de piso en pie y 480 m² de azotea.
+  Una sola escalera sirve, de la planta baja a la azotea, como pidió el usuario; el escombro no da acceso y el elevador está muerto.
+- **Medidas:** peralte de 18 cm (16 por piso) y tramos de 1,20 m o más, según el límite de la [NTC 4145 colombiana](https://www.studylib.es/doc/9043199/ntc-4145-compress)
+  para escaleras de uso público. El colapso piso sobre piso por punzonamiento de losa plana está documentado en un edificio real de cinco pisos,
+  [Harbour Cay, 1981](https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Harbour_Cay_Condominiums.html).
+- **Por verificar antes de modelar:** espesor de losa, sección de columna y armado, barandal, elevador, mosaico y tina.
