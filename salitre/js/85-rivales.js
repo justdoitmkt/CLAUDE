@@ -14,6 +14,8 @@ Object.assign(Eq, {
   // De un grupo que anda junto, solo uno hace nacer enemigos: la población es la de siempre, no se multiplica por jugador
   lider() { if (P.muerto) return !this.gente().some(j => this.vivo(j) && Math.hypot(j.x - P.x, j.z - P.z) < 90); for (const j of this.gente()) if (j.i < this.yo && this.vivo(j) && Math.hypot(j.x - P.x, j.z - P.z) < 90) return false; return true; },
   ficha0(e) { const o = { id: e.id, ep: e.ep || 0, mod: e.pk.slice(0, -1), tin: +e.pk.slice(-1), s: +e.c.m.scale.x.toFixed(3) }; for (const k of FIC) { const v = e[k]; if (v !== undefined && v !== null && typeof v !== 'function') o[k] = typeof v === 'number' ? (Number.isFinite(v) ? +v.toFixed(3) : 60) : v; } return o; },
+  // ¿Ya está muerto? Un aviso atrasado no lo revive
+  cayo: id => Restos.L.has('k:' + id) || Ent.cue.some(c => c.id === id),
   busca(id) { return Ent.l.find(e => e.id === id) || null; },
   // Hace aparecer al títere, igual en cuerpo, ropa y arma
   crea_(f) { const o = {}; for (const k of FIC) if (f[k] !== undefined && !'ti x y z hp max uv'.split(' ').includes(k)) o[k] = f[k]; const e = Ent.sacar(f.ti, f.x, f.y, f.z, Object.assign(o, { id: f.id, mod: f.mod, tin: f.tin, esc: f.s })); if (!e) return null; e.hp = f.hp; e.max = f.max; e.ep = f.ep; e.uv = f.uv || null; if (f.bal !== undefined) e.bal = f.bal; return e; },
@@ -41,11 +43,10 @@ Object.assign(Eq, {
   reparteFotos() {
     this.nEs++; const T_ = Math.round(performance.now()); for (const j of this.gente()) {
       if (j.y < -900) continue; let L = []; const X = []; for (const e of Ent.l) { if (e.rem !== undefined || e.hp <= 0) continue; const d = Math.hypot(e.x - j.x, e.z - j.z), s = j.sabe.has(e.id); if (d < 125 || s && d < 150) { if (!s) { Red.di({ k: 'ea', f: this.ficha0(e) }, j.i); j.sabe.set(e.id, 1); } else if (!(e.est === 'quieto' && e.vel < .08 && !(e.gol > 0) && (this.nEs + e.id) % 6)) { L.push([e.id, eqN(e.x), eqN(e.y), eqN(e.z), eqN(e.a), EST.indexOf(e.est) | (e.rec > 0 ? 4 : 0) | (e.lan > 0 ? 8 : 0) | (e.car > 0 ? 16 : 0) | (e.pre > 0 ? 32 : 0) | (e.ve ? 64 : 0) | (e.brinco > 0 ? 128 : 0), Math.round((e.ag || 0) * 10), Math.round((e.apu_ || 0) * 10), Math.round((e.gol || 0) * 10), Math.round(e.hp), Math.round((e.ps || 0) * 10), Math.round((e.pc || 0) * 10)]); if (L.length > 13) { Red.ya({ k: 'es', t: T_, l: L }, j.i); L = []; } } } else if (s) { X.push(e.id); j.sabe.delete(e.id); } } if (L.length) Red.ya({ k: 'es', t: T_, l: L }, j.i); if (X.length) Red.di({ k: 'eb', l: X }, j.i);
-      for (const c of Ent.cue) if (!j.cad.has(c.id) && c.obj && !c.obj.ido && Math.hypot(c.x - j.x, c.z - j.z) < 110) { j.cad.add(c.id); if (c.rem0 !== j.i) Red.di({ k: 'cu', f: this.ficha0(c), m: c.obj.mis, b: c.obj._b, sa: c.obj.sinArma }, j.i); }
     }
   },
   r_ea(m, j) {
-    const f = m.f, e = this.busca(f.id); if (Ent.cue.some(c => c.id === f.id)) return; if (e) { const ep = e.ep || 0; if (e.rem === undefined) { if (f.ep > ep || f.ep === ep && j.i < this.yo) { this.aTitere(e, j.i); e.ep = f.ep; } else j.sabe.delete(e.id); } else if (f.ep >= ep) { e.rem = j.i; e.ep = f.ep; e.tv = performance.now(); } return; }
+    const f = m.f, e = this.busca(f.id); if (this.cayo(f.id)) return; if (e) { const ep = e.ep || 0; if (e.rem === undefined) { if (f.ep > ep || f.ep === ep && j.i < this.yo) { this.aTitere(e, j.i); e.ep = f.ep; } else j.sabe.delete(e.id); } else if (f.ep >= ep) { e.rem = j.i; e.ep = f.ep; e.tv = performance.now(); } return; }
     // Dos teléfonos poblaron el mismo cuarto a la vez: vale el del número menor
     if (f.clave) { const o = f.id % 8, mi = Ent.l.filter(w => w.clave === f.clave && w.id % 8 !== o); if (mi.length) { if (mi[0].id % 8 < o) return; for (const w of mi) { const i = Ent.l.indexOf(w); if (i >= 0) this.saca(w, i); } } } const n = this.crea_(f); if (n) { this.aTitere(n, j.i); n.ep = f.ep; if (f.hor && Ent.hQ > 0) Ent.hQ--; }
   },
@@ -53,7 +54,7 @@ Object.assign(Eq, {
     const t = performance.now(), o = t - m.t; j.offE = j.offE === undefined ? o : o < j.offE ? o : j.offE + Math.min(2, (o - j.offE) * .02); for (const q of m.l) { const e = this.busca(q[0]); if (!e || e.rem !== j.i) continue; e.tv = t; const B = e.bf; if (B.length && B[B.length - 1][0] >= m.t) continue; B.push([m.t, q[1], q[2], q[3], q[4]]); if (B.length > 8) B.shift(); const f = q[5]; e.est = EST[f & 3]; e.ve = !!(f & 64); if (f & 4) { if (!(e.rec > 0)) { const A = AR[e.arma]; e.rec = e.recT = A ? (A.rt === 'cartucho' ? 2.2 : A.rec + .5) : 1; } } else e.rec = 0; if (f & 8) { if (!(e.lan > 0)) e.lan = .95; } else e.lan = 0; e.car = f & 16 ? 1 : 0; e.pre = f & 32 ? .5 : 0; e.brinco = f & 128 ? .1 : 0; e.ag = q[6] / 10; e.apu_ = q[7] / 10; if (q[8] / 10 > (e.gol || 0) + .25) e.gol = q[8] / 10; e.hp = Math.max(1, q[9]); e.ps = q[10] / 10; e.pc = q[11] / 10; }
   },
   r_eb(m, j) { for (const id of m.l) { const e = this.busca(id); if (e && e.rem === j.i) this.saca(e, Ent.l.indexOf(e)); } },
-  r_ec(m) { const f = m.f; let e = this.busca(f.id); if (Ent.cue.some(c => c.id === f.id)) return; if (e && e.rem === undefined && (e.ep || 0) >= f.ep) return; if (!e) e = this.crea_(f); if (!e) return; this.aMio(e, f); e.ep = f.ep; const E = Nav.nivel(e.x, e.y, e.z); e.E = E.E; e.fl = E.f; if (P.muerto || this.aus) this.hereda(e); },
+  r_ec(m) { const f = m.f; let e = this.busca(f.id); if (this.cayo(f.id)) return; if (e && e.rem === undefined && (e.ep || 0) >= f.ep) return; if (!e) e = this.crea_(f); if (!e) return; this.aMio(e, f); e.ep = f.ep; const E = Nav.nivel(e.x, e.y, e.z); e.E = E.E; e.fl = E.f; if (P.muerto || this.aus) this.hereda(e); },
   // Mueve al títere entre las dos últimas fotos
   titere(e, i, dt) {
     const j = this.j.get(e.rem), B = e.bf, x0 = e.x, z0 = e.z; if (B && B.length && j && j.offE !== undefined) { const T_ = performance.now() - j.offE - 130; let a = B[0], b = B[B.length - 1]; if (T_ >= b[0]) { const p = B[B.length - 2], u = p ? Math.min(180, T_ - b[0]) / Math.max(40, b[0] - p[0]) : 0; e.x = b[1] + (p ? (b[1] - p[1]) * u : 0); e.z = b[3] + (p ? (b[3] - p[3]) * u : 0); e.y = b[2]; e.a += difAng(e.a, b[4]) * Math.min(1, dt * 14); } else { for (let k = B.length - 1; k > 0; k--) if (B[k - 1][0] <= T_) { a = B[k - 1]; b = B[k]; break; } const u = lim((T_ - a[0]) / Math.max(1, b[0] - a[0]), 0, 1); e.x = mez(a[1], b[1], u); e.y = mez(a[2], b[2], u); e.z = mez(a[3], b[3], u); e.a = a[4] + difAng(a[4], b[4]) * u; } }
@@ -75,12 +76,10 @@ Object.assign(Eq, {
   // Lo llama Ent.matar al final. Regresa true: aquí ya se repartió la experiencia y el aviso a la misión
   murio(e, o) {
     if (this.rxE) { if (o.por === this.yo) P.mato(e, o); return true; } const mio = o.por === undefined && !o.otro, q = this.limpiaO(o); q.otro = 1; q.por = mio ? this.yo : o.por === undefined ? -1 : o.por;
-    for (const j of this.gente()) { j.cad.add(e.id); if (j.sabe.delete(e.id)) Red.di({ k: 'em', i: e.id, x: eqN(e.x), y: eqN(e.y), z: eqN(e.z), a: eqN(e.a), vx: eqN(e.vx), vz: eqN(e.vz), o: q }, j.i); else j.cad.delete(e.id); }
+    for (const j of this.gente()) { if (j.sabe.delete(e.id)) Red.di({ k: 'em', i: e.id, x: eqN(e.x), y: eqN(e.y), z: eqN(e.z), a: eqN(e.a), vx: eqN(e.vx), vz: eqN(e.vz), o: q }, j.i); }
     if (mio) P.mato(e, o); if (this.guiaI === this.yo) this.matoMis(e); else Red.di({ k: 'mm', i: e.id, ti: e.ti }, this.guiaI); return true;
   },
-  r_em(m, j) { const e = this.busca(m.i); if (!e) return; j.cad.add(m.i); Object.assign(e, { x: m.x, y: m.y, z: m.z, a: m.a, vx: m.vx, vz: m.vz }); this.rxE = 1; try { Ent.matar(e, m.o); } finally { this.rxE = 0; } },
-  r_cu(m, j) { if (this.busca(m.f.id) || Ent.cue.some(c => c.id === m.f.id)) return; const e = this.crea_(m.f); if (!e) return; e.rem0 = j.i; j.cad.add(e.id); this.rxE = 1; try { Ent.matar(e, { otro: 1, por: -1 }); } finally { this.rxE = 0; } if (m.m) { e.obj.mis = m.m; e._mi = 1; } if (m.b) e.obj._b = m.b; if (m.sa) e.obj.sinArma = true; },
-  r_cm(m) { const c = Ent.cue.find(c => c.id === m.i); if (c) { c.obj.mis = m.m; c._mi = 1; } },
+  r_em(m, j) { const e = this.busca(m.i); if (!e) return; Object.assign(e, { x: m.x, y: m.y, z: m.z, a: m.a, vx: m.vx, vz: m.vz }); this.rxE = 1; try { Ent.matar(e, m.o); } finally { this.rxE = 0; } },
 
   // ── Ruido, sonidos, balas y explosiones ──
   suena(q) { if (this.efe.length < 60) this.efe.push(q); },
@@ -130,7 +129,7 @@ Object.assign(Eq, {
 
   // ── Cuadro a cuadro ──
   pasoRiv(t, dt) {
-    if (t > this.tTu) { this.tTu = t + 400; if (!this.cort) this.turno(); for (const c of Ent.cue) if (c.obj && c.obj.mis && !c._mi) { c._mi = 1; this.todos({ k: 'cm', i: c.id, m: c.obj.mis }); } } if (t > this.tEs) { this.tEs = t + 95; this.reparteFotos(); } if (t > this.tEf) { this.tEf = t + 45; this.mandaEfe(); this.vuelan(); } if (!J.menu) this.figuras(t, Math.min(dt, .1));
+    if (t > this.tTu) { this.tTu = t + 400; if (!this.cort) this.turno(); } if (t > this.tEs) { this.tEs = t + 95; this.reparteFotos(); } if (t > this.tEf) { this.tEf = t + 45; this.mandaEfe(); this.vuelan(); } if (!J.menu) this.figuras(t, Math.min(dt, .1));
   },
   // Qué dice el botón si alguien más está usando esto
   ocupa(o, q) { const n = this.usa(o.t === 'tienda' ? 'tienda:' + o.id.split(':')[0] : o.id); if (n) { q.n = q.n.split(' · ')[0] + ' · lo está usando ' + n; q.L.length = 0; } }

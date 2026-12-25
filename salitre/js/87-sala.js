@@ -74,7 +74,6 @@ const _slv = new THREE.Vector3();
   // Un objeto, una persona a la vez
   env(Mec, 'abrir', function (b, a) { if (J.fo) Eq.ufo = J.fo.k; const r = b.apply(this, a); if (Eq.listo) Eq.estado(); return r; });
   env(Hacer, 'opciones', function (b, a) { const q = b.apply(this, a); if (q) Eq.ocupa(a[0], q); return q; });
-  const bt = botin; botin = function (o) { if (Eq.on && o.id[0] === 'k') Eq.miraCad(o); return bt(o); };
   // Compañeros en brújula, mapa y al mirarlos
   env(UI, 'brujula', function (b, a) { const r = b.apply(this, a); Sala.enBrujula(a[0], a[1]); return r; }); env(UI, 'dibMapa', function (b, a) { const r = b.apply(this, a); Sala.enMapa(); return r; }); env(UI, 'guias', function (b, a) { const r = b.apply(this, a); Sala.nombres(...a); return r; });
   env(UI, 'v_pausa', function (b, a) { return b.apply(this, a).replace(/<button data-a="codigo">[^<]*<\/button>/, '<button data-a="equipo">EQUIPO · SALA ' + Eq.cod + '</button>').replace(/<button data-a="menu">[^<]*</, '<button data-a="menu">GUARDAR Y SALIR AL MENÚ<'); });

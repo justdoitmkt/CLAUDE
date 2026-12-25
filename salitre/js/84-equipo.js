@@ -85,7 +85,7 @@ const Eq = {
 
   // ── Mensajes ──
   evento(k, v) {
-    if (k === 'entra') { const j = { i: v.i, n: v.n, r: v, listo: false, aus: 0, x: 0, y: -999, z: 0, bf: [], sabe: new Map(), cad: new Set(), V: null, hp: 100, col: v.i }; const a = this.j.get(v.i); if (a) this.quitaDe(a); this.j.set(v.i, j); this.saluda(j); }
+    if (k === 'entra') { const j = { i: v.i, n: v.n, r: v, listo: false, aus: 0, x: 0, y: -999, z: 0, bf: [], sabe: new Map(), V: null, hp: 100, col: v.i }; const a = this.j.get(v.i); if (a) this.quitaDe(a); this.j.set(v.i, j); this.saluda(j); }
     else if (k === 'sale') { const j = this.j.get(v.i); if (!j) return; this.j.delete(v.i); if (this.on && this.listo && j.listo) { this.aviso(j.n + ' salió de la partida'); this.adopta(j.i); } this.quitaDe(j); }
     else if (k === 'fuera') { if (this.on && this.listo) this.aviso(v === 4002 ? 'La sala está llena' : 'Se abrió esta partida en otra pestaña: aquí quedas sin conexión', 1); }
     else if (k === 'red' && Red.u && Red.u !== this.u_) { if (this.u_) this.sinc = false; this.u_ = Red.u; }
@@ -104,7 +104,7 @@ const Eq = {
   concilia() { clearTimeout(this.tCo); this.tCo = setTimeout(() => { if (!this.on || !this.listo) return; let m = null; for (const j of this.gente()) { const d = j.wt - (j.mw ?? this.wt); if ((d > 3 || d >= -3 && j.i < this.yo) && (!m || j.wt > m.wt + 3 || Math.abs(j.wt - m.wt) <= 3 && j.i < m.i)) m = j; } if (m) Red.di({ k: 'pide', f: 1 }, m.i); else this.sinc = true; }, 700); },
   r_w(m, j) { const B = j.wb && m.n ? j.wb : (j.wb = []); B[m.n] = m.t; if (this.alBajar) this.alBajar((m.n + 1) / m.de); if (B.filter(q => q !== undefined).length < m.de) return; j.wb = null; const w = JSON.parse(B.join('')); if (this.alMundo) this.alMundo(w, m, j); else if (m.f && this.listo && m.pid === this.pid) this.recarga(w, m); },
   // Alguien trae el mismo mundo más avanzado: todos pasan a ese
-  async recarga(w, m) { const p = JSON.parse(JSON.stringify(this.per(), eqRep)); this.listo = false; this.saluda(); this.sinc = true; this.wt = m.wt; this.W.clear(); this.cam.clear(); this.crudoD = null; for (const j of this.j.values()) { j.sabe.clear(); j.cad.clear(); } await this.carga(w, p); this.yaListo(); UI.aviso('Sigues en el mundo del equipo', 2); },
+  async recarga(w, m) { const p = JSON.parse(JSON.stringify(this.per(), eqRep)); this.listo = false; this.saluda(); this.sinc = true; this.wt = m.wt; this.W.clear(); this.cam.clear(); this.crudoD = null; for (const j of this.j.values()) { j.sabe.clear(); } await this.carga(w, p); this.yaListo(); UI.aviso('Sigues en el mundo del equipo', 2); },
 
   // ── Cambios del mundo: puertas, saqueo, tiendas, campamentos ──
   vigila(o, pre) {
@@ -116,16 +116,14 @@ const Eq = {
   },
   crudo: o => o && o._crudo || o,
   mira(k, v) { const q = this.W.get(k); if (q) q.t = J.t + 60; else this.W.set(k, { j: eqStr(v), t: J.t + 60 }); },
-  // Los cadáveres no viven en `mod`: se vigilan aparte
-  miraCad(o) { const q = this.W.get(o.id); if (q) q.t = J.t + 60; else this.W.set(o.id, { j: eqStr(o._b) || null, t: J.t + 60, o }); },
   val(k) { return k.startsWith('t:') ? this.crudo(J.tie)[k.slice(2)] : this.crudo(mod)[k]; },
   cambios() {
-    const L = [], ui = Mec.act || UI.pan; for (const [k, q] of this.W) { if (k === 'caj') { this.W.delete(k); continue; } const s = eqStr(q.o ? q.o._b : this.val(k)); if (s !== q.j) { q.j = s; L.push([k, s]); this.cam.delete(k); } else if (J.t > q.t && !ui) this.W.delete(k); } for (const k of this.cam) if (k !== 'caj') L.push([k, eqStr(this.val(k))]); this.cam.clear(); if (!L.length) return; let B = [], n = 0; for (const q of L) { B.push(q); n += (q[1] || '').length + q[0].length + 8; if (n > 12000) { this.todos({ k: 'm', l: B }); B = []; n = 0; } } if (B.length) this.todos({ k: 'm', l: B });
+    const L = [], ui = Mec.act || UI.pan; for (const [k, q] of this.W) { if (k === 'caj') { this.W.delete(k); continue; } const s = eqStr(this.val(k)); if (s !== q.j) { q.j = s; L.push([k, s]); this.cam.delete(k); } else if (J.t > q.t && !ui) this.W.delete(k); } for (const k of this.cam) if (k !== 'caj') L.push([k, eqStr(this.val(k))]); this.cam.clear(); if (!L.length) return; let B = [], n = 0; for (const q of L) { B.push(q); n += (q[1] || '').length + q[0].length + 8; if (n > 12000) { this.todos({ k: 'm', l: B }); B = []; n = 0; } } if (B.length) this.todos({ k: 'm', l: B });
   },
   r_m(m, j) {
     this.mudo++; try { for (const [k, s] of m.l) {
-      const v = s === null ? undefined : JSON.parse(s), q = this.W.get(k); if (/^k\d/.test(k)) { const e = Ent.cue.find(e => e.obj.id === k); if (e && v) { eqFus(e.obj._b || (e.obj._b = {}), v); if (e.obj.arma && v.l && !v.l.some(q => q.a)) e.obj.sinArma = true; } if (q) q.j = e ? eqStr(e.obj._b) : s; continue; }
-      const ti = k.startsWith('t:'), O = this.crudo(ti ? J.tie : mod), K = ti ? k.slice(2) : k; if (v === undefined) delete O[K]; else if (O[K] && typeof O[K] === 'object' && typeof v === 'object') eqFus(O[K], v); else O[K] = v; if (q) q.j = eqStr(O[K]); if (v !== undefined || !Tirados.rec.has(K)) this.cam.delete(k); /* si los dos levantaron lo mismo, mi aviso también debe salir */ if (ti) { if (UI.pan === 'tienda') UI.pinta(); } else if (K.startsWith('z:')) { if (v === undefined) Tirados.otro(K, j); Tirados.nota(K, O[K], { x: v && v.x, y: v && v.y + .9, z: v && v.z }); } else this.vano(K);
+      const v = s === null ? undefined : JSON.parse(s), q = this.W.get(k);
+      const ti = k.startsWith('t:'), O = this.crudo(ti ? J.tie : mod), K = ti ? k.slice(2) : k; if (v === undefined) delete O[K]; else if (O[K] && typeof O[K] === 'object' && typeof v === 'object') eqFus(O[K], v); else O[K] = v; if (q) q.j = eqStr(O[K]); if (v !== undefined || !Tirados.rec.has(K)) this.cam.delete(k); /* si los dos levantaron lo mismo, mi aviso también debe salir */ if (ti) { if (UI.pan === 'tienda') UI.pinta(); } else if (K.startsWith('z:')) { if (v === undefined) Tirados.otro(K, j); Tirados.nota(K, O[K], { x: v && v.x, y: v && v.y + .9, z: v && v.z }); } else if (K.startsWith('k:')) { Restos.todo(); Restos.nota(K, O[K]); } else this.vano(K);
     } } finally { this.mudo--; }
   },
   // Aplica un cambio a la puerta o ventana que ya está en pantalla

@@ -296,8 +296,7 @@ const Ent = {
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], x = b.x - a.x, z = b.z - a.z, r = a.t.r + b.t.r + .12, d = x * x + z * z; if (d < r * r && d > 1e-4 && Math.abs(a.y - b.y) < 1) { const q = Math.sqrt(d), k = (r - q) / q * .5 * Math.min(1, dt * 9); if (!a.ruta && a.rem === undefined) mover(a, -x * k, -z * k, a.t.r, 1.4, .4); if (!b.ruta && b.rem === undefined) mover(b, x * k, z * k, b.t.r, 1.4, .4); } }
     this.hostiles = hos; this.rinas = rin; this.jefe = jefe; this.visto = ve;
-    for (const c of this.cue) if (c.trp ? !c.trp.dorm : c.cae < 1.4 || c.vy) this.caer(c, dt); while (this.cue.length > 14) { const c = this.cue.shift(); c.obj.ido = true; this.guardar(c); }
-    for (let i = this.cue.length - 1; i >= 0; i--) if (Math.hypot(this.cue[i].x - P.x, this.cue[i].z - P.z) > 130) { this.cue[i].obj.ido = true; this.guardar(this.cue[i]); this.cue.splice(i, 1); }
+    for (const c of this.cue) if (c.trp ? !c.trp.dorm : c.cae < 1.4 || c.vy) this.caer(c, dt); Restos.paso(dt);
     this.proyectiles(dt); this.fuegos(dt);
   },
   // Coseno entre la mirada del jugador y la dirección hacia el enemigo
@@ -569,10 +568,10 @@ const Ent = {
   matar(e, o = {}) {
     e.hp = 0; const i = this.l.indexOf(e); if (i < 0) return; if (e.clave) { const k = 'n:' + e.clave, m = Eq.rxE ? {} : mod[k] || (mod[k] = { m: 0, d: J.dia }); m.m++; m.d = J.dia; const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.l.splice(i, 1); this.voz(e, 3);
     if (e.sty && !o.otro) Cer.premia('seco', e.ctx, e.sty, .65 * Math.min(1, (e.dm || 0) / 16) + .25 * (1 - lim((e.dmin - 1.5) / Math.max(5, e.d0), 0, 1)) + .1 * Math.min(1, e.tC / 14)); if (e.g && !o.otro) { const g = e.g; g.ba++; const v = g.m.find(w => w !== e && w.hp > 0); if (v) { if (g.ba >= 2 && g.m.length <= 3) { g.tac = 'cubre'; g.t = 8; for (const w of g.m) if (w !== e) { w.rol = 'cubre'; w.cb = null; w.tB = 0; } Cer.grita(v, 't_atras', 20); } else if (Math.random() < .6) Cer.grita(v, 's_3', 14); } }
-    if (e.rad && !Eq.rxE) mod['jefe:' + e.rad] = 1; const an = Math.cos(difAng(e.a, Math.atan2(o.dx || 0, o.dz || 0))); e.dir = o.dx || o.dz ? (an > 0 ? 1 : -1) : (Math.random() < .5 ? 1 : -1); e.cae = 0; e.obj = { t: 'cadaver', n: e.t.n, x: e.x, y: e.y + .3, z: e.z, l: e.t.bot, id: 'k' + e.id, fresco: 1, ani: e.t.bes ? 1 : 0, e, arma: e.arma }; this.cue.push(e);
+    if (e.rad && !Eq.rxE) mod['jefe:' + e.rad] = 1; const an = Math.cos(difAng(e.a, Math.atan2(o.dx || 0, o.dz || 0))); e.dir = o.dx || o.dz ? (an > 0 ? 1 : -1) : (Math.random() < .5 ? 1 : -1); e.cae = 0; e.obj = { t: 'cadaver', n: e.t.n, x: e.x, y: e.y + .3, z: e.z, l: e.t.bot, id: 'kb:' + e.id, ani: e.t.bes ? 1 : 0, e, arma: e.arma }; this.cue.push(e);
     if (e.arM) { const a = e.arM; e.c.m.updateMatrixWorld(true); a.matrixWorld.decompose(_wa, _q1, _wb); e.c.m.remove(a); a.position.copy(_wa); a.quaternion.copy(_q1); a.scale.copy(_wb); G.escena.add(a); e.arM = null; e.obj.armM = a; this.sue.push({ m: a, e, vx: e.vx * .5 + (o.dx || 0) * 1.5, vy: 1.6, vz: e.vz * .5 + (o.dz || 0) * 1.5, gx: (Math.random() - .5) * 9, gy: (Math.random() - .5) * 6, t: 0 }); }
     if (e.t.bes) { e.vx += (o.dx || 0) * 2.4; e.vz += (o.dz || 0) * 2.4; } else { o.fz = o.exp ? 6 : o.cc ? 3.2 : AR[o.arma] ? lim(1.6 + (AR[o.arma].perd ? AR[o.arma].dmg * 3.2 * (e.d < 9 ? 1.4 : .6) : AR[o.arma].dmg) * .022, 1.8, 7) : 3; e.trp = new Trapo(e, o); }
-    e.ob = null; if (Eq.on) Eq.murio(e, o); else if (o.otro) Mision.mato(e); else P.mato(e, o);
+    e.ob = null; Restos.muere(e); if (Eq.on) Eq.murio(e, o); else if (o.otro) Mision.mato(e); else P.mato(e, o);
   },
   sue: [],
   // Armas que sueltan al morir: caen, giran y se quedan acostadas
