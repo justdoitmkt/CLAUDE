@@ -65,9 +65,9 @@ const DIB = {
       x.restore(); }
   },
   esculcar(m, x) {
-    const o = m.o.obj, e = o.e, n = e && e.c && e.c.n || (TIPO[o.l] || TIPO.saqueador).mod.find(k => Modelos.t[k]), c = Foto.cuerpo(n), te = m.ro > 0; hue(x, 40, 42, 400, 238, 6, mt('#7a5638', T.TIERRA)); cir(x, 240, 168, 104, rad(x, 240, 168, 10, 104, [0, 'rgba(60,8,4,.5)'], [1, 'rgba(60,8,4,0)']));
-    const h = 236, w = h * c.width / c.height, tr = te ? Math.sin(m.t * 46) * 2.2 : 0; sprite(x, c, 240 + tr, 160, w); if (te) { x.fillStyle = `rgba(200,30,10,${.16 + .1 * Math.sin(m.t * 30)})`; rr(x, 40, 42, 400, 238, 6); x.fill(); }
-    for (const z of m.z) { cir(x, z.x, z.y, 24, z.h ? 'rgba(14,9,4,.72)' : 'rgba(255,182,66,.10)', z.h ? 'rgba(138,90,28,.8)' : te ? ROJ2 : 'rgba(255,196,96,.85)', 1.6); if (z.p > 0 && !z.h) { x.beginPath(); x.arc(z.x, z.y, 24, -Math.PI / 2, -Math.PI / 2 + z.p * TAU); x.strokeStyle = VERD; x.lineWidth = 5; x.stroke(); } if (z.h) { if (z.q) { icono(x, z.q[0].a ? 'a:' + z.q[0].a : z.q[0].i, z.x, z.y, z.q[0].a ? 42 : 28); const iz = z.x < 240 || (z.x === 240 && m.z.indexOf(z) % 2); tex(x, z.q.map(nomIt).join(', ').slice(0, 20), iz ? 164 : 316, z.y, 11, '#fff0d0', iz ? 'right' : 'left'); } else lin(x, z.x - 6, z.y, z.x + 6, z.y, AMO, 3); } }
+    const o = m.o.obj, e = o.e, n = e && e.c && e.c.n || (TIPO[o.l] || TIPO.saqueador).mod.find(k => Modelos.t[k]), c = Foto.cuerpo(n); hue(x, 40, 42, 400, 238, 6, mt('#7a5638', T.TIERRA)); cir(x, 240, 168, 104, rad(x, 240, 168, 10, 104, [0, 'rgba(60,8,4,.5)'], [1, 'rgba(60,8,4,0)']));
+    const h = 236, w = h * c.width / c.height; sprite(x, c, 240, 160, w);
+    for (const z of m.z) { cir(x, z.x, z.y, 24, z.h ? 'rgba(14,9,4,.72)' : 'rgba(255,182,66,.10)', z.h ? 'rgba(138,90,28,.8)' : 'rgba(255,196,96,.85)', 1.6); if (z.p > 0 && !z.h) { x.beginPath(); x.arc(z.x, z.y, 24, -Math.PI / 2, -Math.PI / 2 + z.p * TAU); x.strokeStyle = VERD; x.lineWidth = 5; x.stroke(); } if (z.h) { if (z.q) { icono(x, z.q[0].a ? 'a:' + z.q[0].a : z.q[0].i, z.x, z.y, z.q[0].a ? 42 : 28); const iz = z.x < 240 || (z.x === 240 && m.z.indexOf(z) % 2); tex(x, z.q.map(nomIt).join(', ').slice(0, 20), iz ? 164 : 316, z.y, 11, '#fff0d0', iz ? 'right' : 'left'); } else lin(x, z.x - 6, z.y, z.x + 6, z.y, AMO, 3); } }
   },
   cortar(m, x) {
     pz(x, 44, 44, 356, 232, 12, mt('#8a6238', T.TABLA)); for (let i = 0; i < 7; i++) lin(x, 70 + i * 47, 60 + i * 13 % 40, 96 + i * 47, 74 + i * 29 % 60, 'rgba(30,16,6,.25)', 1.5);

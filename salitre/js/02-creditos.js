@@ -119,4 +119,22 @@ ECOS Y DISPAROS LEJANOS (CC0, dominio público), de Freesound
 - "Rifle Gun Shot 01", de LilMati
   https://freesound.org/s/433858/
 - "Tank Firing", de qubodup
-  https://freesound.org/s/168707/`;
+  https://freesound.org/s/168707/
+
+PERSONAJE DE LOS JUGADORES EN EQUIPO
+- Modelo: "wood-male-01", de Microsoft Rocketbox Avatar Library (licencia MIT; modificado para el juego)
+  https://github.com/microsoft/Microsoft-Rocketbox
+  Gonzalez-Franco et al., 2020, doi:10.3389/frvir.2020.561558
+- Movimientos del cuerpo: "Universal Animation Library" 1 y 2, de Quaternius (CC0)
+  https://opengameart.org/content/universal-animation-library
+  https://opengameart.org/content/universal-animation-library-2
+- Caminar y agacharse: "100STYLE", de Ian Mason y colaboradores (CC BY 4.0)
+  https://zenodo.org/records/8127870
+- Postura con rifle: "Tropic Commando", de caseydedore (CC BY 4.0)
+  https://sketchfab.com/3d-models/8c8c16e49e924fa3ad5591d784e3523f
+
+LICENCIA MIT (Microsoft Rocketbox)
+Copyright (c) 2020 Microsoft
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
