@@ -166,7 +166,7 @@ const Mundo = {
     const c = p.ciudad;
     const ed = (x, z, w, d, pisos, uso, frente, o = {}) => {
       const e = Object.assign({ x: X + x, z: Z + z, w, d, pisos, uso, frente, H: 3.2, sem: hash(cx * 31 + p.eds.length, cz, SEMILLA + 13), id: cx + ',' + cz + ',' + p.eds.length }, o);
-      e.y = c ? c.h : p.lugar ? this.altLugar(cx, cz) : this.altura(X + x + w * 2, Z + z + d * 2);
+      e.enCiudad = c ? c.h : 0; e.y = c ? c.h : p.lugar ? this.altLugar(cx, cz) : this.altura(X + x + w * 2, Z + z + d * 2);
       e.y += .15; e.X1 = e.x + w * 4; e.Z1 = e.z + d * 4;
       e.muro = o.muro ?? (c ? r.de(c.muros) : r.de([T.YESO, T.TABLA, T.TURQUESA]));
       e.tinte = o.tinte ?? r.de([[1, 1, 1], [1, .93, .82], [.95, .85, .72], [.86, .92, .9], [1, .86, .78], [.9, .9, .84]]);
