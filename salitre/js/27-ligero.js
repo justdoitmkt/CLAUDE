@@ -43,7 +43,7 @@ const Sombras = {
     const b = this.b, L = this.obra; this.usa(b); let n = 0; const q = this._q || (this._q = []); q.length = 0; while (L.length && (todo || !q.length || n + L[L.length - 1][1] < this.TOPE)) { const e = L.pop(); if (e[0].parent || e[0].suelta) { q.push(e[0]); n += e[1]; } }
     this.pinta(l, c, b.rt, q, this.pri); this.pri = false; this.tri = n; if (!L.length) { b.ok = true; this.b = this.a; this.a = b; this.obra = null; }
   },
-  junta(o, F) { if (!o.visible || o.fijo || o.M_ && !this.cabe(o, F, 1.5)) return; if (o.isMesh && o.castShadow && (o.isInstancedMesh ? o.count > 0 : this.cabe(o, F))) this.din.push(o); const h = o.children; for (let i = 0; i < h.length; i++) this.junta(h[i], F); },
+  junta(o, F) { if (!o.visible || o.fijo || o.M_ && !this.cabe(o, F, 1.5)) return; if (o.isMesh && o.castShadow && (o.isInstancedMesh ? o.count > 0 : this.cabe(o, F))) this.din.push(o); const h = o.children, M = o.M_; for (let i = 0; i < h.length; i++) if (!M || !h[i].isBone) this.junta(h[i], F); }, // de los huesos de un enemigo no cuelga nada que dé sombra
   cabe(o, F, m = 0) { if (!o.frustumCulled) return true; const s = o.boundingSphere || o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); this.esf.copy(s).applyMatrix4(o.matrixWorld); this.esf.radius += m; return F.intersectsSphere(this.esf); },
   paso(l, c) {
     const R = G.render, rt = R.getRenderTarget(); this.tri = 0; { const a = this.a, q = this.obra ? this.b : a, t = G.sol.target.position; if (a.ok && Math.hypot(t.x - a.x, t.z - a.z) > 18) a.ok = false; if (this.obra && !a.ok && Math.hypot(t.x - q.x, t.z - q.z) > 8) this.obra = null; } if (!this.obra && this.vieja()) this.empieza(); if (this.obra) this.avanza(l, c, !this.a.ok);

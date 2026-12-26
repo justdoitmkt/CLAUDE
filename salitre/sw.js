@@ -1,12 +1,12 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "1e4e92e062db", NV = 30, F = [
+const V = "a0a903efaa4e", NV = 30, F = [
   ["index.html",26813,"c8d5b1f3fb"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
   ["lib/three.min.js",669884,"170c6789f4"],
   ["js/00-base.js",3920,"f227849912"],
-  ["js/01-version.js",121,"5abcdd4fdf"],
+  ["js/01-version.js",121,"707fdefd1a"],
   ["js/02-creditos.js",9821,"7042568eb2"],
   ["js/10-mundo.js",15091,"3c40b73bc1"],
   ["js/20-grafica.js",49248,"a17349b8ed"],
@@ -16,7 +16,7 @@ const V = "1e4e92e062db", NV = 30, F = [
   ["js/24-vida.js",39558,"0739a51965"],
   ["js/25-modelos.js",1856,"39119267cf"],
   ["js/26-armeria.js",6652,"fd4dcf213c"],
-  ["js/27-ligero.js",7757,"2020118996"],
+  ["js/27-ligero.js",7852,"be098ccbfe"],
   ["js/30-edificios.js",71198,"0c34d54442"],
   ["js/40-sectores.js",60087,"8c0fa3001e"],
   ["js/50-objetos.js",18369,"b7ca08a892"],

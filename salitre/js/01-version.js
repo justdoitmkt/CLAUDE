@@ -1,2 +1,2 @@
 // Lo escribe version.mjs: sube solo cuando cambia algún archivo del juego
-const VERSION = 30, HUELLA = 'a97fd0d3da0a';
+const VERSION = 30, HUELLA = '93a0e14b81ee';
