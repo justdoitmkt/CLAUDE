@@ -1,12 +1,12 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "b82129a134a3", NV = 27, F = [
+const V = "e6f16993a1cb", NV = 28, F = [
   ["index.html",26700,"370094f188"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
   ["lib/three.min.js",669884,"170c6789f4"],
   ["js/00-base.js",3920,"f227849912"],
-  ["js/01-version.js",121,"7769ff5e3f"],
+  ["js/01-version.js",121,"d480b8d9d0"],
   ["js/02-creditos.js",9649,"20269eb53e"],
   ["js/10-mundo.js",15065,"3f72c09795"],
   ["js/20-grafica.js",40890,"13a5acf691"],
@@ -18,7 +18,7 @@ const V = "b82129a134a3", NV = 27, F = [
   ["js/40-sectores.js",52223,"be2dd885f4"],
   ["js/50-objetos.js",18369,"b7ca08a892"],
   ["js/52-habilidades.js",16168,"98d32b513f"],
-  ["js/55-audio.js",27404,"b64f093f31"],
+  ["js/55-audio.js",27391,"97b4fccf62"],
   ["js/58-companero.js",40329,"382f279ada"],
   ["js/59-cerebro.js",9518,"ca77d0e778"],
   ["js/60-enemigos.js",119931,"7a252f19dc"],
@@ -72,7 +72,6 @@ const V = "b82129a134a3", NV = 27, F = [
   ["datos/m_ambiente8.mp3",1041165,"c41cac87dd"],
   ["datos/m_ciudad.mp3",884655,"298c60a501"],
   ["datos/m_ciudad2.mp3",1000845,"f672f75434"],
-  ["datos/m_ciudad3.mp3",1000845,"a234843edb"],
   ["datos/m_ciudad4.mp3",1000845,"581e7b3dfd"],
   ["datos/m_ciudad5.mp3",1200717,"eaf964dec9"],
   ["datos/m_ciudad6.mp3",1200717,"94ed65b3fe"],
