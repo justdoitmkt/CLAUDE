@@ -98,7 +98,7 @@ const Son = {
   decM(b) { const c0 = b.slice(0); try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(2, 1, 32000); return new Promise((ok, mal) => { const p = c.decodeAudioData(b, ok, mal); if (p && p.catch) p.catch(mal); }).catch(() => this.dec(c0)); } catch (e) { return this.dec(c0); } },
   async pista(n) { if (this.pistas[n]) return this.pistas[n]; return this.pistas[n] = (async () => { try { return await this.decM(await recurso(n + '.mp3')); } catch (e) { setTimeout(() => { delete this.pistas[n]; }, 5000); return null; } })(); },
   // Repertorio por situación. Siempre sigue una de las que llevan más tiempo sin sonar, y el historial se conserva entre partidas
-  MUS: { men: ['m_menu1', 'm_menu2'], amb: ['m_ambiente', 'm_ambiente2', 'm_ambiente3', 'm_ambiente4'], ciu: ['m_ciudad', 'm_ciudad2', 'm_ciudad3', 'm_ciudad4'], noc: ['m_noche', 'm_noche2', 'm_noche3', 'm_noche4'], ten: ['m_tension', 'm_tension2', 'm_tension3', 'm_tension4'], com: ['m_combate', 'm_combate2', 'm_combate3', 'm_combate4', 'm_combate5', 'm_combate6', 'm_combate7', 'm_combate8', 'm_combate9'], jef: ['m_jefe', 'm_jefe2'] },
+  MUS: { men: ['m_menu1', 'm_menu2'], amb: ['m_ambiente', 'm_ambiente2', 'm_ambiente3', 'm_ambiente4', 'm_ambiente5', 'm_ambiente6', 'm_ambiente7', 'm_ambiente8'], ciu: ['m_ciudad', 'm_ciudad2', 'm_ciudad3', 'm_ciudad4', 'm_ciudad5', 'm_ciudad6', 'm_ciudad7'], noc: ['m_noche', 'm_noche2', 'm_noche3', 'm_noche4', 'm_noche5', 'm_noche6', 'm_noche7'], ten: ['m_tension', 'm_tension2', 'm_tension3', 'm_tension4', 'm_tension6', 'm_tension7'], com: ['m_combate', 'm_combate2', 'm_combate3', 'm_combate4', 'm_combate5', 'm_combate6', 'm_combate7', 'm_combate8', 'm_combate9'], jef: ['m_jefe', 'm_jefe2'] },
   GM: { m_combate: .78, m_combate2: 1.22, m_jefe: 1.22, m_ambiente: .78 },
   elige(L) { const h = this.oido || (this.oido = Alma.lee('mus') || { n: 0 }), o = L.filter(n => n !== this.mAct).map(n => [h[n] || 0, Math.random(), n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); return (o[o.length > 2 && Math.random() < .4 ? 1 : 0] || [0, 0, L[0]])[2]; },
   anota(n) { const h = this.oido || (this.oido = Alma.lee('mus') || { n: 0 }); h[n] = ++h.n; Alma.pon('mus', h); },
@@ -123,7 +123,7 @@ const Son = {
     if (q === 'ten') { if (cl !== 'ten') { this.musica(this.elige(this.MUS.ten), .8, { cl: 'ten', una: 1, en: 1.6, fu: 1.4 }); if (!(this.mSig && this.MUS.com.includes(this.mSig))) this.mSig = this.elige(this.MUS.com); setTimeout(() => { if (this.mCl === 'ten' && this.mSig) this.pista(this.mSig); }, 2500); } return; }
     if (cl !== 'exp') { if (cl === 'ten') this.tTen = 100 + Math.random() * 80; this.tCal = cl ? 14 + Math.random() * 16 : 4 + Math.random() * 6; this.musica(null, 1, { cl: 'exp', fu: 2.4 }); return; }
     if (this.mAct) { this.tCal = 24 + Math.random() * 34; return; }
-    if ((this.tCal -= dt) < 0) this.musica(this.elige(n ? (e.ciudad ? this.MUS.noc.concat('m_ciudad2', 'm_ciudad4') : this.MUS.noc) : e.ciudad ? this.MUS.ciu : this.MUS.amb), .7, { cl: 'exp', una: 1, en: .8 });
+    if ((this.tCal -= dt) < 0) this.musica(this.elige(n ? (e.ciudad ? this.MUS.noc.concat('m_ciudad2', 'm_ciudad4', 'm_ciudad6') : this.MUS.noc) : e.ciudad ? this.MUS.ciu : this.MUS.amb), .7, { cl: 'exp', una: 1, en: .8 });
   },
   // Voz: baja la música mientras habla
   // Voz por radio: banda angosta, algo de saturación y soplo de portadora. Devuelve su duración

@@ -1,12 +1,12 @@
 'use strict';
 // ───────── Rocola ─────────
-// Toda la música es generada para el juego. La canción sale del mueble: se apaga al alejarse, se oye tapada
+// Tiene su propio repertorio, distinto al de la radio. La canción sale del mueble: se apaga al alejarse, se oye tapada
 // desde afuera y, en equipo, todos los que estén cerca oyen la misma. El estado vive en el mundo: mod[id] = {rk, v, d, h}
 const Rocola = {
   L: [
-    ['k_mambo', 'El zapato de doña Lupe', 'mambo'], ['r_vocho', 'Mi vochito', 'rocanrol'], ['r_trio', 'Si la noche pregunta', 'bolero'], ['r_corrido', 'Nicanor de Hermosillo', 'corrido'],
-    ['r_cumbia', 'La última gasolinera', 'cumbia'], ['r_huapango', 'Coyote viejo', 'huapango'], ['r_domingo', 'Domingo en la plaza', 'balada'], ['r_jarocho', 'La tuna colorada', 'son jarocho'],
-    ['r_ranchera', 'Se secó la laguna', 'ranchera'], ['r_swing', 'Swing del Ocaso', 'swing'], ['r_norteno', 'Camino al norte', 'norteño'], ['r_doowop', 'Farol de esquina', 'doo wop'], ['r_bolero', 'Bolero del Yermo', 'bolero']
+    ['k_malteada', 'Malt Shop Bop', 'rocanrol'], ['k_mambo', 'El zapato de doña Lupe', 'mambo'], ['k_nilo', 'Nile\'s Blues', 'blues'], ['k_tango', 'Tango de Manzana', 'tango'],
+    ['k_surf', 'Surf Shimmy', 'surf'], ['k_cumbia', 'No Frills Cumbia', 'cumbia'], ['k_calcetas', 'Sock Hop', 'rocanrol'], ['k_dirt', 'Dirt Rhodes', 'blues lento'],
+    ['k_salsa', 'No Frills Salsa', 'salsa'], ['k_club', 'Deuces', 'jazz de cabaret'], ['k_tremolo', 'Bummin on Tremelo', 'surf lento']
   ],
   s: null, t: 0, tg: 0, oye: false,
   nom(n) { const q = this.L.find(q => q[0] === n); return q ? q[1] : ''; },
