@@ -62,12 +62,12 @@ Object.assign(Eq, {
   },
 
   // ── Daño y muerte ──
-  limpiaO(o) { const r = {}; for (const k of ['cab', 'mc', 'cc', 'fuego', 'exp', 'emp', 'dx', 'dy', 'dz', 'arma', 'fz']) if (o[k] !== undefined && typeof o[k] !== 'object') r[k] = typeof o[k] === 'number' ? +o[k].toFixed(3) : o[k]; return r; },
+  limpiaO(o) { const r = {}; for (const k of ['cab', 'mc', 'cc', 'fuego', 'exp', 'emp', 'dx', 'dy', 'dz', 'arma', 'fz', 'zo', 'fg', 'ek', 'atr']) if (o[k] !== undefined && typeof o[k] !== 'object') r[k] = typeof o[k] === 'number' ? +o[k].toFixed(3) : o[k]; return r; },
   golpe0(e, d, o) { const t = e.t; if (o.cab) d *= t.casco ? 1.7 : t.jefe ? 1.8 : (o.mc || 2.6); if (e.est !== 'caza' && !(e.con > .7) && !o.fuego) d *= o.cc && !t.jefe ? 4 : 1.6; return d; },
   sacude(e, d, o) { if (o.fuego) return; const t = e.t, s = Math.sin(e.a), c = Math.cos(e.a), F = (o.dx || 0) * s + (o.dz || 0) * c, L = (o.dx || 0) * c - (o.dz || 0) * s, q = Math.min(7, 1.6 + d * .045 + (o.emp || 0) * 2) * (t.jefe ? .3 : 1); if (o.cab) { e.vsc = (e.vsc || 0) + F * q * 2.4; e.vsx = (e.vsx || 0) + F * q * .5; } else e.vsx = (e.vsx || 0) + F * q; e.vsz = (e.vsz || 0) - L * q; },
   danoRem(e, d, o) { if (e.hp <= 0 || this.enOp) return 0; const q = this.golpe0(e, d, o); Red.di({ k: 'ed', i: e.id, d: +d.toFixed(2), q: this.yo, o: this.limpiaO(o) }, e.rem); this.sacude(e, q, o); e.hp = Math.max(1, e.hp - q); return q; },
   r_ed(m, j) {
-    const e = this.busca(m.i); if (!e) return; if (e.rem !== undefined) { if (e.rem !== j.i && this.j.has(e.rem)) Red.di(m, e.rem); return; } const o = m.o, d = this.golpe0(e, m.d, o), t = e.t, T_ = this.j.get(m.q); e.hp -= d; e.tHp = J.t; e.at = m.q; e.tAt = performance.now(); this.sacude(e, d, o); if (Math.random() < .35) Ent.voz(e, t.hum ? 2 : 1, .7); if (!o.fuego && e.d < 60) Part.rafaga(e.x - (o.dx || 0) * .15, e.y + t.h * .7, e.z - (o.dz || 0) * .15, 6, e.ti === 'alacran' ? 'polvo' : 'sangre', o.dx, .2, o.dz);
+    const e = this.busca(m.i); if (!e) return; if (e.rem !== undefined) { if (e.rem !== j.i && this.j.has(e.rem)) Red.di(m, e.rem); return; } const o = m.o, d = this.golpe0(e, m.d, o), t = e.t, T_ = this.j.get(m.q); e.hp -= d; e.tHp = J.t; e.at = m.q; e.tAt = performance.now(); this.sacude(e, d, o); if (Math.random() < .35) Ent.voz(e, t.hum ? 2 : 1, .7);
     if (e.hp <= 0) return Ent.matar(e, Object.assign(o, { otro: 1, por: m.q })); e.atu = Math.max(e.atu, Math.min(.5, d / t.hp * .5) * t.emp + (o.emp || 0) * .3 * t.emp); const k = Math.min(5, d * .05 + (o.emp || 0) * 3) * t.emp; e.vx += (o.dx || 0) * k; e.vz += (o.dz || 0) * k; if (t.hum) e.sup = Math.min(1.4, (e.sup || 0) + .3); if (!T_) return;
     if (e.est !== 'caza' || !e.ve) { e.uv = { x: T_.x, y: T_.y, z: T_.z }; e.est = 'caza'; e.con = 1; e.sabe = Math.max(e.sabe || 0, t.jefe ? 90 : 12); e.tSin = 0; if (this.vivo(T_) && this.puede(e, T_) && this.suelto(e)) this.cede(e, T_); }
   },

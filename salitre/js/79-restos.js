@@ -10,7 +10,7 @@ const Restos = {
   todo() { const M = Eq.crudo(mod); if (this.mod_ === M) return; this.mod_ = M; this.L.clear(); for (const k in M) if (k[0] === 'k' && k[1] === ':') { this.nota(k, M[k]); this.L.get(k).t0 = -1e9; } },
   nota(k, R) {
     let q = this.L.get(k); if (!R) { if (q) { this.L.delete(k); this.baja(q, 1); } return; }
-    if (!q) { q = { k, id: +k.slice(2), t0: performance.now(), o: null, c: null }; this.L.set(k, q); if (!Eq.on) Ent.n = Math.max(Ent.n, q.id); const c = Ent.cue.find(c => c.id === q.id); if (c) q.o = c.obj; } q.R = R; if (R.mis && q.o) q.o.mis = R.mis;
+    if (!q) { q = { k, id: +k.slice(2), t0: performance.now(), o: null, c: null }; this.L.set(k, q); if (!Eq.on) Ent.n = Math.max(Ent.n, q.id); const c = Ent.cue.find(c => c.id === q.id); if (c) q.o = c.obj; } q.R = R; if (R.mis && q.o) q.o.mis = R.mis; if (q.c && (R.gz || R.gb)) Gore.cuadra(q.c, R);
   },
   quita(q) { delete mod['kb:' + q.id]; delete mod[q.k]; this.nota(q.k); },
   // Lo llama Ent.matar. En equipo lo anota solo el teléfono que movía a ese enemigo
@@ -20,16 +20,16 @@ const Restos = {
   // Ya quedó quieto: se apunta la postura exacta y dónde cayó su arma
   posa(c, s) {
     const k = 'k:' + c.id, V = this.mod_[k]; if (!V || Eq.on && V.q !== Eq.yo && (V.p || Eq.j.has(V.q))) return; const R = mod[k]; R.x = resR(c.x); R.y = resR(c.y); R.z = resR(c.z); R.a = resR(c.trp ? c.a : c.c.m.rotation.y);
-    R.p = c.trp ? Array.from(c.trp.x, (v, i) => Math.round((v - [R.x, R.y, R.z][i % 3]) * 100)).join() : '1'; if (s) R.g = [...s.m.position.toArray().map(resR), ...s.m.quaternion.toArray().map(v => +v.toFixed(3))];
+    R.p = c.trp ? Array.from(c.trp.x, (v, i) => Math.round((v - [R.x, R.y, R.z][i % 3]) * 100)).join() : '1'; Gore.anota(c, R); if (s) R.g = [...s.m.position.toArray().map(resR), ...s.m.quaternion.toArray().map(v => +v.toFixed(3))];
   },
   // ── Cuerpo en pantalla ──
-  baja(q, fin) { const i = Ent.cue.findIndex(c => c.id === q.id); q.c = null; if (fin && q.o) q.o.ido = true; if (i < 0) return; const c = Ent.cue[i]; Ent.cue.splice(i, 1); Ent.guardar(c); c.trp = null; if (fin) c.obj.ido = true; },
+  baja(q, fin) { Gore.baja(q.id); const i = Ent.cue.findIndex(c => c.id === q.id); q.c = null; if (fin && q.o) q.o.ido = true; if (i < 0) return; const c = Ent.cue[i]; Ent.cue.splice(i, 1); Ent.guardar(c); c.trp = null; if (fin) c.obj.ido = true; },
   alza(q) {
     const R = q.R, o = { id: q.id, mod: R.m, tin: R.c, esc: R.s }; if (R.arma) o.arma = R.arma; const e = Ent.sacar(R.ti, R.x, R.y, R.z, o); if (!e) { q.no = 1; return; } Ent.l.splice(Ent.l.indexOf(e), 1);
     e.hp = 0; e.a = R.a; e.cae = 2; e.dir = 1; e.pum = 1; e.vx = e.vz = e.vy = 0; e.pos_ = 1; const ob = q.o || (q.o = { t: 'cadaver', n: e.t.n, x: R.x, y: R.y + .3, z: R.z, l: e.t.bot, id: 'kb:' + q.id, ani: e.t.bes ? 1 : 0, arma: e.arma }); ob.e = e; ob.ido = false; if (R.mis) ob.mis = R.mis; e.obj = ob; q.c = e; Ent.cue.push(e);
     const m = e.c.m; m.position.set(R.x, R.y, R.z); m.rotation.set(0, R.a, 0); if (e.t.bes) { Ent.caer(e, 0); return; }
     const t = e.trp = new Trapo(e, {}); t.pum = 1; if (R.p && R.p.length > 3) { const p = R.p.split(','), b = [R.x, R.y, R.z]; for (let i = 0; i < t.x.length; i++) t.x[i] = t.p[i] = b[i % 3] + p[i] / 100; for (let i = 0; i < 15; i++) t.fl[i] = t.x[i * 3 + 1] - t.r[i]; } else { t.p.set(t.x); t.da(1, Math.sin(R.a) * 2, 0, Math.cos(R.a) * 2); for (let i = 0; i < 70 && !t.dorm; i++) t.paso(.05); e.pos_ = 0; }
-    t.dorm = true; t.t = 1; t.k = 1; t.aplica(0); ob.x = e.x; ob.y = e.y + .3; ob.z = e.z;
+    t.dorm = true; t.t = 1; t.k = 1; t.aplica(0); Gore.repone(e, R); Gore.charco(e, e.x, e.y + .02, e.z, 1); ob.x = e.x; ob.y = e.y + .3; ob.z = e.z;
     if (e.arM) { const a = e.arM; m.updateMatrixWorld(true); a.matrixWorld.decompose(_wa, _q1, _wb); m.remove(a); e.arM = null; if (this.sinArma(q)) { ob.sinArma = true; return; } a.scale.copy(_wb); if (R.g) { a.position.fromArray(R.g); a.quaternion.fromArray(R.g, 3); } else { a.position.set(e.x + .5, e.y + .035, e.z); a.quaternion.setFromEuler(_e1.set(0, R.a, Math.PI / 2, 'YXZ')); _e1.order = 'XYZ'; } G.escena.add(a); ob.armM = a; Ent.sue.push({ m: a, e, fin: 1, t: 9 }); }
   },
   sinArma(q) { const b = this.mod_['kb:' + q.id]; return !!(q.R.arma && b && b.l && !b.l.some(w => w.a)); },

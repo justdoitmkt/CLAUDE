@@ -268,11 +268,10 @@ const Part = {
     this.c[i * 4] = r; this.c[i * 4 + 1] = g; this.c[i * 4 + 2] = b; this.a0[i] = a; this.s[i] = tam; this.vida[i] = dur; this.dur[i] = dur; this.gr[i] = grav; this.cre[i] = cre;
   },
   rafaga(x, y, z, n, tipo, dx = 0, dy = 0, dz = 0) {
-    const R = suerte;
+    if (tipo === 'sangre') return Sangre.rocia(x, y, z, dx, dy, dz, n / 22); const R = suerte;
     for (let k = 0; k < n; k++) {
       const a = R.ran(-1, 1), b = R.ran(-1, 1), c = R.ran(-1, 1);
-      if (tipo === 'sangre') this.una(x, y, z, dx * 2 + a * 2.4, dy * 2 + b * 2 + 1.4, dz * 2 + c * 2.4, .28 + R() * .12, .015, .01, .95, R.ran(.05, .17), R.ran(.35, .8), 9);
-      else if (tipo === 'chispa') this.una(x, y, z, dx * 4 + a * 4, dy * 4 + b * 4 + 1, dz * 4 + c * 4, 6, 3, .8, 1, R.ran(.02, .06), R.ran(.12, .4), 9);
+      if (tipo === 'chispa') this.una(x, y, z, dx * 4 + a * 4, dy * 4 + b * 4 + 1, dz * 4 + c * 4, 6, 3, .8, 1, R.ran(.02, .06), R.ran(.12, .4), 9);
       else if (tipo === 'polvo') this.una(x, y, z, dx + a * .9, dy + b * .7 + .5, dz + c * .9, .5, .38, .25, .5, R.ran(.15, .4), R.ran(.5, 1.2), -.2, 1);
       else if (tipo === 'humo') this.una(x + a * .3, y + b * .2, z + c * .3, dx + a * .4, dy + 1 + R() * .8, dz + c * .4, .09, .08, .07, .55, R.ran(.4, .9), R.ran(1, 2.4), -.3, 1.4);
       else if (tipo === 'fuego') this.una(x + a * .3, y, z + c * .3, a * .5, 1.4 + R() * 1.6, c * .5, 5, 1.7, .25, .85, R.ran(.2, .5), R.ran(.25, .6), -1, -.5);
@@ -396,7 +395,7 @@ async function iniciarGrafica(lienzo) {
   G.mat = matCapas(); G.matDoble = matCapas({ side: THREE.DoubleSide });
   G.matVidrio = mezclaT(new THREE.MeshLambertMaterial({ color: 0x9fb4a8, opacity: .32, depthWrite: false }));
   G.cajas = new Partes(new THREE.BoxGeometry(1, 1, 1), 900); { const v = new THREE.LatheGeometry([[0, -.5], [.56, -.5], [.56, -.44], [.46, -.42], [.46, -.38], [.5, -.35], [.5, .28], [.36, .38], [.36, .5], [.28, .5], [.28, .1], [0, .1]].map(q => new THREE.Vector2(q[0], q[1])), 10); v.rotateX(Math.PI / 2); G.vainas = new Partes(v.toNonIndexed(), 50); }
-  Cielo.init(); Part.init(); Marcas.init(); Hierba.init(); Ritmo.ini(); Post.init();
+  Cielo.init(); Part.init(); Marcas.init(); Sangre.init(); Hierba.init(); Ritmo.ini(); Post.init();
   G.A = new Malla(110000); G.B = new Malla(140000); G.Cc = new Malla(12000);
 }
 function ajustarLienzo() {

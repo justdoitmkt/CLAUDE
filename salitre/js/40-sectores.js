@@ -289,7 +289,7 @@ function mover(p, dx, dz, r, h, esc) {
 const _ry = { d: 0, nx: 0, ny: 0, nz: 0, c: null, x: 0, y: 0, z: 0 };
 function rayo(ox, oy, oz, dx, dy, dz, max, fil) {
   let t = 0, mj = max, bn = -1, bs = 0, bc = null; const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
-  let i = Math.floor(ox / 4), j = Math.floor(oz / 4); const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1; let tx = ((i + (dx > 0 ? 1 : 0)) * 4 - ox) * ix, tz = ((j + (dz > 0 ? 1 : 0)) * 4 - oz) * iz; const ax = Math.abs(4 * ix), az = Math.abs(4 * iz);
+  let i = Math.floor(ox / 4), j = Math.floor(oz / 4); const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1; let tx = ((i + (dx > 0 ? 1 : 0)) * 4 - ox) * ix, tz = ((j + (dz > 0 ? 1 : 0)) * 4 - oz) * iz; const ax = Math.abs(4 * ix), az = Math.abs(4 * iz); if (!dx) tx = 1 / 0; if (!dz) tz = 1 / 0;
   for (let g = 0; g < 400 && t < mj; g++) {
     const cx = i >> 4, cz = j >> 4, s = Sec.m.get(Mundo.k(cx, cz));
     if (s) for (const R of s.rejs) { const l = R.c[(i & 15) + (j & 15) * 16]; if (l) for (let k = 0; k < l.length; k++) { const B = l[k]; if (B.off || (fil && fil(B))) continue; const a = (B.x0 - ox) * ix, b = (B.x1 - ox) * ix, c = (B.y0 - oy) * iy, d = (B.y1 - oy) * iy, e = (B.z0 - oz) * iz, f = (B.z1 - oz) * iz; const n1 = Math.min(a, b), n2 = Math.min(c, d), n3 = Math.min(e, f), n = Math.max(n1, n2, n3), m = Math.min(Math.max(a, b), Math.max(c, d), Math.max(e, f)); if (n < m && n > 0 && n < mj) { mj = n; bc = B; bn = n === n1 ? 0 : n === n2 ? 1 : 2; bs = bn === 0 ? -si : bn === 1 ? (dy > 0 ? -1 : 1) : -sj; } } }

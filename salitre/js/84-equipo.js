@@ -144,6 +144,7 @@ const Eq = {
   r_h(m, j) {
     if (j.i !== this.jefe()) return; const a = (m.d - J.dia) * 24 + m.h - J.hora, b = Math.abs(a) > .25 ? a : a * .25; let h = J.hora + b; const d0 = J.dia; while (h >= 24) { h -= 24; J.dia++; } while (h < 0) { h += 24; J.dia--; } if (J.dia !== d0) J._ev = {}; J.hora = h; this.sue = m.s; if (Math.abs(J.tTol - m.t) > 2) J.tTol = m.t; this.wt = Math.max(this.wt, m.w); if (m.g !== this.guiaI) { if (this.guiaI === this.yo) this.mandaMis(1); this.guiaI = m.g; if (m.g === this.yo) this.tomaGuia(); }
   },
+  r_gore(m) { Gore.recibe(m); },
   r_ho(m) { Ent.horda = m.t; Ent.hQ = m.n; Radio.di('v_horda'); UI.titulo('HORDA', ''); Son.pon('horda', { v: .7, seco: 1 }); },
 
   // ── Dormir: nadie amanece hasta que todos se acuestan ──
