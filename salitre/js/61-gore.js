@@ -183,7 +183,7 @@ const Gore = {
     // Chorro por el muñón
     { const bp = c === 10 ? e.c.b[M.prep.ix.Spine02] : c === 1 ? e.c.b[M.prep.ix.Spine] : e.c.b[I.b], R = _gn.copy(bp.matrixWorld).invert(); Sangre.chorro(e, bp, p.clone().applyMatrix4(R), d.clone().transformDirection(R), cz ? 4.2 : 3.2, cz ? 1.15 : c >= 8 ? 1 : .8, ti); }
     if (e.d < 45) { Son.pon(cz && revienta ? 'g_cabeza' : 'g_corte', { x: p.x, y: p.y, z: p.z, v: .95, al: 45 }); if (cz || c === 10) Son.pon('g_bala', { x: p.x, y: p.y, z: p.z, v: .6, al: 30 }); }
-    if (!o.otro) { const R = this.reg(e); if (R) R.gz = D.m; this.avisa(e, { c, dx: resR(dx), dz: resR(dz), f: resR(f), r: revienta ? 1 : 0, l: o.filo ? 1 : 0 }); } return true;
+    if (!o.otro) { const R = this.reg(e); if (R) R.gz = D.m | (R.gz || 0); this.su.add(e); this.avisa(e, { c, dx: resR(dx), dz: resR(dz), f: resR(f), r: revienta ? 1 : 0, l: o.filo ? 1 : 0 }); } return true;
   },
   // Lo que ya no está deja de estorbar en la caída
   merma(e) { const m = e.go.m, t = e.trp, q = (L, r) => { for (const i of L) t.r[i] = r; }; if (m & 2) q([2], .03); if (m & (4 | 16)) q([7], .02); if (m & (8 | 32)) q([8], .02); if (m & 16) q([5], .03); if (m & 32) q([6], .03); if (m & (64 | 256 | 1024)) q([13], .02); if (m & (128 | 512 | 1024)) q([14], .02); if (m & (256 | 1024)) q([11], .03); if (m & (512 | 1024)) q([12], .03); if (m & 1024) q([9, 10], .05); },
@@ -228,19 +228,19 @@ const Gore = {
   // ── Memoria: queda en el registro del cadáver ──
   reg(e) { const k = 'k:' + e.id; return Eq.crudo(mod)[k] ? mod[k] : null; },
   // Al quedar quieto el cuerpo: qué perdió y sus heridas
-  anota(e, R) { const D = e.go; if (!D || !e.c.b) return; if (D.m) R.gz = D.m; if (D.h.length) R.gw = D.h.map(h => h.join()).join(';'); },
-  apunta(q) { if (q.otro) return; const V = Eq.crudo(mod)['k:' + q.id]; if (!V) return; const m = q.m, L = Object.assign({}, V.gb), fx = G_FLEX[q.c].map(n => (q.fx[n] || _gq.identity()).toArray().map(v => +v.toFixed(2)).join()).join('/'); L[q.c] = [q.an, ...m.position.toArray().map(resR), ...m.quaternion.toArray().map(v => +v.toFixed(3)), fx].join(';'); mod['k:' + q.id].gb = L; },
+  anota(e, R) { const D = e.go; if (!D || !e.c.b) return; if (D.m & ~(R.gz || 0)) R.gz = D.m | (R.gz || 0); if (D.h.length) { const w = D.h.map(h => h.join()).join(';'); if (w !== R.gw) R.gw = w; } },
+  apunta(q) { if (q.otro) return; const V = Eq.crudo(mod)['k:' + q.id]; q.deb = V ? 0 : 1; if (!V) return; const m = q.m, L = Object.assign({}, V.gb), fx = G_FLEX[q.c].map(n => (q.fx[n] || _gq.identity()).toArray().map(v => +v.toFixed(2)).join()).join('/'); L[q.c] = [q.an, ...m.position.toArray().map(resR), ...m.quaternion.toArray().map(v => +v.toFixed(3)), fx].join(';'); mod['k:' + q.id].gb = L; },
   // Reaparece el cuerpo al volver: mismas heridas, mismas partes en el piso
   repone(e, R) {
     if (!e.c.b || !e.c.M.gore || !(R.gz || R.gw)) return; const D = this.de(e); if (R.gw) { D.h = R.gw.split(';').map(s => s.split(',').map(Number)); this.pinta(this.viste(e), D.h); } if (R.gz) { this.viste(e); D.m = R.gz; e.c.m.geometry = this.malla(e.c.M, D.m); if (e.trp) this.merma(e); } this.reponePiezas(e, R);
   },
   // Llegó un cambio de otro teléfono sobre un cuerpo que ya está en pantalla
-  cuadra(e, R) { if (!e.c.b || !e.c.M.gore) return; const D = this.de(e); if (R.gz && R.gz & ~D.m) { this.viste(e); D.m |= R.gz; e.c.m.geometry = this.malla(e.c.M, D.m); if (e.trp) this.merma(e); } this.reponePiezas(e, R); },
+  cuadra(e, R) { if (!e.c.b || !e.c.M.gore) return; const D = this.de(e); if (R.gz && R.gz & ~D.m) { this.viste(e); D.m |= R.gz; e.c.m.geometry = this.malla(e.c.M, D.m); if (e.trp) this.merma(e); } if (D.m & ~(R.gz || 0) || D.h.length && !R.gw && e.pos_) this.su.add(e); for (const q of this.mi) if (q.id === e.id && q.fin && !q.otro && !(R.gb && R.gb[q.c])) q.deb = 1; this.reponePiezas(e, R); },
   reponePiezas(e, R) { if (!R.gb) return; for (const c in R.gb) { const s = R.gb[c].split(';'), ya = this.mi.find(q => q.id === e.id && q.c === +c), p = s.slice(1, 8).map(Number); if (ya) { if (ya.otro && ya.gb !== R.gb[c]) { ya.gb = R.gb[c]; ya.meta = { p: new THREE.Vector3(p[0], p[1], p[2]), q: new THREE.Quaternion(p[3], p[4], p[5], p[6]).normalize() }; } continue; } let q; { const fl = {}, F = s[8].split('/'); G_FLEX[c].forEach((n, i) => { if (F[i]) fl[n] = new THREE.Quaternion(...F[i].split(',').map(Number)).normalize(); }); q = this.pieza(e, +c, +s[0], fl, R.s, this.de(e).h); } q.fin = 1; q.otro = 0; q.m.position.set(p[0], p[1], p[2]); q.m.quaternion.set(p[3], p[4], p[5], p[6]).normalize(); } },
   // El cuerpo sale de la pantalla (lejos o borrado)
   // Una herida nueva en un cuerpo que ya estaba anotado
-  sucio(e) { if (!this.rx && e.pos_) this.su.add(e); },
-  baja(id) { for (let i = this.mi.length - 1; i >= 0; i--) if (this.mi[i].id === id) this.tira(this.mi[i]); },
+  sucio(e) { if (!this.rx) this.su.add(e); },
+  baja(id) { const e = Ent.cue.find(e => e.id === id), R = e && this.reg(e); if (R && (!e.pos_ || this.su.has(e))) this.anota(e, R); for (let i = this.mi.length - 1; i >= 0; i--) { const q = this.mi[i]; if (q.id !== id) continue; if (!q.fin && q.f > -1e8) { q.m.position.y = q.f + .06; this.apunta(q); } this.tira(q); } },
   piezas0() { while (this.mi.length) this.tira(this.mi[0]); Sangre.cho.length = 0; },
   limpiar() { this.piezas0(); this.ev.clear(); this.su.clear(); Sangre.limpiar(); },
 
@@ -255,6 +255,6 @@ const Gore = {
       if (d.z === 1) { const b = e.c.b[s.a], I = _gn.copy(b.matrixWorld).invert(); Sangre.chorro(e, b, p.clone().applyMatrix4(I), new THREE.Vector3(d.d[0] * .8, .55, d.d[2] * .8).normalize().transformDirection(I), 1.6, .7); } if (e.trp) this.jala(e, d.z, d.d[0] * (.5 + d.f * 2), .4, d.d[2] * (.5 + d.f * 2));
     } } } finally { this.rx = 0; }
   },
-  paso(dt) { for (const q of this.mi.slice()) this.pasoPieza(q, dt); Sangre.paso(dt); if ((this.tE -= dt) < 0) { this.tE = .1; this.manda(); if (this.su.size) { for (const e of this.su) { const R = Ent.cue.includes(e) && this.reg(e); if (R) this.anota(e, R); } this.su.clear(); } } }
+  paso(dt) { for (const q of this.mi.slice()) this.pasoPieza(q, dt); Sangre.paso(dt); if ((this.tE -= dt) < 0) { this.tE = .1; this.manda(); for (const e of this.su) { if (e.hp > 0) { if (!Ent.l.includes(e)) this.su.delete(e); continue; } if (Ent.cue.includes(e)) { const R = this.reg(e); if (!R) continue; this.anota(e, R); } this.su.delete(e); } for (const q of this.mi) if (q.deb) this.apunta(q); } }
 };
 const _gc = new THREE.Vector3(), _ga = new THREE.Vector3(), _gb = new THREE.Vector3(), _gm = new THREE.Matrix4(), _gn = new THREE.Matrix4(), _gq = new THREE.Quaternion();

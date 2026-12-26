@@ -10,7 +10,7 @@ const Restos = {
   todo() { const M = Eq.crudo(mod); if (this.mod_ === M) return; this.mod_ = M; this.L.clear(); for (const k in M) if (k[0] === 'k' && k[1] === ':') { this.nota(k, M[k]); this.L.get(k).t0 = -1e9; } },
   nota(k, R) {
     let q = this.L.get(k); if (!R) { if (q) { this.L.delete(k); this.baja(q, 1); } return; }
-    if (!q) { q = { k, id: +k.slice(2), t0: performance.now(), o: null, c: null }; this.L.set(k, q); if (!Eq.on) Ent.n = Math.max(Ent.n, q.id); const c = Ent.cue.find(c => c.id === q.id); if (c) q.o = c.obj; } q.R = R; if (R.mis && q.o) q.o.mis = R.mis; if (q.c && (R.gz || R.gb)) Gore.cuadra(q.c, R);
+    if (!q) { q = { k, id: +k.slice(2), t0: performance.now(), o: null, c: null }; this.L.set(k, q); if (!Eq.on) Ent.n = Math.max(Ent.n, q.id); const c = Ent.cue.find(c => c.id === q.id); if (c) q.o = c.obj; } q.R = R; if (R.mis && q.o) q.o.mis = R.mis; if (q.c && (R.gz || R.gb || q.c.go)) Gore.cuadra(q.c, R);
   },
   quita(q) { delete mod['kb:' + q.id]; delete mod[q.k]; this.nota(q.k); },
   // Lo llama Ent.matar. En equipo lo anota solo el teléfono que movía a ese enemigo
