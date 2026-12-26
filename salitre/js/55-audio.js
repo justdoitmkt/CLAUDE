@@ -94,11 +94,36 @@ const Son = {
     l.g.gain.setTargetAtTime(v, this.ctx.currentTime, .25); l.s.playbackRate.setTargetAtTime(r, this.ctx.currentTime, .05); if (v <= .001) { l.t0 = (l.t0 || 0) + 1; if (l.t0 > 90) { try { l.s.stop(); } catch (e) { } delete this.lazos[k]; } } else l.t0 = 0;
   },
   // Pistas largas (música y radio): se decodifican cuando hacen falta
-  async pista(n) { if (this.pistas[n]) return this.pistas[n]; return this.pistas[n] = (async () => { try { return await this.dec(await recurso(n + '.mp3')); } catch (e) { return null; } })(); },
-  async musica(n, v = 1) {
-    if (!this.ctx || this.mAct === n) return; this.mAct = n; const C = this.ctx; if (this.mN) { const m = this.mN; m.g.gain.setTargetAtTime(0, C.currentTime, .9); setTimeout(() => { try { m.s.stop(); } catch (e) { } }, 4000); this.mN = null; } if (!n) return;
-    const b = await this.pista(n); if (!b || this.mAct !== n) return; for (const k in this.pistas) if (k !== n && k.startsWith('m_') && Object.keys(this.pistas).length > 4) delete this.pistas[k];
-    const s = C.createBufferSource(); s.buffer = b; s.loop = true; const g = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(v, C.currentTime, 1.2); s.connect(g); g.connect(this.mus); s.start(); this.mN = { s, g };
+  // Se abren a 32 kHz (así vienen grabadas): ocupan un tercio menos de memoria
+  decM(b) { const c0 = b.slice(0); try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new O(2, 1, 32000); return new Promise((ok, mal) => { const p = c.decodeAudioData(b, ok, mal); if (p && p.catch) p.catch(mal); }).catch(() => this.dec(c0)); } catch (e) { return this.dec(c0); } },
+  async pista(n) { if (this.pistas[n]) return this.pistas[n]; return this.pistas[n] = (async () => { try { return await this.decM(await recurso(n + '.mp3')); } catch (e) { setTimeout(() => { delete this.pistas[n]; }, 5000); return null; } })(); },
+  // Repertorio por situación. Siempre sigue una de las que llevan más tiempo sin sonar, y el historial se conserva entre partidas
+  MUS: { men: ['m_menu1', 'm_menu2'], amb: ['m_ambiente', 'm_ambiente2', 'm_ambiente3', 'm_ambiente4', 'm_ambiente5', 'm_ambiente6', 'm_ambiente7', 'm_ambiente8'], ciu: ['m_ciudad', 'm_ciudad2', 'm_ciudad3', 'm_ciudad4', 'm_ciudad5', 'm_ciudad6', 'm_ciudad7'], noc: ['m_noche', 'm_noche2', 'm_noche3', 'm_noche4', 'm_noche5', 'm_noche6', 'm_noche7'], ten: ['m_tension', 'm_tension2', 'm_tension3', 'm_tension4', 'm_tension5', 'm_tension6', 'm_tension7'], com: ['m_combate', 'm_combate2', 'm_combate3', 'm_combate4', 'm_combate5', 'm_combate6', 'm_combate7'], jef: ['m_jefe', 'm_jefe2'] },
+  GM: { m_combate: .78, m_combate2: 1.22, m_jefe: 1.22, m_ambiente: .78 },
+  elige(L) { const h = this.oido || (this.oido = Alma.lee('mus') || { n: 0 }), o = L.filter(n => n !== this.mAct).map(n => [h[n] || 0, Math.random(), n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); return (o[o.length > 2 && Math.random() < .4 ? 1 : 0] || [0, 0, L[0]])[2]; },
+  anota(n) { const h = this.oido || (this.oido = Alma.lee('mus') || { n: 0 }); h[n] = ++h.n; Alma.pon('mus', h); },
+  // o: una = suena una vez y calla · en/fu = qué tan rápido entra y sale la anterior · off = desde qué parte empieza · cl = situación (la fija el director)
+  async musica(n, v = 1, o = {}) {
+    if (!this.ctx) return; this.mCl = o.cl || null; if (this.mAct === n) return; this.mAct = n; const C = this.ctx; if (this.mN) { const m = this.mN, f = o.fu || .9; m.s.onended = null; m.g.gain.cancelScheduledValues(C.currentTime); m.g.gain.setTargetAtTime(0, C.currentTime, f); setTimeout(() => { try { m.s.stop(); } catch (e) { } }, f * 4500); this.mN = null; } if (!n) return;
+    const b = await this.pista(n); if (this.mAct !== n) return; if (!b) { this.mAct = null; return; } for (const k in this.pistas) if (k !== n && k !== this.mSig && k.startsWith('m_')) delete this.pistas[k];
+    const s = C.createBufferSource(), i = (o.off || 0) * b.duration; s.buffer = b; s.loop = !o.una; const g = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(v * (this.GM[n] || 1), C.currentTime, o.en || 1.2); s.connect(g); g.connect(this.mus); s.start(0, i); const m = this.mN = { s, g, n, fin: o.una ? C.currentTime + b.duration - i : 1 / 0 }; if (o.una) { this.anota(n); s.onended = () => { if (this.mN === m) { this.mN = null; this.mAct = null; if (o.sig) setTimeout(o.sig, 2500); } }; }
+  },
+  // Menú: dos piezas tranquilas que se turnan
+  menu() { if (this.mCl === 'menu' && this.mAct) return; this.musica(this.elige(this.MUS.men), .95, { cl: 'menu', una: 1, en: .8, sig: () => J.menu && this.menu() }); },
+  // Director musical. Explorando: una pieza completa y luego un rato de puro ambiente. Con peligro: una pieza distinta en cada pelea, y si se alarga pasa a otra sin cortar
+  director(e, n, dt) {
+    const T = this.ctx.currentTime, m = this.mN, cl = this.mCl, so = e.sosp || 0; this.tTen = (this.tTen || 0) - dt;
+    if (e.enemigos > 0 || so > .5) this.tSu = 7; else this.tSu = (this.tSu || 0) - dt;
+    const q = e.muerto ? 'mue' : e.radio ? 'rad' : e.jefe ? 'jef' : this.ten > .55 || cl === 'com' && this.ten > .2 ? 'com' : cl === 'ten' ? (this.tSu > 0 && (this.mAct || this.ten > .3) ? 'ten' : 'exp') : this.tSu > 0 && this.tTen < 0 && (e.enemigos > 0 || so > .5) ? 'ten' : 'exp';
+    if (q === 'mue' || q === 'rad') { if (this.mAct || cl !== q) this.musica(null, 1, { cl: q }); return; }
+    if (q === 'com' || q === 'jef') {
+      const L = this.MUS[q], r = m ? m.fin - T : 0; if (cl === q && m && r < 14 && !(this.mSig && L.includes(this.mSig) && this.mSig !== this.mAct)) this.pista(this.mSig = this.elige(L));
+      if (cl !== q || !this.mAct || m && r < 2.6) { const s = this.mSig && L.includes(this.mSig) && this.mSig !== this.mAct ? this.mSig : this.elige(L); this.mSig = null; this.musica(s, q === 'jef' ? 1 : .95, { cl: q, una: 1, en: .3, fu: .7, off: cl !== q && q === 'com' && Math.random() < .5 ? .35 : 0 }); } return;
+    }
+    if (q === 'ten') { if (cl !== 'ten') { this.musica(this.elige(this.MUS.ten), .8, { cl: 'ten', una: 1, en: 1.6, fu: 1.4 }); if (!(this.mSig && this.MUS.com.includes(this.mSig))) this.mSig = this.elige(this.MUS.com); setTimeout(() => { if (this.mCl === 'ten' && this.mSig) this.pista(this.mSig); }, 2500); } return; }
+    if (cl !== 'exp') { if (cl === 'ten') this.tTen = 100 + Math.random() * 80; this.tCal = cl ? 14 + Math.random() * 16 : 4 + Math.random() * 6; this.musica(null, 1, { cl: 'exp', fu: 2.4 }); return; }
+    if (this.mAct) { this.tCal = 24 + Math.random() * 34; return; }
+    if ((this.tCal -= dt) < 0) this.musica(this.elige(n ? (e.ciudad ? this.MUS.noc.concat('m_ciudad2', 'm_ciudad4', 'm_ciudad6') : this.MUS.noc) : e.ciudad ? this.MUS.ciu : this.MUS.amb), .7, { cl: 'exp', una: 1, en: .8 });
   },
   // Voz: baja la música mientras habla
   // Voz por radio: banda angosta, algo de saturación y soplo de portadora. Devuelve su duración
@@ -123,12 +148,12 @@ const Son = {
     this.tAzar -= dt; if (this.tAzar < 0) { this.tAzar = 9 + Math.random() * 20; const a = Math.random() * TAU, d = 30 + Math.random() * 25, L = e.dentro ? ['o_crujido', 'o_crujido', 'o_lamina'] : e.ciudad ? (n ? ['o_grito', 'o_lamina', 'lejos', 'o_campana'] : ['o_lamina', 'o_campana', 'lejos', 'o_buitre']) : (n ? ['o_coyotes', 'lejos', 'o_trueno', 'o_grito'] : ['o_buitre', 'o_trueno', 'lejos', 'o_molino']); this.pon(L[Math.random() * L.length | 0], { x: P.x + Math.cos(a) * d, y: P.y + 3, z: P.z + Math.sin(a) * d, al: 90, v: .9, rv: .8 }); }
     // Dirección musical por tensión
     this.ten = Math.max(e.enemigos > 0 ? Math.min(1, .35 + e.enemigos * .14) : 0, this.ten - dt * .07); this.tMus -= dt;
-    if (this.tMus < 0) { this.tMus = 1.2; if (e.radio) this.musica(null); else if (e.jefe) this.musica('m_jefe', 1); else if (this.ten > .55) this.musica(this.mAct === 'm_combate' || this.mAct === 'm_combate2' ? this.mAct : Math.random() < .5 ? 'm_combate' : 'm_combate2', .95); else if (this.ten < .2) this.musica(n ? 'm_noche' : e.ciudad ? 'm_ciudad' : 'm_ambiente', .7); }
+    if (this.tMus < 0) { this.director(e, n, .6 - this.tMus); this.tMus = .6; }
   },
   // ── Radio Xesal: canciones y locutor ──
-  RAD: ['r_bolero', 'r_swing', 'r_norteno', 'r_doowop'], radio: false,
+  RAD: ['r_bolero', 'r_swing', 'r_norteno', 'r_doowop', 'r_ranchera', 'r_cumbia', 'r_vocho', 'r_huapango', 'r_corrido', 'r_trio', 'r_domingo', 'r_jarocho'], radio: false,
   async encender(si) {
-    this.radio = si; if (this.rN) { try { this.rN.s.onended = null; this.rN.s.stop(); } catch (e) { } this.rN = null; } if (!si || !this.ctx) return; this.pon('estatica', { v: .25, seco: 1 }); this.ri = ((this.ri ?? Math.random() * 4 | 0) + 1) % 4; const n = this.RAD[this.ri], b = await this.pista(n); if (!this.radio || !b) return;
+    this.radio = si; if (this.rN) { try { this.rN.s.onended = null; this.rN.s.stop(); } catch (e) { } this.rN = null; } if (!si || !this.ctx) return; this.pon('estatica', { v: .25, seco: 1 }); const n = this.elige(this.RAD), id = this.rI = (this.rI || 0) + 1; this.anota(n); const b = await this.pista(n); if (!this.radio || !b || this.rI !== id) return;
     for (const k of this.RAD) if (k !== n) delete this.pistas[k]; const C = this.ctx, s = C.createBufferSource(); s.buffer = b; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = .35; const g = C.createGain(); g.gain.value = 1.15; s.connect(f); f.connect(g); g.connect(this.mus); s.start(); this.rN = { s }; s.onended = () => { this.rN = null; if (!this.radio) return; if (Radio.tengo) Radio.di('vr', { suave: 1 }); setTimeout(() => this.radio && this.encender(true), 9000); };
   },
   // ── Vocho: bóxer 1600 enfriado por aire. Tres grabaciones mezcladas por régimen + síntesis de apoyo ──

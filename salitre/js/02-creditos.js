@@ -1,6 +1,6 @@
 'use strict';
-// Mismo texto que CREDITOS.txt: los autores de los modelos, animaciones y sonidos que usa el juego
-const CREDITOS = `SALITRE: créditos de modelos, animaciones y sonidos
+// Mismo texto que CREDITOS.txt: los autores de los modelos, animaciones, sonidos y música que usa el juego
+const CREDITOS = `SALITRE: créditos de modelos, animaciones, sonidos y música
 
 Todo lo marcado CC BY 4.0 se usa bajo https://creativecommons.org/licenses/by/4.0/ y fue modificado para el juego:
 se redujo la geometría, se separaron piezas móviles y se ajustaron escala, texturas y color.
@@ -137,6 +137,17 @@ ECOS Y DISPAROS LEJANOS (CC0, dominio público), de Freesound
   https://freesound.org/s/433858/
 - "Tank Firing", de qubodup
   https://freesound.org/s/168707/
+
+MÚSICA de Kevin MacLeod (incompetech.com), CC BY 4.0. Se recortó y se ajustó el volumen para el juego.
+- Rocola: "Malt Shop Bop", "Sock Hop", "Surf Shimmy", "Bummin on Tremelo", "Nile's Blues", "Dirt Rhodes", "Tango de Manzana", "No Frills Cumbia", "No Frills Salsa", "Deuces"
+- Desierto y exploración: "Anamalie", "Southern Gothic", "Double Drift", "Pale Rider"
+- Ciudad: "Deadly Roulette", "Just As Soon", "As I Figure"
+- Noche: "Night of Chaos", "Martian Cowboy", "Anguish"
+- Tensión y combate: "Crowd Hammer", "Western Streets", "Smoking Gun", "El Magicia"
+  Kevin MacLeod (incompetech.com)
+  Licensed under Creative Commons: By Attribution 4.0
+  http://creativecommons.org/licenses/by/4.0/
+- El resto de la música, incluidas las canciones de la radio: generada con ElevenLabs
 
 PERSONAJE DE LOS JUGADORES EN EQUIPO
 - Modelo: "wood-male-01", de Microsoft Rocketbox Avatar Library (licencia MIT; modificado para el juego)

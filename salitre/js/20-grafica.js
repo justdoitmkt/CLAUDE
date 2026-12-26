@@ -212,8 +212,9 @@ class Malla {
       this.ver(a[0] + nx * r0, a[1] + ny * r0, a[2] + nz * r0, nx, ny, nz, i / lados * uv, 0, k, col[0] * .8, col[1] * .8, col[2] * .8);
       this.ver(b[0] + nx * r1, b[1] + ny * r1, b[2] + nz * r1, nx, ny, nz, i / lados * uv, L * uv, k, col[0], col[1], col[2]);
     }
-    for (let i = 0; i < lados; i++) { const p = s0 + i * 2; this.tri(p, p + 1, p + 2); this.tri(p + 1, p + 3, p + 2); }
-    if (tapa && r1 > .01) { const m = this.ver(b[0] + dx * r1 * .35, b[1] + dy * r1 * .35, b[2] + dz * r1 * .35, dx, dy, dz, .5, .5, k, col[0], col[1], col[2]); for (let i = 0; i < lados; i++) { const p = s0 + i * 2 + 1; this.tri(p, m, p + 2); } }
+    for (let i = 0; i < lados; i++) { const p = s0 + i * 2; this.tri(p, p + 2, p + 1); this.tri(p + 1, p + 2, p + 3); }
+    if (tapa === 'hueco') { const o = this.v - s0; for (let i = 0; i < o; i++) { const q = s0 + i, n = q * 4; this.ver(this.P[q * 3], this.P[q * 3 + 1], this.P[q * 3 + 2], -this.N[n] / 127, -this.N[n + 1] / 127, -this.N[n + 2] / 127, this.U[q * 2], this.U[q * 2 + 1], k, col[0] * .5, col[1] * .5, col[2] * .5); } for (let i = 0; i < lados; i++) { const p = s0 + o + i * 2; this.tri(p, p + 1, p + 2); this.tri(p + 1, p + 3, p + 2); } }
+    else if (tapa && r1 > .01) { const h = r1 * (tapa === true ? (k === T.BLANCO || k === T.LONA ? .35 : .03) : tapa), m = this.ver(b[0] + dx * h, b[1] + dy * h, b[2] + dz * h, dx, dy, dz, .5, .5, k, col[0], col[1], col[2]); for (let i = 0; i < lados; i++) { const p = s0 + i * 2 + 1; this.tri(p, p + 2, m); } }
   }
   geo() {
     if (!this.i) return null;
@@ -361,7 +362,7 @@ const Cielo = {
     const alt = Math.sin(a * Math.PI), az = Math.cos(a * Math.PI);
     u.sol.value.set(az * .92, alt * .9 + .06, .38).normalize();
     const orilla = suave(0, .1, alt); G.sol.intensity = mez(A[4], B[4], t) * orilla;
-    G.hemi.color.lerpColors(A[5], B[5], t); G.hemi.groundColor.lerpColors(A[6], B[6], t); G.hemi.intensity = mez(A[7], B[7], t);
+    G.hemi.color.lerpColors(A[5], B[5], t); G.hemi.groundColor.lerpColors(A[6], B[6], t); G.hemi.intensity = mez(A[7], B[7], t) * (1 + lim(this.noche * 1.6 - .3, 0, 1) * hv('noct', 1) / 100);
     this.noche = 1 - suave(5.2, 7, hora) + suave(18.6, 20.4, hora); u.noche.value = lim(this.noche, 0, 1);
     { const f = G.escena.fog, q = 1 - u.noche.value, w = u.sol.value, c = u.csol.value; f.color.copy(u.hor.value); f.near.set(w.x, w.y, w.z, 1.6 / G.bruma); f.far.set(c.r * q, c.g * q, c.b * q, 0); } this.m.position.set(x, y - 40, z);
     // Sol/luna y sombras centradas en el jugador, ajustadas a la rejilla del mapa

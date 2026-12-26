@@ -32,11 +32,17 @@ const Restos = {
     t.dorm = true; t.t = 1; t.k = 1; t.aplica(0); Gore.repone(e, R); Gore.charco(e, e.x, e.y + .02, e.z, 1); ob.x = e.x; ob.y = e.y + .3; ob.z = e.z;
     if (e.arM) { const a = e.arM; m.updateMatrixWorld(true); a.matrixWorld.decompose(_wa, _q1, _wb); m.remove(a); e.arM = null; if (this.sinArma(q)) { ob.sinArma = true; return; } a.scale.copy(_wb); if (R.g) { a.position.fromArray(R.g); a.quaternion.fromArray(R.g, 3); } else { a.position.set(e.x + .5, e.y + .035, e.z); a.quaternion.setFromEuler(_e1.set(0, R.a, Math.PI / 2, 'YXZ')); _e1.order = 'XYZ'; } G.escena.add(a); ob.armM = a; Ent.sue.push({ m: a, e, fin: 1, t: 9 }); }
   },
+  /* Cuerpos atravesados en un muro (de partidas anteriores, o caídos antes de que cargara su cuarto): al tener ya las paredes
+     a su alrededor se acomodan una sola vez, sin ruido, y queda apuntada la postura buena. */
+  endereza() {
+    for (const c of Ent.cue) { if (c.rv_ || !c.trp || !c.trp.dorm || Math.hypot(c.x - P.x, c.z - P.z) > 27) continue; const E = Sec.edificio(c.x, c.z, 1.2); if (E && Math.abs(c.y - E.y) < E.pisos * E.H && !Sec.pisos.has(E.id + ':' + lim(Math.floor((c.y - E.y + .6) / E.H), 0, E.pisos - 1))) continue; c.rv_ = 1;
+      const s = Ent.sue.find(s => s.e === c); if (s && s.fin && Ent.arrima(s.m)) c.pos_ = 0; const t = c.trp; if (!t.clavado()) continue; t.dorm = false; t.t = 1; t.q = 0; t.pum = 1; for (let i = 0; i < 80 && !t.dorm; i++) t.paso(.05); t.dorm = true; t.aplica(0); c.obj.x = c.x; c.obj.y = c.y + .3; c.obj.z = c.z; c.pos_ = 0; c.tq_ = 0; return; }
+  },
   sinArma(q) { const b = this.mod_['kb:' + q.id]; return !!(q.R.arma && b && b.l && !b.l.some(w => w.a)); },
   // ── Cada cuadro ──
   paso(dt) {
     this.todo(); const C = Ent.cue; for (const c of C) { if (!(c.trp ? c.trp.dorm : c.cae >= 1.4 && !c.vy)) { c.pos_ = 0; c.tq_ = 0; } else if (!c.pos_) { c.tq_ = (c.tq_ || 0) + dt; const s = Ent.sue.find(s => s.e === c); if (!s || s.fin || c.tq_ > 3) { c.pos_ = 1; this.posa(c, s); } } }
-    if ((this.t -= dt) > 0) return; this.t = .15; const V = new Map(), L = [], ya = performance.now(); for (const c of C) { V.set(c.id, c); if (!this.L.has('k:' + c.id) && (c.tn_ = (c.tn_ || 0) + .15) > 10) this.anota(c); }
+    if ((this.t -= dt) > 0) return; this.t = .15; this.endereza(); const V = new Map(), L = [], ya = performance.now(); for (const c of C) { V.set(c.id, c); if (!this.L.has('k:' + c.id) && (c.tn_ = (c.tn_ || 0) + .15) > 10) this.anota(c); }
     for (const q of this.L.values()) {
       const c = q.c = V.get(q.id) || null, R = q.R, w = c || R, h = Math.hypot(w.x - P.x, w.z - P.z); q.vac = this.vacio(q); if (c) { q.o = c.obj; if (R.arma) c.obj.sinArma = this.sinArma(q); if (c.obj.mis && !R.mis) mod[q.k].mis = c.obj.mis; if (h > RES_D1) { this.baja(q); continue; } } else if (h > RES_D0 || q.no || !R.p && ya - q.t0 < 9e3 || Eq.on && Ent.l.some(e => e.id === q.id)) continue;
       q.s = h + Math.abs(w.y - P.y) * 1.5 + (q.vac ? 20 : 0) - (c ? 5 : 0) - (c && !c.pos_ ? 1e3 : 0); L.push(q);

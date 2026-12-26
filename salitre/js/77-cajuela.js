@@ -2,7 +2,7 @@
 // ───────── Cajuela del Vocho y bancos de trabajo ─────────
 // Lo que guardas vive en la partida (mod.caj): i = cosas, a = armas. Con el Vocho cerca, el material de la cajuela también sirve para fabricar.
 const Caj = {
-  TOPE: 200, m: 'g', q: 1, ks: null,
+  get TOPE() { return hv('fondo') || 200; }, m: 'g', q: 1, ks: null,
   t: () => mod.caj || (mod.caj = { i: {}, a: [] }),
   hayCoche: () => !!(Coche.a && Coche.a.lista),
   cerca() { return this.hayCoche() && !!mod.caj && dJ(Coche.a) < 45; },
@@ -13,10 +13,20 @@ const Caj = {
   saca(k, n) { const i = this.t().i; i[k] -= n; if (i[k] <= 0) delete i[k]; },
   material: () => Object.keys(P.inv).filter(k => IT[k].t === 'comp' && P.inv[k] > 0),
   pesoMat() { return this.material().reduce((s, k) => s + IT[k].p * P.inv[k], 0); },
-  abre() { this.m = P.armas.length + Object.keys(P.inv).length ? 'g' : 's'; this.ks = null; UI.sel = null; Son.pon('g_puerta', { v: .5 }); UI.abre('cajuela'); },
+  abre() { this.ya = ''; this.m = P.armas.length + Object.keys(P.inv).length ? 'g' : 's'; this.ks = null; UI.sel = null; Son.pon('g_puerta', { v: .5 }); UI.abre('cajuela'); },
   cabe(k, n) { const p = IT[k].p; return Math.min(n, p > 0 ? Math.max(0, Math.floor((this.TOPE - this.peso()) / p + 1e-6)) : n); },
   guarda(k, n) { n = this.cabe(k, n); if (n < 1 || !P.quita(k, n)) return 0; const i = this.t().i; i[k] = (i[k] || 0) + n; if (IT[k].t === 'bala') UI.municion(); return n; },
   todo() { let n = 0; for (const k of this.material()) n += this.guarda(k, P.inv[k]); Son.pon(n ? 'g_puerta' : 'error', { v: .5, seco: 1 }); UI.sel = null; this.ks = null; UI.pinta(); },
+  // ── Reparar con la repetida: la elegida se queda y se compone; la del otro lado se gasta ──
+  // Queda siempre mejor que la mejor de las dos. Lo que traiga montado la que se gasta y le falte a la elegida, se le pasa.
+  arregla(s, o) { const c = Math.min(100, Math.round(Math.max(s.cond, o.cond) + Math.max(12, Math.min(s.cond, o.cond) * .35) * (1 + hv('armero') / 100))); return { c, m: ['sil', 'mira', 'ext'].filter(k => o[k] && !s[k]) }; },
+  // La del otro lado que mejor la deja; si dos la dejan igual, se gasta la más acabada
+  gemela(x) { if (!x || !x.a) return null; const g = this.m === 'g'; let b = null; (g ? this.t().a : P.armas).forEach((a, j) => { if (a.id !== x.a.id) return; const q = this.arregla(x.a, a); if (!b || q.c > b.c || (q.c === b.c && a.cond < b.a.cond)) b = { a, j, c: q.c, m: q.m, mano: !g && Puesto.mano(a, j) }; }); return b; },
+  repara() {
+    const A = this.actual(), b = A && this.gemela(A.x); if (!b || (Math.round(A.x.a.cond) >= 100 && !b.m.length)) return Son.pon('error', { v: .5, seco: 1 }); const s = A.x.a;
+    s.cond = Math.max(s.cond, b.c); s.ator = 0; for (const k of b.m) s[k] = 1; if (A.g) this.t().a.splice(b.j, 1); else UI.quitaArma(b.j);
+    if (A.g && b.m.length && s === P.arma) { Manos.cl = null; Manos.poner(s); } UI.municion(); this.ya = A.x.k + s.id; Son.pon('corredera', { v: .8, seco: 1 }); UI.pinta();
+  },
   // ── Lista: guardar enseña solo lo que traes; sacar, solo lo que hay dentro ──
   lista() {
     const g = this.m === 'g', t = this.t(), I = g ? P.inv : t.i, A = g ? P.armas : t.a, O = ['comp', 'pone', 'kit', 'mod', 'herr', 'bala', 'placa', 'lanza', 'curar', 'adren', 'usar', 'val', 'nota'];
@@ -25,26 +35,26 @@ const Caj = {
   },
   actual() {
     const g = this.m === 'g', x = this.lista().find(x => x.k === UI.sel); if (!x) return null; const max = x.a ? 1 : g ? this.cabe(x.i, x.hay) : x.hay; if (this.ks !== x.k) { this.ks = x.k; this.q = g ? max : Math.min(x.l, max); } this.q = max > 0 ? lim(this.q, 1, max) : 0; let no = '';
-    if (x.mano) no = 'La traes en la mano. Empuña otra para poder guardarla.'; else if (g && (x.a ? this.peso() + x.p > this.TOPE : max < 1)) no = 'La cajuela ya va llena.'; else if (!g && x.a) { if (P.armas.some(a => a.id === x.a.id)) no = 'Ya traes una igual. Guárdala primero para sacar esta.'; else if (P.armas.length >= 8) no = 'Ya traes 8 armas. Guarda una primero.'; }
+    if (x.mano) no = 'La traes en la mano. Empuña otra para poder guardarla.'; else if (g && (x.a ? this.peso() + x.p > this.TOPE : max < 1)) no = 'La cajuela ya va llena.'; else if (!g && x.a) { if (P.armas.some(a => a.id === x.a.id)) no = 'Ya traes una igual. Repárala o guarda la tuya.'; else if (P.armas.length >= 8) no = 'Ya traes 8 armas. Guarda una primero.'; }
     return { g, x, max, n: this.q, no };
   },
-  toca(D) { if (D.tm) { this.m = D.tm; UI.sel = null; this.ks = null; } else { const A = this.actual(); if (!A || !A.max) return; this.q = lim(D.cu === 'max' ? A.max : this.q + (D.cu === '+' ? A.x.l : -A.x.l), 1, A.max); } Son.pon('ui', { v: .45, seco: 1 }); UI.pinta(); },
+  toca(D) { if (D.tm) { this.m = D.tm; this.ya = ''; UI.sel = null; this.ks = null; } else { const A = this.actual(); if (!A || !A.max) return; this.q = lim(D.cu === 'max' ? A.max : this.q + (D.cu === '+' ? A.x.l : -A.x.l), 1, A.max); } Son.pon('ui', { v: .45, seco: 1 }); UI.pinta(); },
   pasa() {
     const A = this.actual(); if (!A || A.no) return Son.pon('error', { v: .5, seco: 1 }); const { g, x, n } = A, t = this.t();
-    if (x.a) { const a = x.a, c = { id: a.id, cond: a.cond, mun: 0, sil: a.sil || 0, mira: a.mira || 0, ext: a.ext || 0 }; if (g) { UI.quitaArma(x.j); t.a.push(c); } else { if (!P.darArma(c)) return; t.a.splice(x.j, 1); } UI.sel = null; }
+    if (x.a) { const a = x.a, c = { id: a.id, cond: a.cond, mun: 0, sil: a.sil || 0, mira: a.mira || 0, ext: a.ext || 0 }; if (g) { UI.quitaArma(x.j); t.a.push(c); } else { if (!P.darArma(c)) return; t.a.splice(x.j, 1); } UI.sel = null; this.ya = ''; }
     else { if (g) this.guarda(x.i, n); else { this.saca(x.i, n); P.da(x.i, n, 1); } if (n >= x.hay) UI.sel = null; }
     this.ks = null; Son.pon('ui', { v: .6, seco: 1 }); UI.pinta();
   },
   vista() {
     const g = this.m === 'g', L = this.lista(), A = this.actual(), w = P.peso(), c = this.peso(), pm = this.pesoMat(), kg = v => v >= 10 ? v.toFixed(0) : v.toFixed(1);
-    const fila = x => `<button data-sel="${x.k}" class="${x.k === UI.sel ? 'on' : ''}${x.mano ? ' no' : ''}">${UI.ic(x.ic, 30)}<b>${x.n}<small>${x.mano ? 'En tu mano' : x.a ? 'Estado ' + x.a.cond + ' %' : (g ? 'Traes ' : 'Hay ') + x.hay}</small></b><u>${kg(x.p)} kg</u></button>`;
+    const fila = x => `<button data-sel="${x.k}" class="${x.k === UI.sel ? 'on' : ''}${x.mano ? ' no' : ''}">${UI.ic(x.ic, 30)}<b>${x.n}<small>${x.mano ? (this.gemela(x) ? 'En mano · repetida' : 'En tu mano · ' + Math.round(x.a.cond) + ' %') : x.a ? (this.gemela(x) ? Math.round(x.a.cond) + ' % · repetida' : 'Estado ' + Math.round(x.a.cond) + ' %') : (g ? 'Traes ' : 'Hay ') + x.hay}</small></b><u>${kg(x.p)} kg</u></button>`;
     return `<div class="tot"><h2>Cajuela del Vocho</h2><span${w > P.cap ? ' class="nop"' : ''}>Tú: <b>${w.toFixed(1)}</b> de ${P.cap} kg</span><span>Cajuela: <b>${c.toFixed(1)}</b> de ${this.TOPE} kg</span><button class="cx" data-a="cierra" aria-label="Cerrar">${svg('x')}</button></div>
 <div class="tq"><button data-tm="g" class="${g ? 'on' : ''}">GUARDAR<small>lo que traes tú</small></button><button data-tm="s" class="${g ? '' : 'on'}">SACAR<small>lo que hay dentro</small></button><button data-a="cajT" class="ct" ${pm > 0 ? '' : 'disabled'}>GUARDAR TODO EL MATERIAL<small>${pm > 0 ? 'te quitas ' + kg(pm) + ' kg' : 'no traes material'}</small></button></div>
 <div class="tb"><div class="lis"><div class="cel">${L.map(fila).join('') || `<p class="va">${g ? 'No traes nada encima.' : 'La cajuela está vacía.'}</p>`}</div></div><div class="det">${A ? this.detalle(A) : `<p class="va gu">Con el Vocho cerca, lo que guardes aquí también sirve para fabricar.</p>`}</div></div>`;
   },
   detalle({ g, x, max, n, no }) {
-    const can = !x.a && max > 1, b = g ? 'GUARDAR' : 'SACAR', p = x.a ? x.p : IT[x.i].p * n, de = !g && !no && P.peso() + p > P.cap;
-    return `<div class="tc">${UI.ic(x.ic, 54)}<div><h2>${x.n}</h2>${x.i && IT[x.i].d ? `<p>${esc(IT[x.i].d)}</p>` : ''}</div></div><ul><li><span>${g ? 'Te quitas' : 'Te echas encima'}</span><b>${p.toFixed(1)} kg</b></li></ul>${de ? '<p class="mo">Con esto te pasas de peso y ya no puedes correr.</p>' : ''}${can ? `<div class="can"><button data-cu="-" aria-label="Menos" ${n <= 1 ? 'disabled' : ''}>−</button><b>${n}</b><button data-cu="+" aria-label="Más" ${n >= max ? 'disabled' : ''}>+</button><button data-cu="max" ${n >= max ? 'disabled' : ''}>TODO</button></div>` : ''}${no ? `<p class="nop">${no}</p>` : ''}<div class="ac"><button data-a="cajP" ${no ? 'disabled' : ''}>${b}${x.a || n < 2 ? '' : ' ' + n}</button></div>`;
+    const can = !x.a && max > 1, b = g ? 'GUARDAR' : 'SACAR', w = this.gemela(x), lleno = w && Math.round(x.a.cond) >= 100 && !w.m.length, NM = { sil: 'silenciador', mira: 'mira', ext: 'cargador ampliado' }, ya = x.a && this.ya === x.k + x.a.id, p = x.a ? x.p : IT[x.i].p * n, de = !g && !no && P.peso() + p > P.cap;
+    return `<div class="tc">${UI.ic(x.ic, 54)}<div><h2>${x.n}</h2>${x.i && IT[x.i].d ? `<p>${esc(IT[x.i].d)}</p>` : ''}</div></div><ul><li><span>${g ? 'Te quitas' : 'Te echas encima'}</span><b>${p.toFixed(1)} kg</b></li>${x.a ? `<li><span>Estado</span><b>${Math.round(x.a.cond)} %</b></li>` : ''}${w && !lleno ? `<li><span>Reparada queda</span><b>${Math.max(w.c, Math.round(x.a.cond))} %</b></li><li><span>Se gasta</span><b>${g ? 'la de la cajuela' : w.mano ? 'la que traes en la mano' : 'la que traes'}, al ${Math.round(w.a.cond)} %</b></li>${w.m.length ? `<li><span>Le pasa</span><b>${w.m.map(k => NM[k]).join(', ')}</b></li>` : ''}` : ''}</ul>${ya ? `<p class="mo">Reparada: quedó al ${Math.round(x.a.cond)} %.</p>` : ''}${lleno ? '<p class="mo">Ya está al 100 %: no necesita reparación.</p>' : ''}${de ? '<p class="mo">Con esto te pasas de peso y ya no puedes correr.</p>' : ''}${can ? `<div class="can"><button data-cu="-" aria-label="Menos" ${n <= 1 ? 'disabled' : ''}>−</button><b>${n}</b><button data-cu="+" aria-label="Más" ${n >= max ? 'disabled' : ''}>+</button><button data-cu="max" ${n >= max ? 'disabled' : ''}>TODO</button></div>` : ''}${no ? `<p class="nop">${no}</p>` : ''}<div class="ac${w ? ' dos' : ''}"><button data-a="cajP" ${no ? 'disabled' : ''}>${b}${x.a || n < 2 ? '' : ' ' + n}</button>${w ? `<button data-a="cajR" ${lleno ? 'disabled' : ''}>REPARAR ARMA</button>` : ''}</div>`;
   }
 };
 UI.v_cajuela = () => Caj.vista();

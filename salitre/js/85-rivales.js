@@ -62,7 +62,7 @@ Object.assign(Eq, {
   },
 
   // ── Daño y muerte ──
-  limpiaO(o) { const r = {}; for (const k of ['cab', 'mc', 'cc', 'fuego', 'exp', 'emp', 'dx', 'dy', 'dz', 'arma', 'fz', 'zo', 'fg', 'ek', 'atr']) if (o[k] !== undefined && typeof o[k] !== 'object') r[k] = typeof o[k] === 'number' ? +o[k].toFixed(3) : o[k]; return r; },
+  limpiaO(o) { const r = {}; for (const k of ['cab', 'sg', 'mc', 'cc', 'fuego', 'exp', 'emp', 'dx', 'dy', 'dz', 'arma', 'fz', 'zo', 'fg', 'ek', 'atr']) if (o[k] !== undefined && typeof o[k] !== 'object') r[k] = typeof o[k] === 'number' ? +o[k].toFixed(3) : o[k]; return r; },
   golpe0(e, d, o) { const t = e.t; if (o.cab) d *= t.casco ? 1.7 : t.jefe ? 1.8 : (o.mc || 2.6); if (e.est !== 'caza' && !(e.con > .7) && !o.fuego) d *= o.cc && !t.jefe ? 4 : 1.6; return d; },
   sacude(e, d, o) { if (o.fuego) return; const t = e.t, s = Math.sin(e.a), c = Math.cos(e.a), F = (o.dx || 0) * s + (o.dz || 0) * c, L = (o.dx || 0) * c - (o.dz || 0) * s, q = Math.min(7, 1.6 + d * .045 + (o.emp || 0) * 2) * (t.jefe ? .3 : 1); if (o.cab) { e.vsc = (e.vsc || 0) + F * q * 2.4; e.vsx = (e.vsx || 0) + F * q * .5; } else e.vsx = (e.vsx || 0) + F * q; e.vsz = (e.vsz || 0) - L * q; },
   danoRem(e, d, o) { if (e.hp <= 0 || this.enOp) return 0; const q = this.golpe0(e, d, o); Red.di({ k: 'ed', i: e.id, d: +d.toFixed(2), q: this.yo, o: this.limpiaO(o) }, e.rem); this.sacude(e, q, o); e.hp = Math.max(1, e.hp - q); return q; },

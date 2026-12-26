@@ -73,7 +73,8 @@ const BOT = {
 };
 function sacarBotin(tabla, sem, n) {
   const r = Azar(sem), t = BOT[tabla] || BOT.casa, o = [], k = n ?? r.ent(1, 3);
-  for (let i = 0; i < k + (P.hab.carronero && r.si(.6) ? 1 : 0); i++) { const f = r.peso(t.map(e => [e, e[1]])); if (!f || f[0] === 'ropa' || f[0] === 'nota') continue; if (f[0].startsWith('a:') && o.some(q => q.a)) continue; if (f[0].startsWith('a:')) { const id = f[0].slice(2); o.push({ a: id, cond: Math.round(r.ran(35, 95)), mun: AR[id].cap ? r.ent(0, AR[id].cap) : 0, sil: 0, mira: 0, ext: 0 }); if (AR[id].cal) o.push({ i: AR[id].cal, n: r.ent(Math.ceil(AR[id].cap * .3), Math.ceil(AR[id].cap * .8)) }); } else { const v = o.find(q => q.i === f[0]), c = r.ent(f[2], f[3]); if (v) v.n += c; else o.push({ i: f[0], n: c }); } }
+  for (let i = 0; i < k + (P.hab.carronero && r.si(hv('carronero') / 100) ? 1 : 0); i++) { const f = r.peso(t.map(e => [e, e[1]])); if (!f || f[0] === 'ropa' || f[0] === 'nota') continue; if (f[0].startsWith('a:') && o.some(q => q.a)) continue; if (f[0].startsWith('a:')) { const id = f[0].slice(2); o.push({ a: id, cond: Math.round(r.ran(35, 95)), mun: AR[id].cap ? r.ent(0, AR[id].cap) : 0, sil: 0, mira: 0, ext: 0 }); if (AR[id].cal) o.push({ i: AR[id].cal, n: r.ent(Math.ceil(AR[id].cap * .3), Math.ceil(AR[id].cap * .8)) }); } else { const v = o.find(q => q.i === f[0]), c = r.ent(f[2], f[3]); if (v) v.n += c; else o.push({ i: f[0], n: c }); } }
+  for (const q of o) if (q.i) { const k = IT[q.i], m = q.i === 'fichas' ? hv('dinero') : k.t === 'bala' ? hv('balero') : k.t === 'comp' ? hv('chatarrero') : 0; if (m) q.n = Math.round(q.n * (1 + m / 100)); }
   return o;
 }
 
@@ -87,11 +88,4 @@ const REC = [
   { o: 'agua', n: 1, i: { aguaS: 1 }, f: 1 }, { o: 'carneA', n: 1, i: { carneC: 1 }, f: 1 }, { o: 'nopalA', n: 1, i: { nopalP: 2 }, f: 1 },
   { o: 'chatarra', n: 1, i: { tornillo: 6 } }, { o: 'plomo', n: 3, i: { bateria: 1 } }, { o: 'polvora', n: 3, i: { quimico: 2 }, b: 1 }, { o: 'casquillo', n: 10, i: { chatarra: 2 }, b: 1 }
 ];
-
-const HAB = {
-  firme: ['Mano firme', 'Retroceso 30 % menor.'], nopal: ['Piel de nopal', '+25 de vida máxima.'], corre: ['Correcaminos', 'La energía baja 40 % más lento y corres más rápido.'], mula: ['Mula de carga', '+25 kg de capacidad.'], cerrajero: ['Cerrajero', 'Zona de ganzúa mucho más amplia.'], carronero: ['Carroñero', 'Más hallazgos en cada registro.'],
-  matasanos: ['Matasanos', 'Curarte rinde 50 % más.'], pistolero: ['Pistolero', '+30 % de daño con pistolas y revólveres.'], escopetero: ['Escopetero', '+25 % de daño con escopeta.'], tirador: ['Tirador', '+20 % de daño con fusiles; ×3.5 a la cabeza.'], machetero: ['Machetero', '+50 % de daño cuerpo a cuerpo y golpeas más rápido.'], veloz: ['Dedos veloces', 'Recargas 30 % más rápido.'],
-  frenetico: ['Frenético', 'El Frenesí dura el doble.'], noct: ['Noctámbulo', 'De noche: +20 % de daño y mejor vista.'], mecanico: ['Mecánico', 'Tu Vocho aguanta el doble y gasta la mitad.'], regaton: ['Regatón', 'Mejores precios con Ezequiel.'], vampiro: ['Mala hierba', 'Cada muerte cuerpo a cuerpo te da 8 de vida.'], artillero: ['Artillero', 'Explosiones 40 % más grandes.']
-};
-
 const CARTAS = ['«Mija: si lees esto, no vengas a buscarme. Ya oigo la radio todo el tiempo, hasta apagada.»', '«Día 41. Los Secos no entran si no haces ruido. El problema es que lloro dormido.»', '«Se renta cuarto en Ciudad Ocaso. Vista a la antena. No se aceptan mascotas ni resucitados.»', '«Le quité la batería al Vocho y la escondí en la hielera de la cantina. Que Dios me perdone.»', '«La combinación era tu cumpleaños. Nunca la adivinaste. Eso lo dice todo.»', '«Si el cielo se pone color ladrillo, corre. La tolvanera te pela.»', '«Cinco núcleos. Cinco. Yo encontré uno y lo que lo cuidaba me encontró a mí.»', '«Querido Santos: el sotol está debajo del altar. La Virgen ya sabe.»', '«Vi una luz contestar desde el norte. No estamos solos. NO ESTAMOS SOLOS.»', '«Lista: agua, vendas, pilas, perdón.»'];

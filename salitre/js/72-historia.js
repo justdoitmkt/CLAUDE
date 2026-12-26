@@ -89,7 +89,7 @@ const Mision = {
   entra() { const E = this.e, d = E.d[E.act], s = this.pasos(E.act)[E.paso]; this.tP = 0; if (s.ini) s.ini(d); if (s.voz) Radio.di(s.voz); UI.objetivo(1); if (E.act === 'prologo' && Ent.hostiles <= 0) J.guarda('c'); },
   avanza() { const E = this.e, id = E.act, L = this.pasos(id); E.paso++; if (E.paso >= L.length) return this.termina(id); Son.pon('ui', { v: .6, seco: 1, r: 1.2 }); this.entra(); },
   termina(id) {
-    const E = this.e, D = this.def(id), d = E.d[id]; if (E.act === id) E.act = null; delete E.disp[id]; if (!D.contrato) E.hechas[id] = 1; const p = (typeof D.premio === 'function' ? D.premio(d) : D.premio) || {}; Son.pon('premio', { v: .9, seco: 1 }); if (p.f) P.fichas += p.f; if (p.xp) P.gana(p.xp); for (const k in p.it || {}) { if (k.startsWith('a:')) P.darArma(P.hazArma(k.slice(2), 90)); else P.da(k, p.it[k], 1); }
+    const E = this.e, D = this.def(id), d = E.d[id]; if (E.act === id) E.act = null; delete E.disp[id]; if (!D.contrato) E.hechas[id] = 1; const p = (typeof D.premio === 'function' ? D.premio(d) : D.premio) || {}; Son.pon('premio', { v: .9, seco: 1 }); if (p.f) P.fichas += P.paga(p.f); if (p.xp) P.gana(p.xp); for (const k in p.it || {}) { if (k.startsWith('a:')) P.darArma(P.hazArma(k.slice(2), 90)); else P.da(k, p.it[k], 1); }
     UI.premio(this.nom(id), p); if (D.alFin) D.alFin(d); if (D.contrato) { delete E.d[id]; E.con++; } UI.objetivo(); E.tLl = Math.max(E.tLl, 75);
   },
   falla(txt) { const E = this.e, id = E.act; E.act = null; delete E.d[id]; UI.objetivo(); UI.aviso(txt || 'Contrato perdido', 1); Radio.di('c_falla'); E.tLl = 90; },

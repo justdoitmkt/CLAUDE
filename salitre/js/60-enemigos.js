@@ -64,14 +64,46 @@ const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kc = new THREE.Vect
 // ───────── Cuerpo caído: partículas con longitud fija (Verlet), choca con piso y muros ─────────
 const TRN = ['Hips', 'neck', 'head_end', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'], TRR = [.12, .09, .09, .09, .09, .05, .05, .045, .045, .11, .11, .065, .065, .06, .06],
   TRL = [[0, 1], [0, 3], [0, 4], [1, 3], [1, 4], [3, 4], [3, 5], [5, 7], [4, 6], [6, 8], [0, 9], [0, 10], [9, 10], [9, 11], [11, 13], [10, 12], [12, 14], [1, 9], [1, 10], [3, 9], [4, 10], [3, 10], [4, 9], [1, 2]], TRM = [[3, 7, .45], [4, 8, .45], [9, 13, .5], [10, 14, .5], [11, 12, .1], [13, 14, .1], [2, 3, .9], [2, 4, .9], [2, 0, .82], [11, 1, .55], [12, 1, .55], [7, 0, .22], [8, 0, .22]];
+// Radio con que cada parte choca de lado (cuenta mano y punta del pie, no solo la articulación) y tramos que no pueden atravesar una esquina
+const TRW = [.16, .13, .13, .12, .12, .07, .07, .13, .13, .13, .13, .09, .09, .15, .15], TRS = [[0, 1], [1, 2], [3, 5], [5, 7], [4, 6], [6, 8], [9, 11], [11, 13], [10, 12], [12, 14]];
+/* Saca un punto de una caja. Entre los dos lados de un muro, siempre gana el lado donde está la cadera (rx,rz):
+   así una pierna que quedó del otro lado regresa con su dueño en vez de quedarse atravesada. */
+const _fu = { x: 0, z: 0 };
+function fuera(B, x, z, r, rx, rz) {
+  const a = x - B.x0 + r, b = B.x1 + r - x, c = z - B.z0 + r, d = B.z1 + r - z, A = rx <= B.x0 ? .2 : rx >= B.x1 ? 9 : 1, C = rz <= B.z0 ? .2 : rz >= B.z1 ? 9 : 1, qa = a * A, qb = b * (A === 1 ? 1 : A > 1 ? .2 : 9), qc = c * C, qd = d * (C === 1 ? 1 : C > 1 ? .2 : 9), m = Math.min(qa, qb, qc, qd);
+  _fu.x = _fu.z = 0; if (m === qa) _fu.x = -a; else if (m === qb) _fu.x = b; else if (m === qc) _fu.z = -c; else _fu.z = d; return _fu;
+}
+const esMuro = B => B.t === 'muro' || B.t === 'puerta' || B.t === 'vent' && !(B.ref && B.ref.rota && !B.ref.tab), noMuro = B => !esMuro(B);
 const TRI = (() => { const w = new Float32Array(15).fill(1); w[0] = .45; w[1] = .55; w[3] = w[4] = .7; w[9] = w[10] = .55; return w; })();
 class Trapo {
   constructor(e, o) {
     const c = e.c, p = c.M.prep, es = c.m.scale.x; c.m.updateMatrixWorld(true); this.e = e; this.es = es; const n = TRN.length; this.ix = TRN.map(k => p.ix[k] ?? p.ix.Head); this.x = new Float32Array(n * 3); this.p = new Float32Array(n * 3); this.fl = new Float32Array(n).fill(e.y); this.r = TRR.map(r => r * es * p.pata / .8);
     this.R = this.ix.map(i => p.pos[i]); const D = (a, b) => this.R[a].distanceTo(this.R[b]) * es; this.L = TRL.map(([a, b]) => D(a, b)); this.M = TRM.map(([a, b, k]) => (a === 2 || a === 11 && b === 1 || a === 12 && b === 1 ? D(a, b) : a === 3 || a === 4 ? this.L[a === 3 ? 6 : 8] + this.L[a === 3 ? 7 : 9] : a === 9 || a === 10 ? this.L[13] + this.L[14] : D(9, 10) * 3) * k);
     for (let i = 0; i < n; i++) { _v1.setFromMatrixPosition(c.b[this.ix[i]].matrixWorld); const h = i > 8 ? .55 : 1.05; this.x[i * 3] = _v1.x; this.x[i * 3 + 1] = Math.max(_v1.y, e.y + this.r[i]); this.x[i * 3 + 2] = _v1.z; const vx = e.vx * h, vz = e.vz * h; this.p[i * 3] = _v1.x - vx / 60; this.p[i * 3 + 1] = this.x[i * 3 + 1] - (e.vy || 0) / 60; this.p[i * 3 + 2] = _v1.z - vz / 60; }
+    this.W = TRW.map(r => r * es * p.pata / .8); this.cj = []; this.ref(e.x, e.z); this.reune(); this.junta(e.y);
     this.t = 0; this.q = 0; this.ac = 0; this.k = .22; const f = lim((o.fz ?? 3.4) * (e.t.jefe ? .4 : 1), 0, 11), dx = o.dx || 0, dz = o.dz || 0; if (o.exp) this.empuja((i, h) => [dx * f * (.7 + h * .5), f * .75 * (.6 + Math.random() * .5), dz * f * (.7 + h * .5)]); else if (o.cab) { this.da(2, dx * f * 1.7, .8, dz * f * 1.7); this.da(1, dx * f * .7, 0, dz * f * .7); this.da(11, dx * -.6, 0, dz * -.6); this.da(12, dx * -.6, 0, dz * -.6); } else { const h = o.y === undefined ? .7 : lim((o.y - e.y) / e.t.h, 0, 1); if (h < .42) { this.da(Math.random() < .5 ? 11 : 12, dx * f, .3, dz * f); this.da(0, dx * f * .4, 0, dz * f * .4); this.da(1, -dx * f * .4, 0, -dz * f * .4); } else { for (const i of [1, 3, 4]) this.da(i, dx * f, .4, dz * f); this.da(Math.random() < .5 ? 3 : 4, dx * f * .8, 0, dz * f * .8); this.da(0, dx * f * .3, 0, dz * f * .3); } }
     const s = (Math.random() - .5) * 1.4; this.da(1, Math.cos(e.a) * s, 0, -Math.sin(e.a) * s); this.da(5, (Math.random() - .5) * 2, 1.2, (Math.random() - .5) * 2); this.da(8, (Math.random() - .5) * 2, .8, (Math.random() - .5) * 2);
+  }
+  // ── Muros: lista corta de cajas alrededor del cuerpo, para no consultar el mapa quince veces por paso ──
+  ref(x, z) { this.rx = x; this.rz = z; }
+  reune() { const L = this.cj, x = this.x[0], z = this.x[2], y = this.x[1], r = 1.75 * this.es; L.length = 0; this.jx = x; this.jz = z; this.tj = 0; choques(x - r, z - r, x + r, z + r, B => { if (B.y1 > y - 1.6 && B.y0 < y + 2.2 && !L.includes(B)) L.push(B); }); }
+  // Al morir: lo que asomaba por un muro regresa a su lado
+  junta(y0) {
+    const x = this.x, p = this.p; for (let i = 0; i < 15; i++) { const a = i * 3, dx = x[a] - this.rx, dz = x[a + 2] - this.rz, l = Math.hypot(dx, dz); if (l < .02) continue; let t = 1; for (const B of this.cj) { if (B.off || !esMuro(B) || B.y0 > x[a + 1] + .05 || B.y1 < x[a + 1] - .05) continue; const ix = 1 / (dx || 1e-9), iz = 1 / (dz || 1e-9), u = (B.x0 - this.rx) * ix, v = (B.x1 - this.rx) * ix, w = (B.z0 - this.rz) * iz, q = (B.z1 - this.rz) * iz, n = Math.max(Math.min(u, v), Math.min(w, q)), m = Math.min(Math.max(u, v), Math.max(w, q)); if (n < m && n > 0 && n < t) t = n; }
+      if (t < 1) { const k = Math.max(0, t - this.W[i] / l), vx = x[a] - p[a], vz = x[a + 2] - p[a + 2]; x[a] = this.rx + dx * k; x[a + 2] = this.rz + dz * k; p[a] = x[a] - vx; p[a + 2] = x[a + 2] - vz; } }
+  }
+  // Nada queda dentro de un muro ni con un hueso atravesado. fin: además se frena contra lo que tocó
+  muros(fin) {
+    const x = this.x, p = this.p, L = this.cj; if (!L.length) return; let ch = 0;
+    for (let i = 0; i < 15; i++) { const a = i * 3; for (let k = 0; k < L.length; k++) { const B = L[k], y = x[a + 1]; if (B.off || B.y1 <= y + .22 || B.y0 >= y + this.r[i]) continue; const r = B.t === 'cosa' ? this.W[i] * .6 : this.W[i], X = x[a], Z = x[a + 2]; if (X <= B.x0 - r || X >= B.x1 + r || Z <= B.z0 - r || Z >= B.z1 + r) continue; const f = fuera(B, X, Z, r, this.rx, this.rz); x[a] += f.x; x[a + 2] += f.z; if (fin) { if (f.x) { p[a] = x[a]; p[a + 2] = mez(p[a + 2], x[a + 2], .3); } else { p[a + 2] = x[a + 2]; p[a] = mez(p[a], x[a], .3); } } ch = 1; } }
+    for (let q = 0; q < TRS.length; q++) { const a = TRS[q][0] * 3, b = TRS[q][1] * 3, X = (x[a] + x[b]) / 2, Y = (x[a + 1] + x[b + 1]) / 2, Z = (x[a + 2] + x[b + 2]) / 2, r = .05; for (let k = 0; k < L.length; k++) { const B = L[k]; if (B.off || B.t === 'cosa' || B.y1 <= Y + .22 || B.y0 >= Y + r || X <= B.x0 - r || X >= B.x1 + r || Z <= B.z0 - r || Z >= B.z1 + r) continue; const f = fuera(B, X, Z, r, this.rx, this.rz); x[a] += f.x; x[b] += f.x; x[a + 2] += f.z; x[b + 2] += f.z; if (fin) { p[a] = x[a]; p[a + 2] = x[a + 2]; p[b] = x[b]; p[b + 2] = x[b + 2]; } ch = 1; break; } }
+    if (fin) { const X = x[0], Z = x[2]; for (const B of L) if (!B.off && B.t !== 'cosa' && B.y1 > x[1] + .22 && B.y0 < x[1] && X > B.x0 && X < B.x1 && Z > B.z0 && Z < B.z1) return ch; this.rx = X; this.rz = Z; } return ch;
+  }
+  // ¿Quedó algo dentro de un muro o del otro lado? (cuerpos de partidas anteriores, o caídos antes de que cargara el cuarto)
+  clavado() {
+    this.reune(); const x = this.x, D = (i, m) => { const a = i * 3; for (const B of this.cj) if (!B.off && esMuro(B) && B.y1 > x[a + 1] + .1 && B.y0 < x[a + 1] && x[a] > B.x0 + m && x[a] < B.x1 - m && x[a + 2] > B.z0 + m && x[a + 2] < B.z1 - m) return B; return null; };
+    let o = -1; for (const i of [0, 1, 9, 10, 3, 4, 2, 11, 12]) if (!D(i, -.02)) { o = i; break; } if (o < 0) return false; const X = x[o * 3], Z = x[o * 3 + 2]; let mal = 0; for (let i = 0; i < 15; i++) { if (D(i, .015)) { mal = 1; break; } const a = i * 3, dx = x[a] - X, dz = x[a + 2] - Z, l = Math.hypot(dx, dz); if (l < .08) continue; const r = rayo(X, x[a + 1] + .03, Z, dx / l, 0, dz / l, l, noMuro); if (r && r.c) { mal = 1; break; } }
+    if (!mal) return false; this.ref(X, Z); this.p.set(x); this.junta(); this.p.set(this.x); return true;
   }
   da(i, x, y, z) { this.p[i * 3] -= x / 60; this.p[i * 3 + 1] -= y / 60; this.p[i * 3 + 2] -= z / 60; }
   empuja(fn) { this.t = Math.min(this.t, .5); this.q = 0; this.dorm = false; for (let i = 0; i < 15; i++) { const v = fn(i, i < 3 ? 1 : i < 9 ? .7 : .3); this.da(i, v[0], v[1], v[2]); } }
@@ -84,9 +116,11 @@ class Trapo {
         for (let q = 0; q < TRL.length; q++) { const l = TRL[q], a = l[0] * 3, b = l[1] * 3, dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, wa = TRI[l[0]], wb = TRI[l[1]], k = (d - this.L[q]) / d / (wa + wb); x[a] += dx * k * wa; x[a + 1] += dy * k * wa; x[a + 2] += dz * k * wa; x[b] -= dx * k * wb; x[b + 1] -= dy * k * wb; x[b + 2] -= dz * k * wb; }
         for (let q = 0; q < TRM.length; q++) { const l = TRM[q], a = l[0] * 3, b = l[1] * 3, dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4; if (d >= this.M[q]) continue; const k = (d - this.M[q]) / d * .25; x[a] += dx * k; x[a + 1] += dy * k; x[a + 2] += dz * k; x[b] -= dx * k; x[b + 1] -= dy * k; x[b + 2] -= dz * k; }
         for (let i = 0; i < 15; i++) { const y = this.fl[i] + this.r[i]; if (x[i * 3 + 1] < y) x[i * 3 + 1] = y; }
+        if (it === 1 || it === 3) this.muros();
       }
+      if (++this.tj > 20 || Math.abs(x[0] - this.jx) + Math.abs(x[2] - this.jz) > .4) this.reune(); this.muros(1);
       for (let i = 0; i < 15; i++) {
-        const a = i * 3; if ((fr + i) % 3 === 0) { this.fl[i] = piso(x[a], x[a + 2], x[a + 1], this.r[i] * .5, .22); if (ocupado(x[a], x[a + 2], x[a + 1] - this.r[i] * .3, x[a + 1] + this.r[i], this.r[i] * .8)) { const bx = p[a] - (x[a] - p[a]) * .2, bz = p[a + 2] - (x[a + 2] - p[a + 2]) * .2; x[a] = bx; x[a + 2] = bz; p[a] = bx; p[a + 2] = bz; } }
+        const a = i * 3; if ((fr + i) % 3 === 0) this.fl[i] = piso(x[a], x[a + 2], x[a + 1], this.r[i] * .5, .22);
         if (x[a + 1] <= this.fl[i] + this.r[i] + .004) { const g = i === 13 || i === 14 ? .55 : .34; p[a] = mez(p[a], x[a], g); p[a + 2] = mez(p[a + 2], x[a + 2], g); if (i < 2 && !this.pum && p[a + 1] - x[a + 1] > .012) { this.pum = 1; const e = this.e; Son.pon('cuerpo', { x: x[a], y: x[a + 1], z: x[a + 2], al: 28, v: .9 }); Son.pon('caida', { x: x[a], y: x[a + 1], z: x[a + 2], al: 25, v: .45 }); Part.rafaga(x[a], x[a + 1], x[a + 2], 5, 'polvo'); Gore.charco(e, x[a], this.fl[i] + .02, x[a + 2]); } }
       }
       if (en < 2.2e-5 && this.t > .7) { if (++this.q > 22) this.dorm = true; } else this.q = 0; if (this.t > 6) this.dorm = true;
@@ -199,6 +233,7 @@ const SONI = { cuervo: ['', '', 'saq_dolor', 'saq_muerte'], seco: ['seco_quieto'
 // Secos, gente y fauna se pelean entre sí; dentro del mismo bando se ayudan
 const BANDO = { seco: 1, soldado: 1, bruto: 1, saqueador: 2, cuervo: 2, coyote: 3, alacran: 3 };
 
+const _m4b = new THREE.Matrix4(), _v3b = new THREE.Vector3(), _v3c = new THREE.Vector3();
 const Trazas = { l: [], pon(a, b, c, d, e, f, col = 0) { this.l.push([a, b, c, d, e, f, .055, col]); } };
 
 const _bo = { x: 0, y: 0, z: 0 };
@@ -209,10 +244,17 @@ const Ent = {
   sacar(ti, x, y, z, o = {}) {
     const t = TIPO[ti], ms = t.mod.filter(m => Modelos.t[m]); const mo = o.mod || ms[Math.random() * ms.length | 0]; if (!mo) return null; const tin = o.tin ?? (t.jefe ? (ti === 'cuervo' ? 1 : 0) : Math.random() * (t.hum ? 2 : 4) | 0), pk = mo + tin; let c = (this.pool[pk] || []).pop();
     if (!c) { if (t.bes) { const m = matBestia(mo); c = { m: new THREE.Mesh(Modelos.t[mo].g, m), u: m.userData.u }; c.m.castShadow = c.m.receiveShadow = true; c.m.rotation.order = 'YXZ'; } else c = new Cuerpo(mo, tin); }
-    c.m.scale.setScalar(o.esc || (t.jefe ? (ti === 'cuervo' ? 1.1 : .95) : .95 + Math.random() * .12)); c.m.rotation.set(0, 0, 0); G.escena.add(c.m); const f = 1 + (P.nivel - 1) * .045;
+    c.m.scale.setScalar(o.esc || (t.jefe ? (ti === 'cuervo' ? 1.1 : .95) : .95 + Math.random() * .12)); c.m.rotation.set(0, 0, 0); G.escena.add(c.m); const f = 1 + Math.min(P.nivel - 1, 19) * .045 + Math.max(0, P.nivel - 20) * .012;
     const e = Object.assign({ ti, t, c, pk, id: ++this.n, d: Math.hypot(x - P.x, z - P.z), dy: 0, x, y, z, vy: 0, a: Math.random() * TAU, hp: t.hp * f * (o.hp || 1), max: t.hp * f * (o.hp || 1), est: 'quieto', f: Math.random() * 9, vel: 0, tA: 0, tG: 0, tV: Math.random(), tS: 2 + Math.random() * 7, vx: 0, vz: 0, dx: 0, dz: 0, atu: 0, gol: 0, ax: x, az: z, lado: Math.random() < .5 ? 1 : -1, sem: Math.random(), corre: Math.random() < (Cielo.noche > .5 ? .75 : .4), vm: .85 + Math.random() * .3, vl: .55 + Math.random() * .75 }, o); if (o.esc && typeof o.esc === 'number') delete e.esc;
     if (t.hum) { const L = P.nivel < 4 ? ['m1911', 'glock', 'r870', 'uzi', 'w94'] : P.nivel < 9 ? ['uzi', 'r870', 'ak', 'mp5', 'w94', 'm29'] : ['ak', 'm4', 'mp5', 'r700', 'r870', 'm60']; e.arma = o.arma || L[Math.random() * L.length | 0]; const M = Modelos.t[e.arma]; e.arM = new THREE.Mesh(M.g, M.mat); e.arM.castShadow = true; e.c.m.add(e.arM); e.bal = AR[e.arma].cap; e.tR = 0; e.gra = e.gra ?? (Math.random() < .3 + P.nivel * .02 ? 1 : 0) + (t.jefe ? 3 : 0); e.lan = 0; e.rec = 0; }
     this.l.push(e); if (e.clave) this.cla.set(e.clave, (this.cla.get(e.clave) || 0) + 1); this.pose(e, .016); return e;
+  },
+  /* ¿Se puede retirar a este enemigo? Quien sale de su casa deja de depender de ella: antes, al alejarte, la casa se descargaba
+     y se llevaba también a los que ya estaban en la calle, aunque los tuvieras enfrente. A nadie se le retira mientras lo ves. */
+  sobra(e, d, dt) {
+    if (e.t.jefe) return d > 190 || !!e.piso && !Sec.pisos.has(e.piso) && (e.est === 'quieto' || Math.abs(e.y - (Sec.edificio(e.x, e.z) || e).y) > 1);
+    if (e.piso || e.casa) { const E = Sec.edificio(e.x, e.z, .35), id = E && E.id; if (id !== (e.casa || e.piso.split(':')[0])) { e.piso = null; e.casa = undefined; e.ax = e.x; e.az = e.z; } else if (e.piso && !Sec.pisos.has(e.piso) && (e.est === 'quieto' || Math.abs(e.y - E.y) > 1)) return true; }
+    if (d < 118) return false; if (d > 240) return true; if ((e.tLe = (e.tLe || 0) - dt) > 0) return false; e.tLe = .5; const s = -Math.sin(P.ry), c = -Math.cos(P.ry); return !(((e.x - P.x) * s + (e.z - P.z) * c) / (d || 1) > .5 && vista(P.x, P.y + P.ojo, P.z, e.x, e.y + e.t.h * .8, e.z));
   },
   quitar(e, i) { e.ido = 1; const z = e.zk && this.zo.get(e.zk); if (z) z.n++; if (e.clave) { const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.guardar(e); this.l.splice(i, 1); },
 
@@ -228,8 +270,13 @@ const Ent = {
     if (gr) return null; if (v < (casa ? .29 : .36)) pon('seco', 1 + (r.si(.45) ? 1 : 0) + (e.w * e.d >= 12 && r.si(.4) ? 1 : 0), f0); else if (v < (casa ? .34 : .39)) r.si(.55) ? pon('alacran', 1, 0) : pon('coyote', 2, 0);
     return L;
   },
+  // Cargó un cuarto con alguien parado donde va un muro o un mueble: se recorre al hueco libre más cercano
+  acomoda(e, f) {
+    const y0 = e.y + f * e.H; for (const w of this.l) { if (w.rem !== undefined || w.t.jefe || w.x < e.x || w.x > e.X1 || w.z < e.z || w.z > e.Z1 || Math.abs(w.y - y0) > 1.2 || !choques(w.x - .1, w.z - .1, w.x + .1, w.z + .1, B => B.y0 < w.y + 1.5 && B.y1 > w.y + .5)) continue;
+      B: for (let r = .3; r < 3.4; r += .3) for (let k = 0; k < 12; k++) { const x = w.x + Math.cos(k * .5236) * r, z = w.z + Math.sin(k * .5236) * r; if (x > e.x + .4 && x < e.X1 - .4 && z > e.z + .4 && z < e.Z1 - .4 && !ocupado(x, z, w.y + .3, w.y + 1.6, w.t.r)) { w.x = w.ax = x; w.z = w.az = z; w.ruta = null; break B; } } }
+  },
   pisoListo(p) {
-    const e = p.e, f = p.f, k = e.id + ':' + f, k0 = k; if (this.cla.has(k) || Mision.limpio(e.id)) return; const m = mod['n:' + k]; let mu = 0; if (m) { if (J.dia - m.d >= 3) delete mod['n:' + k]; else mu = m.m; }
+    const e = p.e, f = p.f, k = e.id + ':' + f, k0 = k; this.acomoda(e, f); if (Mision.limpio(e.id)) return; const m = mod['n:' + k]; let mu = this.cla.get(k) || 0; if (m) { if (J.dia - m.d >= 3) delete mod['n:' + k]; else mu += m.m; } // los muertos y los que siguen vivos afuera ya están contados
     if (J.t0 < 4 && Sec.edificio(P.x, P.z, .5) === e) this.cama = e.id; const I = this.inquilinos(e);
     if (I) {
       let i = 0; for (const q of I) if (q.f === f && i++ >= mu && this.l.length < 24) for (let k = 0, R = e.D.pis[f].R; k < 14; k++) {
@@ -287,10 +334,10 @@ const Ent = {
 
   // ── Bucle ──
   paso(dt) {
-    this.fr++; this.tur = 0; this.nMel = 0; this.sosp = 0; for (const e of this.l) if (!e.t.hum && e.est === 'caza' && Math.hypot(e.x - P.x, e.z - P.z) < 2.4) this.nMel++; Cer.paso(dt); this.escuadras(dt); this.sueltas(dt); let ve = false; this.director(dt); this.ezequiel(dt); if (this.horda > 0) this.horda -= dt; let hos = 0, rin = 0, jefe = null; const L = this.l;
+    this.fr++; this.tur = 0; this.nMel = 0; this.sosp = 0; for (const e of this.l) if (!e.t.hum && e.est === 'caza' && Math.hypot(e.x - P.x, e.z - P.z) < 2.4) this.nMel++; Cer.paso(dt); Hab.paso(dt); this.escuadras(dt); this.sueltas(dt); let ve = false; this.director(dt); this.ezequiel(dt); if (this.horda > 0) this.horda -= dt; let hos = 0, rin = 0, jefe = null; const L = this.l;
     for (let i = L.length - 1; i >= 0; i--) {
       const e = L[i]; if (!e) continue; if (e.rem !== undefined) { if (!Eq.titere(e, i, dt)) continue; if (e.est === 'rina' && e.d < 70) rin++; if (e.est === 'caza' && e.d < 38) hos++; if (e.t.jefe && e.est === 'caza') jefe = e; continue; } const dx = P.x - e.x, dz = P.z - e.z, d = e.d = Math.hypot(dx, dz); e.dy = P.y - e.y;
-      if (d > (e.t.jefe ? 190 : 118) || (e.piso && !Sec.pisos.has(e.piso) && Math.abs(e.y - (Sec.edificio(e.x, e.z) || e).y) > 1) || (e.piso && !Sec.pisos.has(e.piso) && e.est === 'quieto')) { this.quitar(e, i); continue; }
+      if (this.sobra(e, d, dt)) { this.quitar(e, i); continue; }
       this.pensar(e, dt); if (e.hp <= 0) continue; if (e.est === 'rina' && d < 70) rin++; if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
       this.pose(e, dt);
     }
@@ -307,7 +354,7 @@ const Ent = {
   // Punta del cañón: si está pegado a un muro, la bala nace de su lado
   boca(e, alt) { const s = Math.sin(e.a), c = Math.cos(e.a), y = e.y + alt, r = rayo(e.x, y, e.z, s, 0, c, .95, B => B.t === 'vent' && B.ref.rota && !B.ref.tab), k = r ? Math.max(0, Math.min(.85, r.d - .1)) : .85, q = r ? 0 : .1; _bo.x = e.x + s * k - c * q; _bo.y = y; _bo.z = e.z + c * k + s * q; return _bo; },
   percibe(e) { // vista y oído del enemigo
-    if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (e.casa && e.est !== 'caza' && d > 6 && (!P.niv.E || P.niv.E.id !== e.casa)) return false; if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; if (d > v && !(P.bulla > 30 && d < P.bulla * .5 * e.t.oir)) return false; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z) || (d < 1.8 && this.alcanza(e));
+    if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (e.casa && e.est !== 'caza' && d > 6 && (!P.niv.E || P.niv.E.id !== e.casa)) return false; if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 * (1 - hv('sombra') / 100) : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; else { if (e.t.bes) v *= 1 - hv('coyotero') / 100; if (P.aga && P.vel < .3 && d > 4 && hv('fantasma')) return false; } if (d > v && !(P.bulla > 30 && d < P.bulla * .5 * e.t.oir)) return false; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z) || (d < 1.8 && this.alcanza(e));
   },
   pensar(e, dt) {
     const t = e.t, o = _obj; e.tV -= dt; e.tA -= dt; e.atu -= dt; e.gol = Math.max(0, e.gol - dt * 2.6); if (e.tE) e.tE -= dt; e.ag = 0; e.apu_ = 0; e.sup = Math.max(0, (e.sup || 0) - dt * .45);
@@ -320,7 +367,7 @@ const Ent = {
       } else e.con = Math.max(0, (e.con || 0) - .08);
     }
     e.tSin = e.ve ? 0 : (e.tSin || 0) + dt; if (e.con > .15 && e.est !== 'caza' && e.est !== 'rina') this.sosp = Math.max(this.sosp, e.con);
-    if (e.est === 'caza') { e.con = 1; e.sabe -= dt; const u = e.uv || (e.uv = { x: P.x, y: P.y, z: P.z }); if (!t.jefe && e.tSin > 1.2 && Math.abs(u.y - e.y) < 1.5 && Math.hypot(u.x - e.x, u.z - e.z) < 1.7) e.sabe = Math.min(e.sabe, .6); if (e.sabe < 0 || P.muerto) this.pierde(e); }
+    if (e.est === 'caza') { e.con = 1; e.sabe -= e.ve ? dt : dt / (1 - hv('olvido') / 100); const u = e.uv || (e.uv = { x: P.x, y: P.y, z: P.z }); if (!t.jefe && e.tSin > 1.2 && Math.abs(u.y - e.y) < 1.5 && Math.hypot(u.x - e.x, u.z - e.z) < 1.7) e.sabe = Math.min(e.sabe, .6); if (e.sabe < 0 || P.muerto) this.pierde(e); }
     if (e.est === 'rina') e.sabe = Math.max(0, (e.sabe || 0) - dt); e.tOb = (e.tOb ?? Math.random() * .5) - dt; if (e.tOb < 0) { e.tOb = .4 + Math.random() * .25; this.blanco(e); }
     e.tS -= dt; if (e.tS < 0) { e.tS = 4 + Math.random() * 9; if (e.d < 40 && !(e.sty === 'acecho' && e.est === 'caza')) this.voz(e, e.est === 'caza' ? 2 : 0, e.est === 'caza' ? .7 : .55); if (t.hum) { if (e.est === 'rina') { } else if (e.est !== 'caza') { if (e.d < 22) Dichos.platica(e); } else Cer.comenta(e); } }
     let vx = 0, vz = 0, v = 0, mira = e.a;
@@ -398,6 +445,7 @@ const Ent = {
         // Sin avanzar contra algo que no es puerta: se despega de lado
         if (!(e.des > 0) && B && B.t !== 'puerta' && B.t !== 'vent') { if (Math.hypot(e.x - ox, e.z - oz) < e.vel * dt * .3) { e.tq = (e.tq || 0) + dt; if (e.tq > .3 && !(e.apr > 0)) e.apr = 1.1; if (e.tq > .9) { e.tq = 0; e.lado *= -1; e.des = .45 + Math.random() * .4; } } else e.tq = 0; } }
     }
+    if (dt > 0 && e.vel > .3) { const f = Math.min(1, dt * 16), qx = (e.x - ox) / dt, qz = (e.z - oz) / dt; if (Math.abs(qx) < Math.abs(e.vx) * .3) e.vx -= (e.vx - qx) * f; if (Math.abs(qz) < Math.abs(e.vz) * .3) e.vz -= (e.vz - qz) * f; } // topó: los pies dejan de correr en su lugar
     const y = piso(e.x, e.z, e.y, t.r * .6, .55); if (e.y > y + .06) { e.vy -= 18 * dt; e.y = Math.max(y, e.y + e.vy * dt); } else { e.y = y > e.y ? Math.min(y, e.y + dt * 6) : y; e.vy = 0; }
   },
   // ── Escuadras: una táctica compartida que se evalúa y se cambia en plena pelea ──
@@ -455,7 +503,7 @@ const Ent = {
   dispara(e, A, al) {
     e.ret = 1; e.tiro = J.t; if (!(e.tRu > J.t)) { e.tRu = J.t + 1.2; this.ruido(e.x, e.z, 40, e); } const s = Math.sin(e.a), c = Math.cos(e.a), { x: ox, y: oy, z: oz } = this.boca(e, 1.36 - (e.agS || 0) * .38); Son.tiro(A.son, A.perd || A.dmg > 90 ? 1 : .4, { x: ox, y: oy, z: oz, al: 160, dentro: !!e.E }); Part.una(ox, oy, oz, 0, 0, 0, 7, 4, 1.2, .9, .5, .05); if (al < 24) G.dest = { x: ox, y: oy, z: oz, t: .05 };
     // Puntería: moverte ayuda, salvo que ya te hayan leído el lado
-    Cer.esquiva(); const pd = Cer.predice(), dir = P.latV < -1.1 ? 'i' : P.latV > 1.1 ? 'd' : '0'; let mv = Math.min(.42, P.vel * .055); if (dir !== '0') mv *= pd.c === dir ? 1 - .6 * pd.k : 1.2; const pr = lim((.60 - al * .0105 - mv - (P.aga ? .1 : 0) - (P.desl > 0 ? .3 : 0)) * (1 - (e.sup || 0) * .45) * (J.t - (e.gra0 || 0) < 1.1 ? .35 : 1) * (e.vel > 2 ? .5 : 1) * (e.ve ? 1 : .2) * this.mano, .04, .62), n = A.perd ? 4 : 1;
+    Cer.esquiva(); const pd = Cer.predice(), dir = P.latV < -1.1 ? 'i' : P.latV > 1.1 ? 'd' : '0'; let mv = Math.min(.42, P.vel * .055); if (dir !== '0') mv *= pd.c === dir ? 1 - .6 * pd.k : 1.2; const pr = lim((.60 - al * .0105 - mv - (P.aga ? .1 : 0) - (P.desl > 0 ? .3 : 0)) * (1 - (e.sup || 0) * .45) * (J.t - (e.gra0 || 0) < 1.1 ? .35 : 1) * (e.vel > 2 ? .5 : 1) * (e.ve ? 1 : .2) * (P.corre || P.desl > 0 ? 1 - hv('presa') / 100 : 1) * this.mano, .04, .62), n = A.perd ? 4 : 1;
     for (let i = 0; i < n; i++) { const ac = Math.random() < pr, dx0 = P.x - ox, dy0 = P.y + P.ojo * .72 - oy, dz0 = P.z - oz, D = Math.hypot(dx0, dy0, dz0), er = ac ? .1 : .5 + Math.random() * 1.1, tx = P.x + (Math.random() - .5) * er * 2, ty = P.y + P.ojo * .75 + (Math.random() - .5) * er, tz = P.z + (Math.random() - .5) * er * 2; let dx = tx - ox, dy = ty - oy, dz = tz - oz; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; const r = rayo(ox, oy, oz, dx, dy, dz, 120, B => B.t === 'vent' && B.ref.rota && !B.ref.tab);
       if (r && r.c && r.c.t === 'vent' && !r.c.ref.tab) Vanos.vidrio(r.c.ref, dx, dz); const lib = !r || r.d > D - .5 || (r.c && r.c.t === 'vent' && !r.c.ref.tab); const fin = lib ? (ac ? D : 60) : r.d; Trazas.pon(ox, oy, oz, ox + dx * fin, oy + dy * fin, oz + dz * fin); if (ac && lib) { const q = (A.perd ? 6 : Math.min(26, 5 + A.dmg * .16)) * (al > 30 ? .8 : 1) * Math.min(1, .66 + P.nivel * .035); if (e.g) e.g.dm += q; P.herir(q, e.x, e.z, 'bala'); } else { if (lib && Math.random() < .7) Son.pon('zumbido', { v: .5, seco: 1 }); else if (r) impacto(r, dx, dy, dz, .8); } }
   },
@@ -513,8 +561,8 @@ const Ent = {
 
   // ── Poses: sólo fijan metas; Cuerpo.suaviza las alcanza ──
   pose(e, dt) {
-    const c = e.c, m = c.m, t = e.t, v = e.vel, s = e.sem; dt = Math.min(dt, .08); m.position.set(e.x, e.y, e.z); m.rotation.y = e.a; e.ret = Math.max(0, (e.ret || 0) - dt * 9);
-    if (t.bes) { e.f += dt * (v * (e.ti === 'coyote' ? 2.6 : 4.5) + .8); c.u.fase.value = e.f; c.u.amp.value += (Math.min(1, v / 2.4) - c.u.amp.value) * Math.min(1, dt * 8); c.u.golpe.value = Math.sin(Math.min(1, e.gol) * Math.PI); if (e.ti === 'alacran' && v > .5 && Math.random() < dt * 3) Son.pon('alacran_paso', { x: e.x, y: e.y, z: e.z, al: 20, v: .5 }); return; }
+    const c = e.c, m = c.m, t = e.t, v = e.vel, s = e.sem; dt = Math.min(dt, .08); if (e.hx || e.qx || e.hz || e.qz) { const k = Math.min(1, dt * 12); e.qx = mez(e.qx || 0, e.hx || 0, k); e.qz = mez(e.qz || 0, e.hz || 0, k); if (Math.abs(e.qx) + Math.abs(e.qz) < .002) e.qx = e.qz = 0; } m.position.set(e.x + (e.qx || 0), e.y, e.z + (e.qz || 0)); m.rotation.y = e.a; e.ret = Math.max(0, (e.ret || 0) - dt * 9);
+    if (t.bes) { if (e.d < 40 && (e.tPd = (e.tPd || 0) - dt) < 0) { e.tPd = .07; this.holgura(e); } e.f += dt * (v * (e.ti === 'coyote' ? 2.6 : 4.5) + .8); c.u.fase.value = e.f; c.u.amp.value += (Math.min(1, v / 2.4) - c.u.amp.value) * Math.min(1, dt * 8); c.u.golpe.value = Math.sin(Math.min(1, e.gol) * Math.PI); if (e.ti === 'alacran' && v > .5 && Math.random() < dt * 3) Son.pon('alacran_paso', { x: e.x, y: e.y, z: e.z, al: 20, v: .5 }); return; }
     // Sacudida por impactos: resortes amortiguados en cabeceo y ladeo
     for (let k = 0; k < 2; k++) { const h = dt / 2; e.vsx = (e.vsx || 0) + (-(e.sx || 0) * 120 - (e.vsx || 0) * 13) * h; e.sx = (e.sx || 0) + e.vsx * h; e.vsz = (e.vsz || 0) + (-(e.sz || 0) * 120 - (e.vsz || 0) * 13) * h; e.sz = (e.sz || 0) + e.vsz * h; e.vsc = (e.vsc || 0) + (-(e.sc || 0) * 160 - (e.vsc || 0) * 14) * h; e.sc = (e.sc || 0) + e.vsc * h; }
     const sa = Math.sin(e.a), ca_ = Math.cos(e.a), vF = e.vx * sa + e.vz * ca_, vL = e.vx * ca_ - e.vz * sa, S = Math.sin((e.cic || 0) * TAU), w = J.t * 1.4 + s * 20; const ac = lim((vF - (e.vfS || 0)) * .09, -.22, .28); e.vfS = mez(e.vfS || 0, vF, Math.min(1, dt * 5)); e.agS = mez(e.agS || 0, e.ag || 0, Math.min(1, dt * 8)); e.apS = mez(e.apS || 0, e.apu_ || 0, Math.min(1, dt * 10));
@@ -527,18 +575,36 @@ const Ent = {
       c.brazo('Left', .55, mez(-.9, 1.1, su) + pr * .6, .25 - cw * .45 + g * .9 + ca * .3, .15, mez(-.7, .9, su), .65 + g); c.brazo('Right', -.55, mez(-.9, 1.1, su) + pr * .6, .25 + cw * .45 + g * .9 + ca * .3, -.15, mez(-.7, .9, su), .65 + g); }
     } else {
       const ca = e.est === 'caza' || e.est === 'rina' ? 1 : 0; c.torso(.13 + s * .14 + co * .26 + g * .34 + ac + sx + (e.agS || 0) * .35, cw * mez(.12, .26, co) + (s - .5) * .3, Math.sin(w * .6) * .05 + (s - .5) * .16 + sz - vL * .02); c.cabeza(.02 + Math.sin(w) * .05 + sc + sx * .4, Math.sin(w * .37) * .3 * (1 - ca), (s - .5) * .7 * (1 - co * .5) + Math.sin(w * 1.7) * .05 + sz * .5);
-      if (g > .02) { const u = e.gol > .55 ? .95 : -.55; c.brazo('Left', .3, u, .9, .02, u * .7, 1); c.brazo('Right', -.3, u * (s > .5 ? .7 : 1), .9, -.02, u * .7, 1); }
+      const pd = this.pared(e, dt); if (pd > .35) { const q = Math.sin(w * 2.2) * .1 + g * .22; c.brazo('Left', .42, -.72 + g * .3, .30, -.02, .95 - q, .22 + q * .5); c.brazo('Right', -.42, -.66 + g * .3, .30, .02, .92 + q, .22 - q * .4); } // palmas contra la puerta o el muro
+      else if (g > .02) { const u = e.gol > .55 ? .95 : -.55; c.brazo('Left', .3, u, .9, .02, u * .7, 1); c.brazo('Right', -.3, u * (s > .5 ? .7 : 1), .9, -.02, u * .7, 1); }
       else if (ca) { const q = Math.sin(w * 2) * .12; if (co > .5) { c.brazo('Left', .45, -.45 - cw * .2, .55 - cw * .75, .15, .15 - cw * .3, 1); c.brazo('Right', -.45, -.45 + cw * .2, .55 + cw * .75, -.15, .15 + cw * .3, 1); } else { c.brazo('Left', .3, -.3 + s * .35 + q, 1, .05, .05 + s * .3, 1); c.brazo('Right', -.3, -.05 - s * .5 - q, 1, -.05, .3 - s * .5, 1); } }
       else { c.brazo('Left', .28, -1, .10 - cw * .4, .16, -1, .35 - cw * .2); c.brazo('Right', -.28, -1, .10 + cw * .4, -.16, -1, .35 + s * .3 + cw * .2); }
     }
     c.suaviza(dt); if (e.brinco > 0) m.position.y += .12;
   },
+  // Lo que aún cruce de lado (cañón, manos, pies, hocico): el modelo se separa del muro esos centímetros. Es solo visual: su lugar en el mundo no cambia
+  holgura(e) {
+    let qx = 0, qz = 0; const X = e.qx || 0, Z = e.qz || 0, r = e.t.bes ? .8 : .72, ve = (x, y, z, T, ex) => { const dx = x - e.x, dz = z - e.z, l = Math.hypot(dx, dz) + ex; if (l < .2) return; const k = 1 / (l - ex), h = rayo(e.x, y, e.z, dx * k, 0, dz * k, l, noMuro); if (h && h.c) { const p = Math.min(T, l - h.d); if (p > Math.hypot(qx, qz)) { qx = -dx * k * p; qz = -dz * k * p; } } };
+    if (choques(e.x - r, e.z - r, e.x + r, e.z + r, B => esMuro(B) && B.y0 < e.y + 1.7 && B.y1 > e.y + .3)) {
+      if (e.t.bes) ve(e.x + Math.sin(e.a) * .5, e.y + .35, e.z + Math.cos(e.a) * .5, .34, .14);
+      else { const b = e.c.b, ix = e.c.M.prep.ix; for (const n of ['LeftFoot', 'RightFoot', 'LeftHand', 'RightHand']) { const m = b[ix[n]].matrixWorld.elements; ve(m[12] - X, m[13] + .02, m[14] - Z, .2, .06); }
+        if (e.arM) { const g = e.arM.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox, ej = B.max.z - B.min.z >= B.max.x - B.min.x ? 'z' : 'x'; for (const q of [B.min[ej], B.max[ej]]) { _wa.set(0, 0, 0); _wa[ej] = q; _wa.applyMatrix4(e.arM.matrixWorld); ve(_wa.x - X, _wa.y, _wa.z - Z, .2, .03); } } }
+    }
+    e.hx = qx; e.hz = qz;
+  },
+  /* Pared enfrente: 0 libre, 1 pegado. El rifle se baja y las palmas se apoyan en vez de salir del otro lado.
+     Se sondea al frente y hacia donde cruza el cañón, unas quince veces por segundo y solo de cerca. */
+  pared(e, dt) {
+    if (e.d > 48) { e.pdS = 0; return 0; } if ((e.tPd = (e.tPd || 0) - dt) < 0) { e.tPd = .06 + Math.random() * .02; const y = e.y + e.t.h * .72; let m = 9; for (const g of e.t.hum ? [0, .55, -.35] : [0, .4, -.4]) { const r = rayo(e.x, y, e.z, Math.sin(e.a + g), 0, Math.cos(e.a + g), 1.05, noMuro); if (r && r.c && r.d < m) m = r.d; } e.pd = 1 - suave(.55, 1.02, m); this.holgura(e); }
+    return e.pdS = mez(e.pdS || 0, e.pd || 0, Math.min(1, dt * 14));
+  },
   // Postura con arma: el arma se coloca respecto a los hombros y las dos manos la buscan
   armado(e, dt, co, ac, cw, sx, sz, sc, res, vL) {
-    const c = e.c, p = e.apS, f = FA[e.arma], X = c.M.prep.ix, pi = f.ti === 'pistola' || f.ti === 'revolver', es = c.m.scale.x, r = e.ret, cor = co * (1 - p), rk = e.rec > 0 ? 1 : 0; e.rkS = mez(e.rkS || 0, rk, Math.min(1, dt * 9)); const R_ = e.rkS, inc = lim(Math.atan2(P.y + P.ojo * .75 - e.y - 1.35, Math.max(1, e.d)), -.6, .6) * p * (e.est === 'rina' ? 0 : 1);
+    const pd = this.pared(e, dt), c = e.c, p = e.apS * (1 - pd), f = FA[e.arma], X = c.M.prep.ix, pi = f.ti === 'pistola' || f.ti === 'revolver', es = c.m.scale.x, r = e.ret, cor = co * (1 - p) * (1 - pd), rk = e.rec > 0 ? 1 : 0; e.rkS = mez(e.rkS || 0, rk, Math.min(1, dt * 9)); const R_ = e.rkS, inc = lim(Math.atan2(P.y + P.ojo * .75 - e.y - 1.35, Math.max(1, e.d)), -.6, .6) * p * (e.est === 'rina' ? 0 : 1);
     c.torso(.07 + cor * .22 + ac + sx - r * .05 + e.agS * .16 - inc * .4 + res, mez(.12, -.38, p) * (1 - R_ * .6) + cw * .12 * (1 - p) + (e.lan > 0 ? (e.lan > .42 ? .7 : -.4) : 0), sz - vL * .018); c.cabeza(-inc * .8 + sc + p * .05, mez(Math.sin(J.t * .5 + e.sem * 9) * .35 * (e.est === 'caza' || e.est === 'rina' ? 0 : 1), 0, p), sz * .5 + p * -.12);
     const SM = c.sale(X.LeftArm, _wa, 1).add(c.sale(X.RightArm, _wb, 1)).multiplyScalar(.5), W = e.wp || (e.wp = new THREE.Vector3(0, 1, .3)), Q = e.wq || (e.wq = new THREE.Quaternion());
     let gx = mez(-.13, pi ? -.03 : -.115, p), gy = mez(-.40, pi ? -.05 : -.145, p), gz = mez(.24, pi ? .50 : .22, p), rx = mez(-.62, inc, p), ry = mez(.62, pi ? 0 : .04, p), rz = 0; if (cor > .01) { gx = mez(gx, -.14, cor); gy = mez(gy, -.30, cor); gz = mez(gz, .24, cor); rx = mez(rx, .45, cor); ry = mez(ry, .95, cor); } if (R_ > .01) { gy = mez(gy, -.24, R_); gz = mez(gz, .27, R_); rx = mez(rx, .35, R_); ry = mez(ry, .3, R_); rz = R_ * .4; }
+    if (pd > .01) { const q = pd * (1 - R_ * .7); gy = mez(gy, pi ? -.30 : -.26, q); gz = mez(gz, pi ? .20 : .16, q); rx = mez(rx, pi ? -1.1 : -1.28, q); ry = mez(ry, pi ? .2 : .75, q); } // cañón abajo, pegado al cuerpo
     gz -= r * .05; rx += r * .07; gx += cw * .03 * co; _q1.setFromEuler(_e1.set(rx, Math.PI + ry, rz, 'YXZ')); _e1.order = 'XYZ'; const k = c.nueva ? 1 : 1 - Math.exp(-dt * 15); Q.slerp(_q1, k); _wb.set(SM.x + gx, SM.y + gy, SM.z + gz); c.nueva ? W.copy(_wb) : W.lerp(_wb, k);
     const ag = f.ag, ap = f.ap; e.arM.quaternion.copy(Q); _wc.set(0, ag[0] - .03, ag[1]).applyQuaternion(Q); e.arM.position.copy(W).sub(_wc); const A0 = e.arM.position;
     _wb.set(0, 0, 1).applyQuaternion(Q); c.mano('Right', W.x + _wb.x * .075, W.y + _wb.y * .075 - .015, W.z + _wb.z * .075, -.75, -1, -.25);
@@ -550,11 +616,26 @@ const Ent = {
   // ── Daño y muerte ──
   cabeza(e, v) { if (e.t.bes) { const s = Math.sin(e.a), c = Math.cos(e.a), a = e.ti === 'coyote' ? .52 : .38; return v.set(e.x + s * a, e.y + (e.ti === 'coyote' ? .66 : .28), e.z + c * a); } e.c.hueso('Head', v); v.y += .09 * e.t.h / 1.7; return v; },
   // Rayo contra enemigos: devuelve el más cercano
+  // Molde del animal: celdas de 7 cm ocupadas por su modelo, cola y pinzas incluidas. Si la mira toca el cuerpo, la bala cuenta
+  molde(M) {
+    if (M.mol) return M.mol; const K = .07, p = M.g.attributes.position, ix = M.g.index, S = new Set(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), mn = new THREE.Vector3(1e9, 1e9, 1e9), mx = mn.clone().negate();
+    for (let i = 0, n = ix ? ix.count : p.count; i < n; i += 3) { const [a, b, c] = [0, 1, 2].map(k => ix ? ix.getX(i + k) : i + k); A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b).sub(A); C.fromBufferAttribute(p, c).sub(A); const q = Math.max(1, Math.ceil(Math.max(B.length(), C.length()) / (K * .5)));
+      for (let u = 0; u <= q; u++) for (let v = 0; v <= q - u; v++) { const x = A.x + (B.x * u + C.x * v) / q, y = A.y + (B.y * u + C.y * v) / q, z = A.z + (B.z * u + C.z * v) / q; S.add((Math.floor(x / K) + 64) * 16384 + (Math.floor(y / K) + 64) * 128 + Math.floor(z / K) + 64); if (x < mn.x) mn.x = x; if (y < mn.y) mn.y = y; if (z < mn.z) mn.z = z; if (x > mx.x) mx.x = x; if (y > mx.y) mx.y = y; if (z > mx.z) mx.z = z; } }
+    const T = new Set(S); for (const k of S) for (const d of [16384, 128, 1]) { T.add(k + d); T.add(k - d); } return M.mol = { S: T, K, mn: mn.subScalar(K), mx: mx.addScalar(K) }; // un dedo de margen: patas y cola se mueven
+  },
+  moldeado(e, ox, oy, oz, dx, dy, dz, max) {
+    const m = e.c.m, W = this.molde(e.c.M || Modelos.t[e.pk.slice(0, -1)]), K = W.K; m.updateWorldMatrix(true, false); _m4b.copy(m.matrixWorld).invert(); const o = _v3b.set(ox, oy, oz).applyMatrix4(_m4b), d = _v3c.set(ox + dx, oy + dy, oz + dz).applyMatrix4(_m4b).sub(o); let a = 0, b = max;
+    for (const k of ['x', 'y', 'z']) { if (Math.abs(d[k]) < 1e-9) { if (o[k] < W.mn[k] || o[k] > W.mx[k]) return -1; continue; } const u = (W.mn[k] - o[k]) / d[k], v = (W.mx[k] - o[k]) / d[k]; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } if (a > b) return -1;
+    for (let t = a; t <= b; t += K * .5) if (W.S.has((Math.floor((o.x + d.x * t) / K) + 64) * 16384 + (Math.floor((o.y + d.y * t) / K) + 64) * 128 + Math.floor((o.z + d.z * t) / K) + 64)) return t; return -1;
+  },
   tocar(ox, oy, oz, dx, dy, dz, max, ex) {
     let b = null, bd = max, cab = false; for (const e of this.l) { if (ex && ex.has(e)) continue; const t = (e.x - ox) * dx + (e.z - oz) * dz + (e.y + e.t.h * .5 - oy) * dy; if (t < -1 || t > bd + 2) continue; if (Math.hypot(ox + dx * t - e.x, oz + dz * t - e.z) > 1.9) continue;
-      const H = this.cabeza(e, _v2), th = (H.x - ox) * dx + (H.y - oy) * dy + (H.z - oz) * dz, rh = e.t.jefe ? .27 : e.t.bes ? .15 : .17; if (th > 0 && th < bd) { const q = Math.hypot(ox + dx * th - H.x, oy + dy * th - H.y, oz + dz * th - H.z); if (q < rh) { b = e; bd = th; cab = true; continue; } }
-      // tronco: cilindro inclinado hacia la cabeza
-      const r = e.t.r * (e.t.bes ? 1.05 : .95), y0 = e.y, y1 = e.t.bes ? e.y + e.t.h * 1.05 : H.y - .1; const hx = e.t.bes ? 0 : (H.x - e.x) * .5, hz = e.t.bes ? 0 : (H.z - e.z) * .5, X = e.x + hx, Z = e.z + hz, A = dx * dx + dz * dz; let th2; if (A < 1e-6) th2 = 0; else { const px = ox - X, pz = oz - Z, B = px * dx + pz * dz, C = px * px + pz * pz - r * r, D = B * B - A * C; if (D < 0) continue; th2 = (-B - Math.sqrt(D)) / A; if (th2 < 0) th2 = C < 0 ? 0 : -1; } if (th2 < 0 || th2 > bd) continue; const y = oy + dy * th2; if (y > y0 && y < y1) { b = e; bd = th2; cab = false; } }
+      const H = this.cabeza(e, _v2), th = (H.x - ox) * dx + (H.y - oy) * dy + (H.z - oz) * dz, rh = e.t.jefe ? .27 : e.t.bes ? .15 : .17; if (th > 0 && th < bd) { const q = Math.hypot(ox + dx * th - H.x, oy + dy * th - H.y, oz + dz * th - H.z); if (q < rh) { const c = e.t.bes ? this.moldeado(e, ox, oy, oz, dx, dy, dz, th) : -1; b = e; cab = !(c >= 0 && c < th - .3); bd = cab ? th : c; continue; } }
+      if (e.t.bes) { const q = this.moldeado(e, ox, oy, oz, dx, dy, dz, bd); if (q >= 0) { b = e; bd = q; cab = false; } continue; }
+      // tronco: cilindro inclinado hacia la cabeza, con tapas (de arriba hacia abajo se entra por los hombros)
+      const r = e.t.r * .95, X = e.x + (H.x - e.x) * .5, Z = e.z + (H.z - e.z) * .5, px = ox - X, pz = oz - Z, A = dx * dx + dz * dz, B = px * dx + pz * dz, C = px * px + pz * pz - r * r; let t0 = 0, t1 = bd;
+      if (A < 1e-6) { if (C > 0) continue; } else { const D = B * B - A * C; if (D < 0) continue; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A); t1 = Math.min(t1, (-B + q) / A); }
+      const y0 = e.y, y1 = H.y - .1; if (Math.abs(dy) < 1e-6) { if (oy < y0 || oy > y1) continue; } else { const u = (y0 - oy) / dy, v = (y1 - oy) / dy; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } if (t0 < t1) { b = e; bd = t0; cab = false; } }
     return b ? { e: b, d: bd, cab } : null;
   },
   dano(e, d, o = {}) {
@@ -569,16 +650,21 @@ const Ent = {
     e.hp = 0; const i = this.l.indexOf(e); if (i < 0) return; if (e.clave) { const k = 'n:' + e.clave, m = Eq.rxE ? {} : mod[k] || (mod[k] = { m: 0, d: J.dia }); m.m++; m.d = J.dia; const n = this.cla.get(e.clave) - 1; n > 0 ? this.cla.set(e.clave, n) : this.cla.delete(e.clave); } this.l.splice(i, 1); this.voz(e, 3);
     if (e.sty && !o.otro) Cer.premia('seco', e.ctx, e.sty, .65 * Math.min(1, (e.dm || 0) / 16) + .25 * (1 - lim((e.dmin - 1.5) / Math.max(5, e.d0), 0, 1)) + .1 * Math.min(1, e.tC / 14)); if (e.g && !o.otro) { const g = e.g; g.ba++; const v = g.m.find(w => w !== e && w.hp > 0); if (v) { if (g.ba >= 2 && g.m.length <= 3) { g.tac = 'cubre'; g.t = 8; for (const w of g.m) if (w !== e) { w.rol = 'cubre'; w.cb = null; w.tB = 0; } Cer.grita(v, 't_atras', 20); } else if (Math.random() < .6) Cer.grita(v, 's_3', 14); } }
     if (e.rad && !Eq.rxE) mod['jefe:' + e.rad] = 1; const an = Math.cos(difAng(e.a, Math.atan2(o.dx || 0, o.dz || 0))); e.dir = o.dx || o.dz ? (an > 0 ? 1 : -1) : (Math.random() < .5 ? 1 : -1); e.cae = 0; e.obj = { t: 'cadaver', n: e.t.n, x: e.x, y: e.y + .3, z: e.z, l: e.t.bot, id: 'kb:' + e.id, ani: e.t.bes ? 1 : 0, e, arma: e.arma }; this.cue.push(e);
-    if (e.arM) { const a = e.arM; e.c.m.updateMatrixWorld(true); a.matrixWorld.decompose(_wa, _q1, _wb); e.c.m.remove(a); a.position.copy(_wa); a.quaternion.copy(_q1); a.scale.copy(_wb); G.escena.add(a); e.arM = null; e.obj.armM = a; this.sue.push({ m: a, e, vx: e.vx * .5 + (o.dx || 0) * 1.5, vy: 1.6, vz: e.vz * .5 + (o.dz || 0) * 1.5, gx: (Math.random() - .5) * 9, gy: (Math.random() - .5) * 6, t: 0 }); }
+    if (e.arM) { const a = e.arM; e.c.m.updateMatrixWorld(true); a.matrixWorld.decompose(_wa, _q1, _wb); e.c.m.remove(a); a.position.copy(_wa); a.quaternion.copy(_q1); a.scale.copy(_wb); G.escena.add(a); e.arM = null; e.obj.armM = a; { const dx = _wa.x - e.x, dz = _wa.z - e.z, l = Math.hypot(dx, dz) || 1, r = rayo(e.x, _wa.y, e.z, dx / l, 0, dz / l, l + .1, noMuro); if (r && r.c) { const k = Math.max(0, r.d - .14) / l; a.position.x = e.x + dx * k; a.position.z = e.z + dz * k; } } this.sue.push({ m: a, e, vx: e.vx * .5 + (o.dx || 0) * 1.5, vy: 1.6, vz: e.vz * .5 + (o.dz || 0) * 1.5, gx: (Math.random() - .5) * 9, gy: (Math.random() - .5) * 6, t: 0 }); }
     if (e.t.bes) { e.vx += (o.dx || 0) * 2.4; e.vz += (o.dz || 0) * 2.4; } else { o.fz = o.exp ? 6 : o.cc ? 3.2 : AR[o.arma] ? lim(1.6 + (AR[o.arma].perd ? AR[o.arma].dmg * 3.2 * (e.d < 9 ? 1.4 : .6) : AR[o.arma].dmg) * .022, 1.8, 7) : 3; e.trp = new Trapo(e, o); }
     e.ob = null; Restos.muere(e); if (!Eq.rxE) Gore.alMorir(e, o); if (Eq.on) Eq.murio(e, o); else if (o.otro) Mision.mato(e); else P.mato(e, o);
   },
   sue: [],
   // Armas que sueltan al morir: caen, giran y se quedan acostadas
-  sueltas(dt) { for (let i = this.sue.length - 1; i >= 0; i--) { const s = this.sue[i], m = s.m; if (s.fin) { if (!this.cue.includes(s.e) || s.e.obj.sinArma) { G.escena.remove(m); this.sue.splice(i, 1); } continue; } s.t += dt; s.vy -= 13 * dt; const x = m.position.x + s.vx * dt, z = m.position.z + s.vz * dt; if (!ocupado(x, z, m.position.y - .02, m.position.y + .1, .12)) { m.position.x = x; m.position.z = z; } else { s.vx *= -.3; s.vz *= -.3; } m.position.y += s.vy * dt; _q1.setFromEuler(_e1.set(s.gx * dt, s.gy * dt, 0, 'XYZ')); m.quaternion.multiply(_q1).normalize(); const y = piso(m.position.x, m.position.z, m.position.y + .2, .06, .2) + .035; if (m.position.y < y) { m.position.y = y; if (s.vy < -2) { Son.pon('i_metal', { x, y, z, v: .35, al: 22 }); s.vy *= -.28; s.vx *= .5; s.vz *= .5; s.gx *= .4; s.gy *= .5; } else { s.vy = 0; _e1.setFromQuaternion(m.quaternion, 'YXZ'); const q = _q1.setFromEuler(_e1.set(0, _e1.y, (Math.sin(_e1.z) >= 0 ? 1 : -1) * Math.PI / 2, 'YXZ')); m.quaternion.slerp(q, Math.min(1, dt * 14)); s.vx *= .8; s.vz *= .8; s.gx = s.gy = 0; s.q = (s.q || 0) + dt; if (s.q > .5) s.fin = 1; } _e1.order = 'XYZ'; } } },
+  // Arma en el piso: si la culata o el cañón cruzan un muro, se recorre hasta caber
+  arrima(m) {
+    const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, ej = b.max.z - b.min.z >= b.max.x - b.min.x ? 'z' : 'x', y = m.position.y + .05; m.updateMatrixWorld(true); let ch = 0;
+    for (const q of [b.min[ej], b.max[ej]]) { _wa.set(0, 0, 0); _wa[ej] = q; _wa.applyMatrix4(m.matrixWorld); const dx = _wa.x - m.position.x, dz = _wa.z - m.position.z, l = Math.hypot(dx, dz); if (l < .06) continue; const r = rayo(m.position.x, y, m.position.z, dx / l, 0, dz / l, l + .02, noMuro); if (r && r.c) { const k = l + .03 - r.d; if (!ocupado(m.position.x - dx / l * k, m.position.z - dz / l * k, y, y + .1, .05)) { m.position.x -= dx / l * k; m.position.z -= dz / l * k; ch = 1; } } } return ch;
+  },
+  sueltas(dt) { for (let i = this.sue.length - 1; i >= 0; i--) { const s = this.sue[i], m = s.m; if (s.fin) { if (!this.cue.includes(s.e) || s.e.obj.sinArma) { G.escena.remove(m); this.sue.splice(i, 1); } continue; } s.t += dt; s.vy -= 13 * dt; const x = m.position.x + s.vx * dt, z = m.position.z + s.vz * dt; if (!ocupado(x, z, m.position.y - .02, m.position.y + .1, .12)) { m.position.x = x; m.position.z = z; } else { s.vx *= -.3; s.vz *= -.3; } m.position.y += s.vy * dt; _q1.setFromEuler(_e1.set(s.gx * dt, s.gy * dt, 0, 'XYZ')); m.quaternion.multiply(_q1).normalize(); const y = piso(m.position.x, m.position.z, m.position.y + .2, .06, .2) + .035; if (m.position.y < y) { m.position.y = y; if (s.vy < -2) { Son.pon('i_metal', { x, y, z, v: .35, al: 22 }); s.vy *= -.28; s.vx *= .5; s.vz *= .5; s.gx *= .4; s.gy *= .5; } else { s.vy = 0; _e1.setFromQuaternion(m.quaternion, 'YXZ'); const q = _q1.setFromEuler(_e1.set(0, _e1.y, (Math.sin(_e1.z) >= 0 ? 1 : -1) * Math.PI / 2, 'YXZ')); m.quaternion.slerp(q, Math.min(1, dt * 14)); s.vx *= .8; s.vz *= .8; s.gx = s.gy = 0; this.arrima(m); s.q = (s.q || 0) + dt; if (s.q > .5) s.fin = 1; } _e1.order = 'XYZ'; } } },
   caer(e, dt) {
     e.cae += dt; if (e.trp) { e.trp.paso(dt); e.obj.x = e.x; e.obj.y = e.y + .3; e.obj.z = e.z; return; }
-    const u = Math.min(1, e.cae / .62), k = 1 - Math.pow(1 - u, 2) + (u < 1 ? 0 : Math.sin(Math.min(1, (e.cae - .62) / .4) * Math.PI) * .03), m = e.c.m; const f = 1 - Math.min(1, dt * 4.5); e.vx *= f; e.vz *= f; mover(e, e.vx * dt, e.vz * dt, .25, .5, .4); const y = piso(e.x, e.z, e.y, .2, .3); if (e.y > y + .03) { e.vy -= 16 * dt; e.y = Math.max(y, e.y + e.vy * dt); if (e.y === y) e.vy = 0; } else { e.y = y; e.vy = 0; } e.obj.x = e.x; e.obj.y = e.y + .3; e.obj.z = e.z;
+    const u = Math.min(1, e.cae / .62), k = 1 - Math.pow(1 - u, 2) + (u < 1 ? 0 : Math.sin(Math.min(1, (e.cae - .62) / .4) * Math.PI) * .03), m = e.c.m; const f = 1 - Math.min(1, dt * 4.5); e.vx *= f; e.vz *= f; mover(e, e.vx * dt, e.vz * dt, .25, .5, .4); for (const g of [0, Math.PI, 1.57, -1.57]) { const l = g === 0 || g === Math.PI ? .62 : .34, a = m.rotation.y + g, r = rayo(e.x, e.y + .22, e.z, Math.sin(a), 0, Math.cos(a), l, noMuro); if (r && r.c) mover(e, -Math.sin(a) * (l - r.d) * .5, -Math.cos(a) * (l - r.d) * .5, .2, .5, .4); } const y = piso(e.x, e.z, e.y, .2, .3); if (e.y > y + .03) { e.vy -= 16 * dt; e.y = Math.max(y, e.y + e.vy * dt); if (e.y === y) e.vy = 0; } else { e.y = y; e.vy = 0; } e.obj.x = e.x; e.obj.y = e.y + .3; e.obj.z = e.z;
     m.position.set(e.x, e.y + k * (e.ti === 'coyote' ? .16 : .42), e.z); m.rotation.y += e.vx * dt * .3 * (1 - u); m.rotation.z = k * (e.ti === 'coyote' ? 1.5 : Math.PI); e.c.u.amp.value = 0; if (e.cae > .55 && !e.pum) { e.pum = 1; Son.pon('caida', { x: e.x, y: e.y, z: e.z, al: 25, v: .7 }); Part.rafaga(e.x, e.y + .1, e.z, 5, 'polvo'); }
   },
 
@@ -589,15 +675,15 @@ const Ent = {
       if (p.q === 'roca' && Math.hypot(P.x - p.x, P.z - p.z) < .75 && p.y > P.y && p.y < P.y + 2) { P.herir(22, p.x - p.vx, p.z - p.vz, 'golpe'); P.empuja(p.vx, p.vz, 6); p.t = -1; Part.rafaga(p.x, p.y, p.z, 14, 'polvo'); Son.pon('i_concreto', { x: p.x, y: p.y, z: p.z }); this.pro.splice(i, 1); continue; }
       if (r) {
         if (r.c && r.c.t === 'vent' && !r.c.ref.tab) { Vanos.vidrio(r.c.ref, p.vx * .1, p.vz * .1); }
-        else if (p.q === 'molotov') { this.pro.splice(i, 1); if (p.vis) continue; Son.pon('molotov', { x: r.x, y: r.y, z: r.z, al: 60 }); this.fue.push({ x: r.x + r.nx * .3, y: r.y + .05, z: r.z + r.nz * .3, r: 3 * (P.hab.artillero ? 1.4 : 1), t: 9 }); this.ruido(r.x, r.z, 25); continue; }
+        else if (p.q === 'molotov') { this.pro.splice(i, 1); if (p.vis) continue; Son.pon('molotov', { x: r.x, y: r.y, z: r.z, al: 60 }); this.fue.push({ x: r.x + r.nx * .3, y: r.y + .05, z: r.z + r.nz * .3, r: 3 * (p.en ? 1 : 1 + hv('artillero') / 100), t: 9 * (p.en ? 1 : 1 + hv('piromano') / 100), k: p.en ? 1 : 1 + hv('piromano', 1) / 100 }); this.ruido(r.x, r.z, 25); continue; }
         else if (p.q === 'roca') { Part.rafaga(r.x, r.y, r.z, 16, 'polvo'); Son.pon('i_concreto', { x: r.x, y: r.y, z: r.z }); this.pro.splice(i, 1); continue; }
-        else { const q = p.vx * r.nx + p.vy * r.ny + p.vz * r.nz, b = .38; p.vx = (p.vx - 2 * q * r.nx) * (r.ny > .5 ? .62 : b); p.vz = (p.vz - 2 * q * r.nz) * (r.ny > .5 ? .62 : b); p.vy = (p.vy - 2 * q * r.ny) * b; p.x = r.x + r.nx * .07; p.y = r.y + r.ny * .07; p.z = r.z + r.nz * .07; if (l > 2) Son.pon('casquillo', { x: p.x, y: p.y, z: p.z, v: .8, r: .6 }); if (p.t < 0) { this.pro.splice(i, 1); if (!p.vis) p.en ? explota(p.x, p.y, p.z, 6, 170, { de: p.en }) : explota(p.x, p.y, p.z, 6 * (P.hab.artillero ? 1.4 : 1), 170); } continue; }
+        else { const q = p.vx * r.nx + p.vy * r.ny + p.vz * r.nz, b = .38; p.vx = (p.vx - 2 * q * r.nx) * (r.ny > .5 ? .62 : b); p.vz = (p.vz - 2 * q * r.nz) * (r.ny > .5 ? .62 : b); p.vy = (p.vy - 2 * q * r.ny) * b; p.x = r.x + r.nx * .07; p.y = r.y + r.ny * .07; p.z = r.z + r.nz * .07; if (l > 2) Son.pon('casquillo', { x: p.x, y: p.y, z: p.z, v: .8, r: .6 }); if (p.t < 0) { this.pro.splice(i, 1); if (!p.vis) p.en ? explota(p.x, p.y, p.z, 6, 170, { de: p.en }) : explota(p.x, p.y, p.z, 6 * (1 + hv('artillero') / 100), 170); } continue; }
       }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.q === 'molotov' && Math.random() < .6) Part.rafaga(p.x, p.y + .1, p.z, 1, 'fuego'); if (p.t < 0) { this.pro.splice(i, 1); if (p.q === 'granada' && !p.vis) p.en ? explota(p.x, p.y, p.z, 6, 170, { de: p.en }) : explota(p.x, p.y, p.z, 6 * (P.hab.artillero ? 1.4 : 1), 170); }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.q === 'molotov' && Math.random() < .6) Part.rafaga(p.x, p.y + .1, p.z, 1, 'fuego'); if (p.t < 0) { this.pro.splice(i, 1); if (p.q === 'granada' && !p.vis) p.en ? explota(p.x, p.y, p.z, 6, 170, { de: p.en }) : explota(p.x, p.y, p.z, 6 * (1 + hv('artillero') / 100), 170); }
     }
   },
   fuegos(dt) {
-    let c = 0; for (let i = this.fue.length - 1; i >= 0; i--) { const f = this.fue[i]; f.t -= dt; if (f.t < 0) { this.fue.splice(i, 1); continue; } const d = Math.hypot(P.x - f.x, P.z - f.z); c = Math.max(c, 1 - d / 22); if (d < 60) for (let k = 0; k < 2; k++) if (Math.random() < dt * 40) { const a = Math.random() * TAU, q = Math.sqrt(Math.random()) * f.r; Part.rafaga(f.x + Math.cos(a) * q, f.y + .1, f.z + Math.sin(a) * q, 1, Math.random() < .85 ? 'fuego' : 'humo'); } f.q = (f.q || 0) - dt; if (f.q < 0 && !f.vis) { f.q = .3; for (const e of this.l.slice()) if (Math.hypot(e.x - f.x, e.z - f.z) < f.r + .3 && Math.abs(e.y - f.y) < 2) this.dano(e, 17, { fuego: 1 }); if (d < f.r && Math.abs(P.y - f.y) < 1.5) P.herir(6, f.x, f.z, 'fuego'); } } this.vozFuego = lim(c, 0, 1);
+    let c = 0; for (let i = this.fue.length - 1; i >= 0; i--) { const f = this.fue[i]; f.t -= dt; if (f.t < 0) { this.fue.splice(i, 1); continue; } const d = Math.hypot(P.x - f.x, P.z - f.z); c = Math.max(c, 1 - d / 22); if (d < 60) for (let k = 0; k < 2; k++) if (Math.random() < dt * 40) { const a = Math.random() * TAU, q = Math.sqrt(Math.random()) * f.r; Part.rafaga(f.x + Math.cos(a) * q, f.y + .1, f.z + Math.sin(a) * q, 1, Math.random() < .85 ? 'fuego' : 'humo'); } f.q = (f.q || 0) - dt; if (f.q < 0 && !f.vis) { f.q = .3; for (const e of this.l.slice()) if (Math.hypot(e.x - f.x, e.z - f.z) < f.r + .3 && Math.abs(e.y - f.y) < 2) this.dano(e, 17 * (f.k || 1), { fuego: 1 }); if (d < f.r && Math.abs(P.y - f.y) < 1.5) P.herir(6, f.x, f.z, 'fuego'); } } this.vozFuego = lim(c, 0, 1);
   }
 };
 window.Ent = Ent;

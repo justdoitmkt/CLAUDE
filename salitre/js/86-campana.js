@@ -34,7 +34,7 @@ Object.assign(Eq, {
   },
   // Que se note cuando otra persona elige el rumbo de todos
   avisaMis(a0, j) { const E = Mision.e; if (E.act && E.act !== a0 && E.act !== 'prologo') { for (const h of UI.tj.slice()) UI.quitaTarjeta(h); if (Radio.llamada) { UI.quitaTarjeta(Radio.llamada.c); Radio.llamada = null; } UI.aviso(j.n + ' empezó: ' + Mision.nom(E.act), 2); } },
-  premia(id) { const D = Mision.def(id), d = Mision.e.d[id]; if (!D || !d) return; const p = (typeof D.premio === 'function' ? D.premio(d) : D.premio) || {}; if (p.f) P.fichas += p.f; if (p.xp) P.gana(p.xp); for (const k in p.it || {}) { if (k.startsWith('a:')) P.darArma(P.hazArma(k.slice(2), 90)); else P.da(k, p.it[k], 1); } UI.premio(Mision.nom(id), p); },
+  premia(id) { const D = Mision.def(id), d = Mision.e.d[id]; if (!D || !d) return; const p = (typeof D.premio === 'function' ? D.premio(d) : D.premio) || {}; if (p.f) P.fichas += P.paga(p.f); if (p.xp) P.gana(p.xp); for (const k in p.it || {}) { if (k.startsWith('a:')) P.darArma(P.hazArma(k.slice(2), 90)); else P.da(k, p.it[k], 1); } UI.premio(Mision.nom(id), p); },
 
   // ── Quien dirige manda la cuenta; los demás la ven ──
   empaca(d) { const o = {}; for (const k in d) { const v = d[k]; if (typeof v === 'function' || v === undefined) continue; if (k[0] !== '_') { o[k] = v; continue; } if (v && typeof v === 'object') { if (Array.isArray(v)) o[k] = { L: v.filter(e => e && e.id && e.hp > 0 && Ent.l.includes(e)).map(e => e.id) }; else if (v.id && v.ti) o[k] = { e: v.id }; } else o[k] = v; } return o; },

@@ -29,8 +29,9 @@ const Puesto = {
   fac(t) { return t.fd === J.dia ? t.fac : 1; },
   extra: a => (a.sil ? 80 : 0) + (a.mira ? 90 : 0) + (a.ext ? 70 : 0),
   vale(a, id) { return (AR[id].v + this.extra(a)) * (.35 + a.cond / 100 * .65); },
-  pc(t, q, n) { return Math.max(1, Math.ceil((q.a ? this.vale(q, q.a) : IT[q.i].v * n) * 1.35 * this.fac(t) - 1e-6)); },
-  pv(t, o, n) { return Math.max(1, Math.floor((o.a ? this.vale(o.a, o.a.id) : IT[o.i].v * n) * .5 / Math.max(.7, this.fac(t)) + 1e-6)); },
+  pc(t, q, n) { return Math.max(1, Math.ceil((q.a ? this.vale(q, q.a) : IT[q.i].v * n) * this.kc(t) - 1e-6)); },
+  kc(t) { return 1.35 * this.fac(t) * (1 - hv('regaton') / 100); },
+  pv(t, o, n) { return Math.max(1, Math.floor((o.a ? this.vale(o.a, o.a.id) : IT[o.i].v * n) * Math.min(.5 / Math.max(.7, this.fac(t)) * (1 + hv('regaton', 1) / 100), this.kc(t) * .9) + 1e-6)); },
   lote: k => IT[k].t === 'bala' || (IT[k].t === 'comp' && IT[k].v === 1 && k !== 'botella') ? 10 : 1,
   // ── Qué se puede y por qué no ──
   // Lo que él tiene
@@ -55,14 +56,14 @@ const Puesto = {
   // ── Pantalla ──
   vista() {
     const t = this.t(), c = this.m === 'c', L = c ? this.suyo(t) : this.mio(t), A = this.actual(), f = this.fac(t);
-    const fila = x => `<button data-sel="${x.k}" class="${x.k === UI.sel ? 'on' : ''}${x.no ? ' no' : ''}">${UI.ic(x.ic, 30)}<b>${x.n}<small>${c ? x.hay <= 0 ? (x.a ? 'COMPRADA' : 'AGOTADO') : (x.a ? 'Estado ' + x.q.cond + ' %' : 'Tiene ' + x.hay) + (x.q.nu ? ' · nuevo' : x.q.tu ? ' · se lo vendiste' : '') : x.mano ? 'En tu mano' : x.a ? 'Estado ' + x.o.a.cond + ' %' : 'Traes ' + x.hay}</small></b><u>${x.hay <= 0 ? '' : (x.l > 1 ? x.l + ' por ' : '') + x.p}</u></button>`;
+    const fila = x => `<button data-sel="${x.k}" class="${x.k === UI.sel ? 'on' : ''}${x.no ? ' no' : ''}">${UI.ic(x.ic, 30)}<b>${x.n}<small>${c ? x.hay <= 0 ? (x.a ? 'COMPRADA' : 'AGOTADO') : (x.a ? 'Estado ' + Math.round(x.q.cond) + ' %' : 'Tiene ' + x.hay) + (x.q.nu ? ' · nuevo' : x.q.tu ? ' · se lo vendiste' : '') : x.mano ? 'En tu mano' : x.a ? 'Estado ' + x.o.a.cond + ' %' : 'Traes ' + x.hay}</small></b><u>${x.hay <= 0 ? '' : (x.l > 1 ? x.l + ' por ' : '') + x.p}</u></button>`;
     return `<div class="tot"><h2>Puesto de Ezequiel</h2><span>Tú: <b>${P.fichas}</b> fichas</span><span>Ezequiel: <b>${t.f}</b> fichas</span><button data-a="rega" ${t.fd === J.dia ? 'disabled' : ''}>${t.fd === J.dia ? 'YA REGATEASTE HOY' : 'REGATEAR'}</button><button class="cx" data-a="cierra" aria-label="Cerrar">${svg('x')}</button></div>
 <div class="tq"><button data-tm="c" class="${c ? 'on' : ''}">COMPRAR<small>lo que tiene Ezequiel</small></button><button data-tm="v" class="${c ? '' : 'on'}">VENDER<small>lo que traes tú</small></button><p>${f < 1 ? `Trato de hoy: ${c ? 'te cobra ' + Math.round((1 - f) * 100) + ' % menos' : 'te paga ' + Math.round((1 / Math.max(.7, f) - 1) * 100) + ' % más'}.` : f > 1 ? `Hoy está enojado: ${c ? 'te cobra ' + Math.round((f - 1) * 100) + ' % más' : 'te paga ' + Math.round((1 - 1 / f) * 100) + ' % menos'}.` : `${t.u === J.dia ? 'Hoy le llegó mercancía. La próxima, ' : 'Le llega mercancía '}${this.falta(t)}.`}</p></div>
 <div class="tb"><div class="lis"><div class="cel">${L.map(fila).join('') || '<p class="va">No traes nada que se pueda vender.</p>'}</div></div><div class="det">${A ? this.detalle(A) : `<p class="va gu">${c ? 'Esto es de Ezequiel. Elige algo para ver cuánto cuesta.' : L.length ? 'Esto es lo que traes encima. Elige algo para ver cuánto te da.' : 'Cuando traigas algo de valor, aquí aparece.'}</p>`}</div></div>`;
   },
   detalle({ t, c, x, max, n, p, no }) {
     const I = x.i && IT[x.i], W = x.a && AR[x.a], li = [], av = [], a = x.a && (c ? x.q : x.o.a);
-    if (W) { li.push(['Estado', a.cond + ' %']); if (W.cal) li.push(['Usa', IT[W.cal].n], ['Traes de esas balas', P.inv[W.cal] || 0]); const m = [a.sil && 'silenciador', a.mira && 'mira', a.ext && 'cargador ampliado'].filter(Boolean); if (m.length) li.push(['Trae', m.join(', ')]); if (c && x.hay > 0) { const v = P.armas.find(q => q.id === x.a); if (v) av.push(v.cond >= a.cond ? `Ya traes una mejor, al ${v.cond} %. Esta solo te sirve de refacciones: +12 % de estado.` : `Ya traes una al ${v.cond} %. Esta la reemplaza.`); } if (!c && !x.mano && a.mun) av.push('Te quedas con las ' + a.mun + ' balas que tiene cargadas.'); }
+    if (W) { li.push(['Estado', Math.round(a.cond) + ' %']); if (W.cal) li.push(['Usa', IT[W.cal].n], ['Traes de esas balas', P.inv[W.cal] || 0]); const m = [a.sil && 'silenciador', a.mira && 'mira', a.ext && 'cargador ampliado'].filter(Boolean); if (m.length) li.push(['Trae', m.join(', ')]); if (c && x.hay > 0) { const v = P.armas.find(q => q.id === x.a); if (v) av.push(v.cond >= a.cond ? `Ya traes una mejor, al ${Math.round(v.cond)} %. Esta solo te sirve de refacciones: +12 % de estado.` : `Ya traes una al ${Math.round(v.cond)} %. Esta la reemplaza.`); } if (!c && !x.mano && a.mun) av.push('Te quedas con las ' + a.mun + ' balas que tiene cargadas.'); }
     else { li.push(['Ezequiel tiene', c ? x.hay : (t.L.find(q => q.i === x.i) || { n: 0 }).n], ['Tú traes', P.inv[x.i] || 0]); if (I.t === 'bala') { const u = P.armas.filter(q => AR[q.id].cal === x.i).map(q => AR[q.id].n); li.push(['Sirve para', u.join(', ') || 'ninguna de tus armas']); } }
     if (c && !no && P.peso() <= P.cap && P.peso() + (W ? W.p : I.p * n) > P.cap) av.push('Con esto te pasas de peso y caminas más lento.');
     const can = !x.a && max > Math.min(x.l, max), b = c ? 'COMPRAR' : 'VENDER';
