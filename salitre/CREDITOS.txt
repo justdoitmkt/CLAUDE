@@ -159,6 +159,10 @@ PERSONAJE DE LOS JUGADORES EN EQUIPO
 - Postura con rifle: "Tropic Commando", de caseydedore (CC BY 4.0)
   https://sketchfab.com/3d-models/8c8c16e49e924fa3ad5591d784e3523f
 
+HERRAMIENTAS
+- Versiones ligeras de coches y personajes a distancia: hechas con meshoptimizer, de Arseny Kapoulkine (licencia MIT)
+  https://github.com/zeux/meshoptimizer
+
 LICENCIA MIT (Microsoft Rocketbox)
 Copyright (c) 2020 Microsoft
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

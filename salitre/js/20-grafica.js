@@ -238,19 +238,26 @@ class Malla {
     if (tapa === 'hueco') { const o = this.v - s0; for (let i = 0; i < o; i++) { const q = s0 + i, n = q * 4; this.ver(this.P[q * 3], this.P[q * 3 + 1], this.P[q * 3 + 2], -this.N[n] / 127, -this.N[n + 1] / 127, -this.N[n + 2] / 127, this.U[q * 2], this.U[q * 2 + 1], k, col[0] * .5, col[1] * .5, col[2] * .5); } for (let i = 0; i < lados; i++) { const p = s0 + o + i * 2; this.tri(p, p + 1, p + 2); this.tri(p + 1, p + 3, p + 2); } }
     else if (tapa && r1 > .01) { const h = r1 * (tapa === true ? (k === T.BLANCO || k === T.LONA ? .35 : .03) : tapa), m = this.ver(b[0] + dx * h, b[1] + dy * h, b[2] + dz * h, dx, dy, dz, .5, .5, k, col[0], col[1], col[2]); for (let i = 0; i < lados; i++) { const p = s0 + i * 2 + 1; this.tri(p, p + 2, m); } }
   }
-  geo() {
+  geo() { return deUna(this.geoPor()); }
+  *geoPor() {
     if (!this.i) return null;
     const g = new THREE.BufferGeometry(), n = this.v;
     g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, n * 3), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n * 4), 4, true));
+    yield; g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n * 4), 4, true));
     g.setAttribute('color', new THREE.BufferAttribute(this.C.slice(0, n * 4), 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(this.U.slice(0, n * 2), 2));
+    yield; g.setAttribute('uv', new THREE.BufferAttribute(this.U.slice(0, n * 2), 2));
     g.setAttribute('capa', new THREE.BufferAttribute(this.K.slice(0, n * 4), 4));
-    g.setIndex(new THREE.BufferAttribute(n > 65535 ? this.I.slice(0, this.i) : Uint16Array.from(this.I.subarray(0, this.i)), 1));
-    g.computeBoundingSphere(); return g;
+    yield; let I; if (n > 65535) I = this.I.slice(0, this.i); else { I = new Uint16Array(this.i); for (let i = 0; i < this.i; i++) I[i] = this.I[i]; } g.setIndex(new THREE.BufferAttribute(I, 1));
+    yield; g.computeBoundingSphere(); return g;
   }
 }
 
+// Manda a la tarjeta sólo un tramo del búfer
+function trozo(a, o, n) { a.clearUpdateRanges(); if (n > 0) { a.addUpdateRange(o, n); a.needsUpdate = true; } }
+// Igual, pero junta varios tramos del mismo cuadro
+function suma(a, o, n) { if (a.updateRanges.length > 24) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length); else a.addUpdateRange(o, n); a.needsUpdate = true; }
+// ¿Cambió algo en los primeros n valores? Deja la copia al día
+function difiere(a, b, n) { let i = 0; while (i < n && a[i] === b[i]) i++; if (i === n) return false; for (; i < n; i++) b[i] = a[i]; return true; }
 // Cajas dinámicas en una sola llamada de dibujo (puertas, trazadoras, objetos sueltos…)
 class Partes {
   constructor(geo, n) {
@@ -268,7 +275,11 @@ class Partes {
     const c = this.m.instanceColor.array; c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b;
     const k = this.k.array; k[i * 4] = capa; k[i * 4 + 1] = capa; k[i * 4 + 2] = 0; k[i * 4 + 3] = e;
   }
-  fin() { this.m.count = this.c; this.m.instanceMatrix.needsUpdate = this.m.instanceColor.needsUpdate = this.k.needsUpdate = true; }
+  // Sólo se manda a la tarjeta lo que cambió desde el cuadro anterior. `ver` sube cuando algo se movió (lo usan las sombras)
+  fin() {
+    const n = this.c, M = this.m.instanceMatrix, C = this.m.instanceColor, K = this.k; if (!this.pM) { this.pM = new Float32Array(M.array.length); this.pC = new Float32Array(C.array.length); this.pK = new Uint8Array(K.array.length); this.ver = 0; this.quieta = 0; }
+    const m = difiere(M.array, this.pM, n * 16) || n !== this.m.count; if (m) { this.ver++; this.quieta = 0; trozo(M, 0, n * 16); } else this.quieta++; if (difiere(C.array, this.pC, n * 3)) trozo(C, 0, n * 3); if (difiere(K.array, this.pK, n * 4)) trozo(K, 0, n * 4); this.m.count = n;
+  }
 }
 
 // Partículas por CPU: sangre, chispa, polvo, humo, fuego
@@ -284,7 +295,7 @@ const Part = {
       vertexShader: 'attribute vec4 col; attribute float tam; varying vec4 vc; uniform float alto; void main(){ vc=col; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(480., tam*alto/max(.2,-m.z)); }',
       fragmentShader: 'varying vec4 vc; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=vc.a*smoothstep(1.,.35,d); if(a<.01) discard; gl_FragColor=vec4(vc.rgb,a); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }'
     });
-    mezclaT(this.mat); const m = new THREE.Points(g, this.mat); m.frustumCulled = false; m.renderOrder = 5; G.escena.add(m);
+    mezclaT(this.mat); const m = this.m = new THREE.Points(g, this.mat); m.frustumCulled = false; m.renderOrder = 5; G.escena.add(m);
   },
   una(x, y, z, vx, vy, vz, r, g, b, a, tam, dur, grav = 0, cre = 0) {
     const i = this.i = (this.i + 1) % this.N; this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z; this.v[i * 3] = vx; this.v[i * 3 + 1] = vy; this.v[i * 3 + 2] = vz;
@@ -305,13 +316,14 @@ const Part = {
     }
   },
   paso(dt) {
-    for (let i = 0; i < this.N; i++) {
-      if (this.vida[i] <= 0) { this.s[i] = 0; this.c[i * 4 + 3] = 0; continue; }
+    let lo = this.N, hi = -1; for (let i = 0; i < this.N; i++) {
+      if (this.vida[i] <= 0) { this.s[i] = 0; this.c[i * 4 + 3] = 0; continue; } if (lo > i) lo = i; hi = i;
       this.vida[i] -= dt; const j = i * 3; this.v[j + 1] -= this.gr[i] * dt; const f = 1 - Math.min(1, dt * 1.6);
       this.v[j] *= f; this.v[j + 2] *= f; this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt;
       this.s[i] = Math.max(0, this.s[i] + this.cre[i] * dt); this.c[i * 4 + 3] = this.a0[i] * lim(this.vida[i] / this.dur[i] * 1.6, 0, 1);
     }
-    const a = this.g.attributes; a.position.needsUpdate = a.col.needsUpdate = a.tam.needsUpdate = true;
+    // Sólo viaja y se dibuja el tramo con partículas vivas
+    this.m.visible = hi >= 0; if (hi < 0) return; const a = this.g.attributes, n = hi - lo + 1; this.g.setDrawRange(lo, n); trozo(a.position, lo * 3, n * 3); trozo(a.col, lo * 4, n * 4); trozo(a.tam, lo, n);
   }
 };
 
@@ -328,7 +340,7 @@ const Marcas = {
   },
   pon(tipo, x, y, z, nx, ny, nz, tam) {
     const m = tipo ? this.sangre : this.bala, k = this.n[tipo]++ % this.N, o = this._o;
-    o.position.set(x + nx * .012, y + ny * .012, z + nz * .012); o.lookAt(this._v.set(x + nx, y + ny, z + nz)); o.rotateZ(suerte() * TAU); o.scale.setScalar(tam); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.count = Math.min(this.N, this.n[tipo]); m.instanceMatrix.needsUpdate = true;
+    o.position.set(x + nx * .012, y + ny * .012, z + nz * .012); o.lookAt(this._v.set(x + nx, y + ny, z + nz)); o.rotateZ(suerte() * TAU); o.scale.setScalar(tam); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.count = Math.min(this.N, this.n[tipo]); suma(m.instanceMatrix, k * 16, 16);
   },
   limpiar() { this.n = [0, 0]; this.bala.count = this.sangre.count = 0; }
 };
@@ -434,11 +446,11 @@ async function iniciarGrafica(lienzo) {
   G.mat = matCapas(); G.matDoble = matCapas({ side: THREE.DoubleSide });
   G.matVidrio = mezclaT(new THREE.MeshLambertMaterial({ color: 0x9fb4a8, opacity: .32, depthWrite: false }));
   G.cajas = new Partes(new THREE.BoxGeometry(1, 1, 1), 900); { const v = new THREE.LatheGeometry([[0, -.5], [.56, -.5], [.56, -.44], [.46, -.42], [.46, -.38], [.5, -.35], [.5, .28], [.36, .38], [.36, .5], [.28, .5], [.28, .1], [0, .1]].map(q => new THREE.Vector2(q[0], q[1])), 10); v.rotateX(Math.PI / 2); G.vainas = new Partes(v.toNonIndexed(), 50); }
-  Cielo.init(); Part.init(); Marcas.init(); Sangre.init(); Hierba.init(); Humo.init(); Chis.init(); Esq.init(); Motas.init(); Rasante.init(); Vida.init(); Ritmo.ini(); Post.init();
+  Cielo.init(); Part.init(); Marcas.init(); Sangre.init(); Hierba.init(); Humo.init(); Chis.init(); Esq.init(); Motas.init(); Rasante.init(); Vida.init(); Sombras.init(); Ritmo.ini(); Post.init();
   G.A = new Malla(110000); G.B = new Malla(140000); G.Cc = new Malla(12000);
 }
 function ajustarLienzo() {
   const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 3); G.ancho = w; G.alto = h; const q = lim(Ritmo.esc(d), .5, d);
-  if (Post.on) { if (G.render.getPixelRatio() !== d || Post.w0 !== w || Post.h0 !== h) { Post.w0 = w; Post.h0 = h; G.render.setPixelRatio(d); G.render.setSize(w, h, false); } Post.talla(Math.round(w * q), Math.round(h * q)); } else { G.render.setPixelRatio(q); G.render.setSize(w, h, false); }
+  if (Post.on) { if (G.render.getPixelRatio() !== d || Post.w0 !== w || Post.h0 !== h) { Post.w0 = w; Post.h0 = h; G.render.setPixelRatio(d); G.render.setSize(w, h, false); } const k = Math.max(q, lim(Ritmo.cubo(d), .5, d)); Post.talla(Math.round(w * k), Math.round(h * k)); Post.marco(Math.round(w * q), Math.round(h * q)); } else { G.render.setPixelRatio(q); G.render.setSize(w, h, false); }
   G.camara.aspect = w / h; G.camara.updateProjectionMatrix(); Part.mat.uniforms.alto.value = Motas.u.alto.value = h * q * .9;
 }

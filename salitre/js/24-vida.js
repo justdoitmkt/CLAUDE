@@ -100,7 +100,7 @@ const Vida = {
       if (r.y < g2) { r.y = g2; if (r.vy < -.6 || v > 1.5) { r.vy = Math.max(-r.vy * .5, v > 2 && Math.random() < .5 ? .7 + Math.random() * v * .34 : 0); if (v > 2.4 && d < 40 && Math.random() < .6) Humo.pon(r.x, g2 - r.s * .8, r.z, { vx: r.vx * .3, vz: r.vz * .3, vy: .25, tam: .14, cre: .6, dur: .8, a: .20, r: .74, g: .58, b: .42, sue: g2 - r.s }); } else r.vy = 0; }
       if (v > .05) { _vU.set(r.vz / v, 0, -r.vx / v); r.q.premultiply(_vR.setFromAxisAngle(_vU, v * dt / r.s)); } if (P.auto && d < 1.9 && Math.abs(P.auto.v) > 3) { this.truena(r, Math.sin(P.auto.a) * 1.4, Math.cos(P.auto.a) * 1.4); continue; } if (d < 1 && !P.auto) { r.vx += (r.x - P.x) * 5 * dt * 10; r.vz += (r.z - P.z) * 5 * dt * 10; }
       _vM.compose(_vP.set(r.x, r.y, r.z), r.q, _vS.setScalar(r.s)).toArray(this.mR.instanceMatrix.array, n * 16); this.mR.instanceColor.array.fill(r.cl, n * 3, n * 3 + 3); n++;
-    } this.mR.count = n; this.mR.instanceMatrix.needsUpdate = this.mR.instanceColor.needsUpdate = true;
+    } this.mR.count = n; this.mR.visible = n > 0; trozo(this.mR.instanceMatrix, 0, n * 16); trozo(this.mR.instanceColor, 0, n * 3);
   },
 
   // Zopilotes en círculo sobre algo muerto y parvadas en el suelo que alzan el vuelo
@@ -116,7 +116,7 @@ const Vida = {
       else if (!a.vu) { if (susto && (a.es -= dt * 3) < .35) { a.vu = 1; const d = Math.hypot(a.x - P.x, a.z - P.z) || 1, b = Math.atan2(a.z - P.z, a.x - P.x) + (Math.random() - .5) * 1.3, v = 4 + Math.random() * 3; a.vx = Math.cos(b) * v; a.vz = Math.sin(b) * v; a.vy = 3.2 + Math.random() * 2; a.v = 9; vuela = 1; if (d < 30) Part.una(a.x, a.y + .2, a.z, 0, .4, 0, .6, .6, .62, .8, .05, 1.6, .6); } else if (susto) susto = 1; a.tp -= dt; if (a.tp < 0) { a.tp = .4 + Math.random() * 2; a.a += (Math.random() - .5) * 1.6; a.pi = Math.random() < .6 ? 1 : 0; } rx = a.pi ? .55 * Math.max(0, Math.sin(J.t * 9 + a.f)) : 0; am = -1; ry = a.a; }
       else { a.vu += dt; const k = Math.exp(-dt * .5), w = Math.sin(J.t * 1.3 + a.f) * 2.2; a.vx = a.vx * k + (Aire.x * .5 + a.vx * 1.25 - a.vz * w * .12) * (1 - k); a.vz = a.vz * k + (Aire.z * .5 + a.vz * 1.25 + a.vx * w * .12) * (1 - k); a.vy += (1.7 - a.vy) * dt * .8; a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; am = .85 - Math.min(.3, a.vu * .05); a.fa = (a.fa || a.f) + dt * (24 - Math.min(9, a.vu * 2)); ry = Math.atan2(-a.vx, -a.vz); rx = .25; rz = Math.sin(J.t * 2 + a.f) * .3; }
       if (n < 26) { _vE.set(rx, ry, rz); _vM.compose(_vP.set(a.x, a.y + (a.k && !a.vu ? .05 : 0), a.z), _vQ.setFromEuler(_vE), _vS.setScalar(a.s * (a.k ? 1 : a.al))).toArray(this.mA.instanceMatrix.array, n * 16); const c = this.mA.instanceColor.array; if (!a.k) vMez2(c, n * 3, .045, .038, .034); else if (a.cl) vMez2(c, n * 3, .10, .085, .09); else vMez2(c, n * 3, .36 + (a.f % 1) * .22, .37 + (a.f % 1) * .2, .42 + (a.f % 1) * .16); this.fa.array[n * 2] = a.fa || 0; this.fa.array[n * 2 + 1] = am; n++; }
-    } this.mA.count = n; this.mA.instanceMatrix.needsUpdate = this.mA.instanceColor.needsUpdate = this.fa.needsUpdate = true;
+    } this.mA.count = n; this.mA.visible = n > 0; trozo(this.mA.instanceMatrix, 0, n * 16); trozo(this.mA.instanceColor, 0, n * 3); trozo(this.fa, 0, n * this.fa.itemSize);
   },
 
   papeles(dt) {
@@ -126,7 +126,7 @@ const Vida = {
       if (p.su) { p.y = mez(p.y, g + .02, Math.min(1, dt * 8)); p.b = mez(p.b, -Math.PI / 2 + .06 * Math.sin(J.t * 7 + p.a * 9) * Aire.raf, Math.min(1, dt * 6)); if (Aire.raf > p.re && Math.random() < dt * 2.2 || (P.auto && d < 4 && Math.abs(P.auto.v) > 5)) { p.su = 0; p.vy = 1 + Math.random() * 1.8; p.vx = Aire.x * .5; p.vz = Aire.z * .5; p.wa = (Math.random() - .5) * 7; p.wb = 3 + Math.random() * 6; } }
       else { const k = 1 - Math.exp(-dt * 2.2); p.vx += (Aire.x * .9 + Math.sin(J.t * 3 + p.a) * 1.2 - p.vx) * k; p.vz += (Aire.z * .9 + Math.cos(J.t * 2.6 + p.a) * 1.2 - p.vz) * k; p.vy += (-1.5 + Aire.raf * 1.9 * Math.sin(J.t * 2.1 + p.cl * 9) - p.vy) * k; const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt; if (ocupado(nx, nz, p.y - .05, p.y + .1, .12)) { p.vx *= -.2; p.vz *= -.2; } else { p.x = nx; p.z = nz; } p.y += p.vy * dt; p.a += p.wa * dt; p.b += p.wb * dt; p.c += p.wa * .6 * dt; if (p.y < g + .03) { p.y = g + .03; if (Aire.raf < .5 || Math.random() < .3) { p.su = 1; p.b = ((p.b + Math.PI) % TAU) - Math.PI; } else p.vy = .8; } }
       if (n < 26) { _vE.set(p.b, p.a, p.c); _vM.compose(_vP.set(p.x, p.y, p.z), _vQ.setFromEuler(_vE), _vS.set(p.s, p.s * 1.3, p.s)).toArray(A, n * 16); const v = .62 + p.cl * .4; vMez2(C, n * 3, v, v * .96, v * .88); n++; }
-    } this.mP.count = n; this.mP.instanceMatrix.needsUpdate = this.mP.instanceColor.needsUpdate = true;
+    } this.mP.count = n; this.mP.visible = n > 0; trozo(this.mP.instanceMatrix, 0, n * 16); trozo(this.mP.instanceColor, 0, n * 3);
   },
 
   remolino(dt) {
@@ -152,7 +152,7 @@ const Vida = {
     const n = lim(Cielo.noche * 1.2, 0, 1), t = J.t; this.bn = 0; for (const s of Sec.m.values()) if (s.luces) for (const q of s.luces) if (q[4]) { const d = Math.hypot(q[0] - P.x, q[2] - P.z); if (d > 26) this.fuego(q[0], q[1] - .2, q[2], d, dt, n, 0, 1); }
     if (this.tam) for (const [x, y, z, f] of this.tam) { const d = Math.hypot(x - P.x, z - P.z); if (d < 150) this.fuego(x, y + 1.0, z, d, dt, n, f, .8); }
     if (this.anu && n > .05) for (const a of this.anu) { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d > 75) continue; const q = a.f, w = Math.sin(t * 1.7 + q * 40) * Math.sin(t * .37 + q * 9), on = q < .45 && w > .72 ? (Math.sin(t * 47 + q * 80) > -.2 ? .25 : 1) : 1; Aire.lamp(a.x + a.nx * 1.1, a.y - .1, a.z + a.nz * 1.1, 9.5, a.c[0] * 5.2 * n * on, a.c[1] * 5.2 * n * on, a.c[2] * 5.2 * n * on); this.halo(a.x + a.nx * .3, a.y + .3, a.z + a.nz * .3, 6.5, a.c[0], a.c[1], a.c[2], .10 * n * on); }
-    this.mB.visible = this.bn > 0; if (this.bn) { this.mB.geometry.setDrawRange(0, this.bn); this.bP.needsUpdate = this.bC.needsUpdate = true; }
+    this.mB.visible = this.bn > 0; if (this.bn) { this.mB.geometry.setDrawRange(0, this.bn); trozo(this.bP, 0, this.bn * 4); trozo(this.bC, 0, this.bn * 4); }
   },
   fuego(x, y, z, d, dt, n, f, e) {
     const t = J.t, v = .82 + .12 * Math.sin(t * 11 + f * 50) + .10 * Math.sin(t * 17.3 + f * 31) + .08 * Math.sin(t * 5.1 + f * 7); this.halo(x, y + .25, z, 3.2 * e + d * .012, 1.6 * v, .62 * v, .16 * v, .10 + .24 * n); if (d < 70) Aire.lamp(x, y + .55, z, 10.5, 9.5 * v * (.25 + .75 * n), 4.1 * v * (.25 + .75 * n), 1.2 * v * (.25 + .75 * n)); if (d < 42) { if (Math.random() < dt * 11) Humo.pon(x + (Math.random() - .5) * .25, y + .02, z + (Math.random() - .5) * .25, { vy: 1.2 + Math.random() * .7, sub: 1.3, tam: .15 * e + Math.random() * .08, cre: .06, dur: .50 + Math.random() * .25, a: .85, ca: 3.4, en: 2.6, es: .7, r: .10, g: .08, b: .07, vie: .16, gi: 2 }); if (Math.random() < dt * 1.6) Humo.pon(x, y + .8, z, { vy: 1.1, sub: .9, tam: .28, cre: .55, dur: 3.4, a: .20, r: .13, g: .12, b: .12, vie: .5 }); if (Math.random() < dt * (2 + Aire.raf * 5)) Part.una(x, y + .3, z, (Math.random() - .5) * .8 + Aire.x * .35, 1.6 + Math.random() * 1.6, (Math.random() - .5) * .8 + Aire.z * .35, 9, 3.2, .6, 1, .022, 1.1 + Math.random() * 1.2, -.3); }
@@ -170,7 +170,7 @@ const Vida = {
   molinos(dt) {
     if (!this.mAs || !this.asp) return; const g = Math.atan2(-Aire.x, -Aire.z); this.vg = this.vg ?? g; let d = ((g - this.vg + Math.PI * 3) % TAU) - Math.PI; this.vg += d * Math.min(1, dt * .5); this.vv = mez(this.vv || 0, .35 + Aire.f * .55, Math.min(1, dt * .35)); this.va = ((this.va || 0) + this.vv * dt) % (TAU * 40); let n = 0;
     for (const a of this.asp) { if (n > 5) break; const y = this.vg + Math.sin(J.t * .4 + a[3]) * .06 * (1 + Aire.raf * 2), c = Math.cos(y), s = Math.sin(y); _vE.set(0, y, 0); _vM.compose(_vP.set(a[0], a[1], a[2]), _vQ.setFromEuler(_vE), _vS.setScalar(1)).toArray(this.mCo.instanceMatrix.array, n * 16); _vE.set(0, y, this.va + a[3]); _vM.compose(_vP.set(a[0] + s * .22, a[1], a[2] + c * .22), _vQ.setFromEuler(_vE), _vS).toArray(this.mAs.instanceMatrix.array, n * 16); n++; }
-    this.mAs.count = this.mCo.count = n; this.mAs.instanceMatrix.needsUpdate = this.mCo.instanceMatrix.needsUpdate = true;
+    this.mAs.count = this.mCo.count = n; this.mAs.visible = this.mCo.visible = n > 0; trozo(this.mAs.instanceMatrix, 0, n * 16); trozo(this.mCo.instanceMatrix, 0, n * 16);
   },
   // Relámpagos secos, sin trueno, allá en la sierra
   relampago(dt) { const r = Cielo.u.rel.value; this.rl = (this.rl ?? 20) - dt; if (this.rl < 0 && Cielo.noche > .6) { this.rl = 14 + Math.random() * 40; r.x = Math.random() * TAU; r.z = Math.random() * 9; this.re = .55 + Math.random() * .5; } if (this.re > 0) { this.re -= dt; r.y = Math.max(0, Math.sin(this.re * 31) * .5 + Math.sin(this.re * 13 + r.z) * .7) * lim(this.re * 3, 0, 1) * .34; } else r.y = 0; },

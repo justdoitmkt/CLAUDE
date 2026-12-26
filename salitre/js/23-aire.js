@@ -166,6 +166,6 @@ const Esq = {
   abre(x, y, z, nx, ny, nz, n, v, t, c, la = 1) { for (let i = 0; i < n; i++) { const w = v * (.4 + Math.random() * .8), k = .75 + Math.random() * .4; this.pon(x + nx * .03, y + ny * .03, z + nz * .03, (nx + (Math.random() - .5) * 1.5) * w, (ny + (Math.random() - .3) * 1.3) * w, (nz + (Math.random() - .5) * 1.5) * w, t * (.45 + Math.random()), c[0] * k, c[1] * k, c[2] * k, la); } },
   paso(dt) {
     const l = this.l, A = this.m.instanceMatrix.array, C = this.m.instanceColor.array; let n = 0; for (let i = l.length - 1; i >= 0; i--) { const p = l[i]; p.v -= dt; if (p.v <= 0) { l.splice(i, 1); continue; } if (!p.q) { p.vy -= 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += p.wa * dt; p.e += p.wb * dt; if (p.y < p.su + p.t * .3) { p.y = p.su + p.t * .3; if (Math.abs(p.vy) < .9) p.q = 1; p.vy *= -.32; p.vx *= .5; p.vz *= .5; p.wa *= .5; p.wb *= .5; } } const s = p.t * Math.min(1, p.v * 3); _vE.set(p.e, p.a, 0); _vM.compose(_vP.set(p.x, p.y, p.z), _vQ.setFromEuler(_vE), _vS.set(s, s, s * p.la)).toArray(A, n * 16); C[n * 3] = p.r; C[n * 3 + 1] = p.g; C[n * 3 + 2] = p.b; n++; }
-    this.m.count = n; this.m.instanceMatrix.needsUpdate = this.m.instanceColor.needsUpdate = true;
+    this.m.count = n; this.m.visible = n > 0; trozo(this.m.instanceMatrix, 0, n * 16); trozo(this.m.instanceColor, 0, n * 3);
   }
 };

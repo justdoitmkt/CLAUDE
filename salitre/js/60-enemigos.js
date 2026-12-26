@@ -8,7 +8,7 @@ class Cuerpo {
     if (!M.mats[tinte]) { const m = M.mat.clone(); lucir(m, ...(BRILLOS[n] || [.12, 14, 1])); m.color.setRGB(...TI[tinte]); M.mats[tinte] = m; }
     this.M = M; this.b = M.h.map((j, i) => { const b = new THREE.Bone(); b.position.copy(M.prep.p[i]); b.quaternion.copy(M.prep.l[i]); b.scale.copy(M.prep.s[i]); return b; });
     M.h.forEach((j, i) => { if (j.p >= 0) this.b[j.p].add(this.b[i]); });
-    const m = this.m = new THREE.SkinnedMesh(M.g, M.mats[tinte]); m.add(this.b[0]); m.bind(new THREE.Skeleton(this.b, M.prep.inv), new THREE.Matrix4());
+    const m = this.m = new THREE.SkinnedMesh(M.g, M.mats[tinte]); m.M_ = M; m.add(this.b[0]); m.bind(new THREE.Skeleton(this.b, M.prep.inv), new THREE.Matrix4());
     m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, M.mx[1] * .5, 0), M.mx[1] * .95); m.castShadow = true; m.receiveShadow = true; m.rotation.order = 'YXZ';
     this.o = this.b.map(b => b.quaternion.clone()); this.tor = new THREE.Quaternion(); this.acc = new THREE.Quaternion(); this.cad = new THREE.Quaternion(); this.hp = new THREE.Vector3(); this.nueva = true;
   }
@@ -339,7 +339,8 @@ const Ent = {
       const e = L[i]; if (!e) continue; if (e.rem !== undefined) { if (!Eq.titere(e, i, dt)) continue; if (e.est === 'rina' && e.d < 70) rin++; if (e.est === 'caza' && e.d < 38) hos++; if (e.t.jefe && e.est === 'caza') jefe = e; continue; } const dx = P.x - e.x, dz = P.z - e.z, d = e.d = Math.hypot(dx, dz); e.dy = P.y - e.y;
       if (this.sobra(e, d, dt)) { this.quitar(e, i); continue; }
       this.pensar(e, dt); if (e.hp <= 0) continue; if (e.est === 'rina' && d < 70) rin++; if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
-      this.pose(e, dt);
+      // Fuera de tu vista y sin sombra cerca, la postura se calcula uno de cada cuatro cuadros; lo que piensa y hace, siempre
+      if (d > 16 && !Inst.cabe(e.x, e.y + 1, e.z, 3)) { e.dtP = (e.dtP || 0) + dt; if ((this.fr + e.id) % 4) continue; const q = e.dtP; e.dtP = 0; this.pose(e, q); } else { const q = dt + (e.dtP || 0); e.dtP = 0; this.pose(e, q); }
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], x = b.x - a.x, z = b.z - a.z, r = a.t.r + b.t.r + .12, d = x * x + z * z; if (d < r * r && d > 1e-4 && Math.abs(a.y - b.y) < 1) { const q = Math.sqrt(d), k = (r - q) / q * .5 * Math.min(1, dt * 9); if (!a.ruta && a.rem === undefined) mover(a, -x * k, -z * k, a.t.r, 1.4, .4); if (!b.ruta && b.rem === undefined) mover(b, x * k, z * k, b.t.r, 1.4, .4); } }
     this.hostiles = hos; this.rinas = rin; this.jefe = jefe; this.visto = ve;

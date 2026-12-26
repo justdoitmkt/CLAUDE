@@ -36,8 +36,8 @@ const Hierba = {
     for (const q of K) { q.max = q.n * n; const m = q.i = new THREE.InstancedMesh(q.g, q.m, q.max); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.max * 3).fill(1), 3); m.instanceMatrix.array.fill(0); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; G.escena.add(m); }
     this.libre = []; for (let i = 0; i < n; i++) this.libre.push(i);
   },
-  limpia() { this.lote.clear(); this.cola.length = 0; this.libre = []; for (let i = 0; i < (2 * this.R + 1) ** 2; i++) this.libre.push(i); if (this.K) for (const q of this.K) { q.i.instanceMatrix.array.fill(0); q.i.instanceMatrix.needsUpdate = true; } this.cx = null; },
-  vacia(s) { for (const q of this.K) { q.i.instanceMatrix.array.fill(0, s * q.n * 16, (s + 1) * q.n * 16); q.i.instanceMatrix.needsUpdate = true; } },
+  limpia() { this.lote.clear(); this.cola.length = 0; this.libre = []; for (let i = 0; i < (2 * this.R + 1) ** 2; i++) this.libre.push(i); if (this.K) for (const q of this.K) { q.i.instanceMatrix.array.fill(0); trozo(q.i.instanceMatrix, 0, q.max * 16); } this.cx = null; },
+  vacia(s) { for (const q of this.K) { q.i.instanceMatrix.array.fill(0, s * q.n * 16, (s + 1) * q.n * 16); suma(q.i.instanceMatrix, s * q.n * 16, q.n * 16); } },
   // Siembra un lote: respeta calles, banquetas, casas y pendientes
   siembra(tx, tz, s) {
     const L = this.L, X = tx * L, Z = tz * L, S = Sec.en(X + 4, Z + 4); if (!S) return false; const r = Azar(hash(tx, tz, SEMILLA + 907)), ciu = S.p.ciudad, ca = !!Sec.edificio(X + 4, Z + 4, 9), den = ruido(X / 46, Z / 46, 91);
@@ -50,11 +50,11 @@ const Hierba = {
         const a = y0 * TAU, c = Math.cos(a), n = Math.sin(a), es = q.piedra ? .035 + .16 * e * e * e : k < 2 ? .7 + .75 * e : .45 + .55 * e, j = o * 16; A[j] = c * es; A[j + 2] = -n * es; A[j + 5] = es * (q.piedra ? 1 : .85 + .35 * t0); A[j + 8] = n * es; A[j + 10] = c * es; A[j + 12] = x; A[j + 13] = y - (q.piedra ? es * .12 : .02); A[j + 14] = z; A[j + 15] = 1;
         const v = o * 3; if (q.piedra) { C[v] = .82 + t0 * .2; C[v + 1] = .72 + t0 * .16; C[v + 2] = .60 + t0 * .15; } else if (k < 2) { C[v] = .80 + t0 * .2; C[v + 1] = .62 + t0 * .15; C[v + 2] = .31 + t0 * .1; } else { C[v] = .85 + t0 * .3; C[v + 1] = .85 + t0 * .25; C[v + 2] = .8 + t0 * .2; } o++;
       }
-      q.i.instanceMatrix.needsUpdate = q.i.instanceColor.needsUpdate = true;
+      suma(q.i.instanceMatrix, s * q.n * 16, q.n * 16); suma(q.i.instanceColor, s * q.n * 3, q.n * 3);
     }); return true;
   },
   paso(x, y, z, t) {
-    const po = Ritmo.modo === 2 || Ritmo.i > 4; if (po !== this.po) { this.po = po; this.K[1].i.visible = this.K[3].i.visible = !po; }
+    const po = Ritmo.modo === 2 || Ritmo.modo === 0 && Ritmo.e < (this.po ? .56 : .47); if (po !== this.po) { this.po = po; this.K[1].i.visible = this.K[3].i.visible = !po; }
     this.u.vt.value = t; this.u.jug.value.set(x, y, z); const L = this.L, R = this.R, cx = Math.floor(x / L), cz = Math.floor(z / L), k = cx + ',' + cz + ',' + SEMILLA; if (this.sem !== SEMILLA) { this.sem = SEMILLA; this.limpia(); }
     if (k !== this.cx) { this.cx = k; for (const [q, v] of this.lote) if (Math.abs(v.x - cx) > R || Math.abs(v.z - cz) > R) { this.lote.delete(q); this.libre.push(v.s); this.vacia(v.s); } this.cola.length = 0; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (!this.lote.has((cx + i) + ',' + (cz + j))) this.cola.push([cx + i, cz + j, i * i + j * j]); this.cola.sort((a, b) => b[2] - a[2]); }
     for (let n = 0; n < 2 && this.cola.length; n++) { const [a, b, d] = this.cola.pop(), s = this.libre.pop(); if (s === undefined) return; if (this.siembra(a, b, s)) this.lote.set(a + ',' + b, { x: a, z: b, s }); else { this.libre.push(s); this.cola.unshift([a, b, d]); return; } }
