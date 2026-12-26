@@ -1,23 +1,6 @@
 {
- "nota": "Rechazadas el 2026-12-25 por el limite diario de Higgsfield. Aprobadas por el usuario (12 imagenes, 18 creditos). Archivo destino: DER_1_<vista>.png",
+ "nota": "Rechazadas el 2026-12-25 y el 2026-12-26 por el limite diario de Higgsfield (periodo de gracia). Aprobadas por el usuario: 12 imagenes, 18 creditos; van 10 y 15. Archivo destino: DER_1_<vista>.png",
  "requests": [
-  {
-   "vista": "aerea",
-   "index": 2,
-   "params": {
-    "model": "nano_banana_2_1",
-    "resolution": "1k",
-    "aspect_ratio": "16:9",
-    "use_case": "places",
-    "medias": [
-     {
-      "value": "6e943799-7def-4185-b417-b28bc76a9015",
-      "role": "image_references"
-     }
-    ],
-    "prompt": "High aerial drone photograph, about 45 degrees down from the front left corner, of the SAME partly collapsed five-storey apartment building as the reference image, showing its complete layout. No people. A long flat-roofed concrete block about 44 by 16 metres: the left half standing with its front open to the air on every floor, the concrete staircase tower in the centre slightly higher than the roof with an open doorway onto the roof, the right half collapsed in steps with tilted hanging slabs, pancaked floors and a big fan of rubble. Roof camp on the left half: lookout post of scaffolding tubes and sandbags with a tarpaulin, white plastic water tanks, solar panels on concrete blocks, a radio mast with guy wires, planting boxes with vegetables, clothes lines, cracked roof felt, a hole in the slab with a ladder. Around the building a yard fenced with corrugated sheets, wrecked car bodies, tyres and sandbags, with one guarded gate, two canvas tents, a fire pit, stacked firewood, fuel drums. Dry sandy outskirts, scrub, overcast white sky. Realistic documentary photograph, sharp detail, no text, no flags, no logos, no numbers."
-   }
-  },
   {
    "vista": "escalera",
    "index": 4,
@@ -36,57 +19,6 @@
    }
   },
   {
-   "vista": "guardia",
-   "index": 6,
-   "params": {
-    "model": "nano_banana_2_1",
-    "resolution": "1k",
-    "aspect_ratio": "16:9",
-    "use_case": "places",
-    "medias": [
-     {
-      "value": "6e943799-7def-4185-b417-b28bc76a9015",
-      "role": "image_references"
-     }
-    ],
-    "prompt": "Interior photograph of the ground-floor entrance lobby of the SAME collapsed apartment building as the reference image, now the guard post of a scavenger camp. No people. Low concrete lobby about 7 by 6 metres with square columns, speckled terrazzo floor, a long wall of dented steel apartment mailboxes some of them open and used for ammunition, the porter's wooden counter turned into a guard desk with a lamp, a field telephone and a logbook, a rifle rack, a bench made from planks and blocks, a zigzag of sandbags and steel sheet narrowing the passage, a heavy corrugated steel gate half open to the bright yard, wrecked car body blocking one side. At the back the first concrete flight of stairs going up and a jammed lift door. Cream walls with brick-red dado, peeling paint, black chicano street style tags, cables and bare bulbs, tin can alarm, boots, jerry cans, dust and debris. Overcast daylight from the gate. Realistic documentary photograph, very detailed, believable human scale, no readable text, no flags, no logos, no numbers."
-   }
-  },
-  {
-   "vista": "dormitorio",
-   "index": 7,
-   "params": {
-    "model": "nano_banana_2_1",
-    "resolution": "1k",
-    "aspect_ratio": "16:9",
-    "use_case": "places",
-    "medias": [
-     {
-      "value": "6e943799-7def-4185-b417-b28bc76a9015",
-      "role": "image_references"
-     }
-    ],
-    "prompt": "Interior photograph of a scavenger DORMITORY on the second floor of the SAME collapsed apartment building as the reference image: two small apartments joined by knocking down the brick partition between them, leaving a ragged opening with a concrete column and a steel prop. No people. Mismatched sleeping places: steel bunk beds, mattresses on pallets, folding camp beds, one old wooden double bed, soft crumpled blankets, stained pillows, sleeping bags; patched fabric hung on ropes as partitions; personal steel lockers and ammunition boxes at the foot of the beds, boots, backpacks, helmets, a guitar, candles, a drum stove with flue, clothes lines. Walls half turquoise paint and half faded flowered wallpaper, a tiled bathroom visible through a door frame, steel-framed windows boarded with planks. Cement tile floor with rugs, dust and debris. Soft overcast light and warm bulbs. Realistic documentary photograph, very detailed, no readable text, no flags, no logos, no numbers."
-   }
-  },
-  {
-   "vista": "cocina",
-   "index": 8,
-   "params": {
-    "model": "nano_banana_2_1",
-    "resolution": "1k",
-    "aspect_ratio": "16:9",
-    "use_case": "places",
-    "medias": [
-     {
-      "value": "6e943799-7def-4185-b417-b28bc76a9015",
-      "role": "image_references"
-     }
-    ],
-    "prompt": "Interior photograph of the communal KITCHEN and mess room of the scavenger camp on the first upper floor of the SAME collapsed apartment building as the reference image. No people. Three apartment kitchens opened into one room with square concrete columns: old tiled worktops with sinks, two old white gas stoves with gas cylinders, a big stove made from an oil drum with a sheet-metal flue, blackened pots hanging from a rail, steel shelves full of unlabelled tins, jars, sacks of rice and flour, water drums with taps, a chest freezer used as a larder, a butcher block, onions and dried meat on strings. Long dining table made from doors on trestles, mismatched chairs and benches, enamel plates, mugs, lamps. The front side is open to the air behind sandbags and a canvas curtain, with a rope hoist and cargo platform bringing up crates. White wall tiles half fallen off, ochre paint, stained ceiling. Overcast light. Realistic documentary photograph, very detailed, no readable text, no flags, no logos, no numbers."
-   }
-  },
-  {
    "vista": "mando",
    "index": 10,
    "params": {
@@ -100,24 +32,7 @@
       "role": "image_references"
      }
     ],
-    "prompt": "Interior photograph of the band leader's apartment and COMMAND room on the top floor of the SAME collapsed apartment building as the reference image. No people. A large room made from two apartments: a heavy wooden desk with field radios, car batteries, headphones and a lamp, a big planning table with an invented hand-drawn sketch plan of streets without any text, folding chairs, a worn leather sofa, a safe with its door ajar, steel filing cabinets, a bed with a real headboard behind a curtain, a rug, bottles, a mounted telescope and binoculars aimed out of the open front edge above sandbags and a camouflage net, a rifle on a stand, crates. Old elegant wallpaper in faded green and gold, moulded door frames, peeling ceiling with a hole showing white sky and a ladder to the roof, chandelier with candles, antenna cable. Overcast light. Realistic documentary photograph, very detailed, no readable text, no flags, no logos, no numbers."
-   }
-  },
-  {
-   "vista": "derrumbe",
-   "index": 11,
-   "params": {
-    "model": "nano_banana_2_1",
-    "resolution": "1k",
-    "aspect_ratio": "16:9",
-    "use_case": "places",
-    "medias": [
-     {
-      "value": "6e943799-7def-4185-b417-b28bc76a9015",
-      "role": "image_references"
-     }
-    ],
-    "prompt": "Photograph from the third-floor corridor of the SAME collapsed apartment building as the reference image, at the point where the building breaks: standing next to the staircase tower and looking into the collapsed right half. No people. Tilted concrete slabs hanging one above the other from bent rebar, snapped columns with exposed stirrups, broken brick walls with different room colours, half a bathroom with a hanging bathtub and pipes, a crushed wardrobe, cables; a narrow plank bridge with rope handrails crosses the gap to a surviving corner of floor with a sniper nest of sandbags and a camouflage net; steel props and timber struts holding one slab; a knotted rope and a ladder going down to the slope of rubble with broken bricks, slab pieces, twisted window frames and furniture. Dust, white overcast sky and dunes behind. Realistic documentary photograph, very detailed, believable human scale, no readable text, no flags, no logos, no numbers."
+    "prompt": "Interior photograph of the band leader's apartment and COMMAND room on the top floor of the SAME collapsed apartment building as the reference image. No people. A large room made from two apartments: a heavy wooden desk with field radios, car batteries, headphones and a lamp, a big planning table with an invented hand-drawn sketch plan of streets without any text, folding chairs, a worn leather sofa, a safe with its door ajar, steel filing cabinets, a bed with a real headboard behind a curtain, a rug, bottles, a mounted telescope and binoculars aimed out of the open front edge above sandbags and a camouflage net, a rifle on a stand, crates. Old elegant wallpaper in faded green and gold, moulded door frames, peeling ceiling with a hole patched with a tarpaulin and planks, chandelier with candles, antenna cable. Overcast light. Realistic documentary photograph, very detailed, no readable text, no flags, no logos, no numbers."
    }
   }
  ]
