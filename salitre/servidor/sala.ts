@@ -107,5 +107,7 @@ export function sala(request: Request, env: any): Promise<Response> | Response |
   if (!m || request.headers.get("upgrade")?.toLowerCase() !== "websocket") return new Response("Aquí solo entran partidas de SALITRE.", { status: 404 });
   const o = request.headers.get("origin");
   if (o && new URL(o).host !== u.host) return new Response("Origen no permitido", { status: 403 });
+  // Modo en equipo apagado: se enciende con "durableObject": "Rooms" en app.manifest.json
+  if (!env?.ROOMS) return new Response("El modo en equipo está apagado por ahora.", { status: 503 });
   return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(request);
 }
