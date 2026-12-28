@@ -55,9 +55,20 @@ async function recurso(nombre) {
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return u.buffer;
   }
-  const r = await fetch('datos/' + nombre);
-  if (!r.ok) throw new Error('No se pudo cargar ' + nombre + ' (' + r.status + ')');
-  return r.arrayBuffer();
+  // Con señal floja: cuenta lo que baja, corta si se atora 25 s y vuelve a pedirlo. Ya instalado, lo entrega el teléfono de un jalón
+  const casa = 'serviceWorker' in navigator && navigator.serviceWorker.controller; if (!casa) Arr.red = 1;
+  for (let i = 0; ; i++) {
+    let z = 0, tt = 0; const ac = new AbortController(), pulso = () => { clearTimeout(tt); tt = setTimeout(() => ac.abort(), 25000); };
+    try {
+      pulso(); const r = await fetch('datos/' + nombre, { signal: ac.signal }); if (!r.ok) throw Object.assign(new Error('No se pudo cargar ' + nombre + ' (' + r.status + ')'), { st: r.status });
+      if (casa || !r.body || !r.body.getReader) return await r.arrayBuffer();
+      const q = r.body.getReader(), L = []; for (; ;) { const { done, value } = await q.read(); if (done) break; pulso(); L.push(value); z += value.length; Arr.bytes(value.length); }
+      const u = new Uint8Array(z); let o = 0; for (const t of L) { u.set(t, o); o += t.length; } return u.buffer;
+    } catch (e) {
+      Arr.bytes(-z); if (e.st === 404 || i >= 5) throw e; if (!Arr.ya) Arr.corte();
+      await new Promise(ok => { const t = setTimeout(ok, navigator.onLine === false ? 15000 : 900 * (i + 1)); addEventListener('online', () => { clearTimeout(t); ok(); }, { once: true }); });
+    } finally { clearTimeout(tt); }
+  }
 }
 function aImagen(buf, tipo) {
   return new Promise((ok, mal) => {

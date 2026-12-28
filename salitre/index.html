@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SALITRE">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-<link rel="apple-touch-icon" href="iconos/180.png">
+<link rel="preload" as="image" href="iconos/180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="iconos/180.png">
 <link rel="icon" href="iconos/192.png">
 <style>
 @font-face{font-family:Rye;src:url(lib/rye.woff2) format("woff2");font-display:swap}
@@ -95,6 +96,7 @@ nav{display:flex;gap:4px;border-bottom:1.5px solid var(--ao);align-items:stretch
 #cod h3,#guia h3,#perdido h3,#cred h3{font:400 23px/1.1 Rye,serif}#guia{overflow-y:auto;justify-content:flex-start;touch-action:pan-y}#guia ol{width:min(540px,100%);padding-left:26px;color:#ffe3b0;font-size:15px;line-height:1.500}#guia li{margin-bottom:5px}#guia b{color:var(--a);font-weight:400}
 #gira{position:absolute;inset:0;z-index:20;background:var(--f);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font-size:18px}#gira div{width:58px;height:104px;border:4px solid var(--a);border-radius:11px;animation:gi 2.4s ease-in-out infinite}@keyframes gi{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#gira{display:flex}}
+.aqui{display:none;font-size:14px;color:#ffe3b0;max-width:300px;line-height:1.45}.aqui.on{display:block}#gira .cb{border:0;animation:none;border-radius:0;height:6px;width:200px;margin:10px auto 0}#gira .cb div{width:3%;height:100%;border:0;border-radius:0;animation:none;background:var(--a);transition:width .2s}.rein{display:none;border:1.5px solid var(--a);border-radius:6px;padding:11px 20px;font-size:15px}.rein.on{display:block}.dg{display:none;font-size:11.5px;color:#b98f58;max-width:86vw;text-align:center}.dg.on{display:block}body.ya #gira .cg{display:none}
 @media (max-height:380px){.mn{gap:6px}.mn button{min-height:44px;font-size:15px}.mn h1{font-size:44px}}
 @media (prefers-reduced-motion:reduce){.bt.nv,#gira div{animation:none}}
 #acc button,.tj button{pointer-events:auto!important}#tar,.tj{pointer-events:none!important}/* Equipo */
@@ -114,12 +116,34 @@ nav{display:flex;gap:4px;border-bottom:1.5px solid var(--ao);align-items:stretch
 <div id="acc"></div><div id="tar"></div><div id="nota"></div>
 <div id="mec"><canvas id="mecc"></canvas></div><div id="pan"></div>
 <div id="muerte">SE CORTÓ LA SEÑAL</div><div id="negro"></div><div id="menu"></div>
-<div id="carga"><h1>SALITRE</h1><div class="cb"><div id="cab"></div></div><div id="cat">Abriendo</div></div>
+<div id="carga"><h1>SALITRE</h1><div class="cb"><div id="cab"></div></div><div id="cat">Abriendo</div><button class="rein" onclick="Arr.otra()">REINTENTAR</button><p class="dg"></p></div>
 <div id="cod"></div>
 <div id="cred"><h3>Créditos</h3><p></p><button onclick="this.parentNode.className=''">CERRAR</button></div>
-<div id="guia"><h3>Ponlo en tu pantalla de inicio</h3><ol><li>Abre esta página en <b>Safari</b> (en Chrome también sale la opción).</li><li>Toca <b>Compartir</b>, el cuadro con la flecha hacia arriba.</li><li>Baja y elige <b>Agregar a inicio</b> (o <b>Agregar a pantalla de inicio</b>), luego <b>Agregar</b>.</li><li>Ábrelo desde el icono <b>con señal</b> la primera vez. Cuando el menú diga <b>Listo para jugar sin internet</b>, ya no la necesitas.</li></ol><p id="sinred" style="font-size:13.5px;color:#ffe3b0"></p><button onclick="this.parentNode.className=''">ENTENDIDO</button></div>
+<div id="guia"><h3>Ponlo en tu pantalla de inicio</h3><ol><li>Abre esta página en <b>Safari</b>, no dentro de WhatsApp o Instagram.</li><li>Toca <b>Compartir</b>, el cuadro con la flecha hacia arriba.</li><li>Baja y elige <b>Agregar a inicio</b> (o <b>Agregar a pantalla de inicio</b>), luego <b>Agregar</b>.</li><li>Ábrelo desde el icono <b>con señal</b> la primera vez. Cuando el menú diga <b>Listo para jugar sin internet</b>, ya no la necesitas.</li></ol><p id="sinred" style="font-size:13.5px;color:#ffe3b0"></p><button onclick="this.parentNode.className=''">ENTENDIDO</button></div>
 <div id="perdido"><h3>El teléfono soltó la gráfica</h3><p>Tu partida quedó guardada.</p><button onclick="location.reload()">VOLVER A ABRIR</button></div>
-<div id="gira"><div></div>Acuesta el teléfono</div>
+<div id="gira"><div></div>Acuesta el teléfono<p class="aqui" id="traba">¿No gira? Quita el bloqueo de giro en los ajustes rápidos del teléfono.</p><section class="cg"><p class="aqui on" id="catg">Abriendo</p><div class="cb"><div id="cabg"></div></div></section><button class="rein" onclick="Arr.otra()">REINTENTAR</button><p class="dg"></p></div>
+<script>
+// Arranque a prueba de señal floja: dice qué está pasando, reintenta solo y nunca deja la pantalla quieta sin explicación
+var Arr = {
+  t0: Date.now(), tm: Date.now(), n: 0, k: 0, txt: 'Abriendo', ya: 0, roto: 0, red: 0,
+  ic: !!(navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches))),
+  e: function (i) { return document.getElementById(i); },
+  todos: function (c, f) { var L = document.querySelectorAll(c); for (var i = 0; i < L.length; i++) f(L[i]); },
+  pinta: function (t) { t = t || this.txt; var w = Math.round(this.k * 100) + '%'; this.e('cat').textContent = this.e('catg').textContent = t; this.e('cab').style.width = this.e('cabg').style.width = w; },
+  paso: function (t, k) { if (this.roto) return; this.tm = Date.now(); this.txt = t; this.k = Math.max(this.k, k); this.lento(0); this.bytes(0); },
+  bytes: function (n) { if (this.ya || this.roto) return; this.n += n; if (n > 0) this.tm = Date.now(); var T = typeof PESO === 'undefined' ? 0 : PESO, baja = T && this.n > 3e5 && this.n < T; if (n > 0) this.lento(0); if (baja) this.k = Math.max(this.k, .08 + .74 * this.n / T); this.pinta(baja && this.red ? 'Bajando el juego: ' + (this.n / 1e6).toFixed(1) + ' de ' + (T / 1e6).toFixed(0) + ' MB' : 0); },
+  ficha: function () { var u = navigator.userAgent, m = /OS (\d+[_\d]*) like Mac/.exec(u) || /Android (\d+[.\d]*)/.exec(u), ic = this.ic; return 'Versión ' + (typeof VERSION === 'undefined' ? '?' : VERSION) + ' · ' + (ic ? 'ícono' : 'navegador') + ' · ' + (m ? (/Android/.test(m[0]) ? 'Android ' : 'iOS ') + m[1].replace(/_/g, '.') : 'otro equipo') + ' · ' + this.txt + ' · ' + (this.n / 1e6).toFixed(1) + ' MB · ' + Math.round((Date.now() - this.t0) / 1000) + ' s · ' + (navigator.onLine === false ? 'sin señal' : 'con señal'); },
+  lento: function (si) { var f = this.ficha(); this.todos('.rein', function (q) { q.className = 'rein' + (si > 1 ? ' on' : ''); }); this.todos('.dg', function (q) { q.className = 'dg' + (si ? ' on' : ''); q.textContent = f; }); },
+  corte: function () { this.pinta(navigator.onLine === false ? 'Sin internet. Sigo en cuanto vuelva la señal.' : 'Se cortó la señal. Reintentando…'); },
+  mal: function (t) { if (this.ya || this.roto) return; this.roto = 1; this.pinta(t); this.lento(2); },
+  fin: function () { this.ya = 1; this.lento(0); document.body.className += ' ya'; try { sessionStorage.removeItem('salitre_arr'); } catch (e) { } },
+  otra: function () { location.reload(); },
+  // Un archivo del juego no llegó: se vuelve a abrir solo, hasta tres veces; después queda el botón
+  falta: function () { if (this.roto) return; this.roto = 1; var v = 9; try { v = +sessionStorage.getItem('salitre_arr') || 0; sessionStorage.setItem('salitre_arr', v + 1); } catch (e) { } if (v >= 3) { this.pinta('No terminó de bajar. Acércate al Wi‑Fi y reintenta.'); this.lento(2); return; } this.corte(); var yo = this, a = 0, ir = function () { if (!a) { a = 1; yo.otra(); } }; if (navigator.onLine === false) window.addEventListener('online', ir); else setTimeout(ir, 1500 * (v + 1)); setTimeout(function () { yo.lento(2); }, 6000); }
+};
+window.addEventListener('error', function (e) { if (Arr.ya) return; var t = e.target; if (t && t.tagName === 'SCRIPT') { Arr.falta(); return; } if (e.message && !Arr.roto && /SyntaxError/.test(e.message)) Arr.mal('Este navegador es muy viejo para el juego. Actualiza el teléfono o ábrelo en Chrome o Safari.'); }, true);
+setInterval(function () { if (window.innerHeight > window.innerWidth) { Arr.tg = (Arr.tg || 0) + 1; } else Arr.tg = 0; Arr.e('traba').className = 'aqui' + (Arr.tg > 6 ? ' on' : ''); if (Arr.ya || Arr.roto) return; var q = Date.now() - Arr.tm; if (q > 45000) { Arr.pinta(navigator.onLine === false ? 'Sin internet. La primera vez se necesita.' : 'La señal está muy floja. Acércate al Wi‑Fi o reintenta.'); Arr.lento(2); } else if (q > 12000) { if (navigator.onLine === false) Arr.corte(); Arr.lento(1); } }, 1000);
+</script>
 <script src="lib/three.min.js"></script>
 <script src="js/00-base.js"></script><script src="js/01-version.js"></script><script src="js/02-creditos.js"></script><script src="js/10-mundo.js"></script><script src="js/20-grafica.js"></script><script src="js/21-imagen.js"></script><script src="js/22-hierba.js"></script><script src="js/23-aire.js"></script><script src="js/24-vida.js"></script><script src="js/25-modelos.js"></script><script src="js/26-armeria.js"></script><script src="js/27-ligero.js"></script><script src="js/30-edificios.js"></script><script src="js/40-sectores.js"></script><script src="js/50-objetos.js"></script><script src="js/52-habilidades.js"></script><script src="js/55-audio.js"></script><script src="js/58-companero.js"></script><script src="js/59-cerebro.js"></script><script src="js/60-enemigos.js"></script><script src="js/61-sangre.js"></script><script src="js/61-gore.js"></script><script src="js/62-manos.js"></script><script src="js/63-gestos.js"></script><script src="js/65-jugador.js"></script><script src="js/70-mecanicas.js"></script>
 <script src="js/71-piezas.js"></script><script src="js/72-historia.js"></script><script src="js/73-dichos.js"></script><script src="js/74-rocola.js"></script><script src="js/75-interfaz.js"></script><script src="js/76-tienda.js"></script><script src="js/77-cajuela.js"></script><script src="js/78-tirados.js"></script><script src="js/79-restos.js"></script><script src="js/80-juego.js"></script><script src="js/81-nueva.js"></script><script src="js/83-red.js"></script><script src="js/84-equipo.js"></script><script src="js/85-rivales.js"></script><script src="js/86-campana.js"></script><script src="js/87-sala.js"></script>

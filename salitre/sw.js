@@ -1,12 +1,12 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "a0a903efaa4e", NV = 30, F = [
-  ["index.html",26813,"c8d5b1f3fb"],
+const V = "9ee7f0371587", NV = 31, F = [
+  ["index.html",31885,"d1ea19ad35"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
   ["lib/three.min.js",669884,"170c6789f4"],
-  ["js/00-base.js",3920,"f227849912"],
-  ["js/01-version.js",121,"707fdefd1a"],
+  ["js/00-base.js",5087,"4d31252458"],
+  ["js/01-version.js",144,"43bc1a35dc"],
   ["js/02-creditos.js",9821,"7042568eb2"],
   ["js/10-mundo.js",15091,"3c40b73bc1"],
   ["js/20-grafica.js",49248,"a17349b8ed"],
@@ -40,8 +40,8 @@ const V = "a0a903efaa4e", NV = 30, F = [
   ["js/77-cajuela.js",11601,"f8d76b4a97"],
   ["js/78-tirados.js",29753,"e2814dade4"],
   ["js/79-restos.js",7716,"b7ae36d8f3"],
-  ["js/80-juego.js",71764,"315b9294cf"],
-  ["js/81-nueva.js",3738,"2a6146994f"],
+  ["js/80-juego.js",71724,"fedb01d5b5"],
+  ["js/81-nueva.js",5047,"dfc2d215aa"],
   ["js/83-red.js",9112,"2f097a0a14"],
   ["js/84-equipo.js",27733,"8641f75e3e"],
   ["js/85-rivales.js",26702,"cc69ca2c8a"],
@@ -128,13 +128,14 @@ const V = "a0a903efaa4e", NV = 30, F = [
   ["datos/voces.bin",6484167,"316aea2729"]
 ];
 const N = 'salitre-archivos', url = f => new URL(f[0], self.registration.scope).href, llave = f => url(f) + '?h=' + f[2], esHtml = f => /\.html$/.test(f[0]);
+const SINRED = '<!DOCTYPE html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SALITRE</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;background:#120b05;color:#ffe3b0;font:16px/1.45 Menlo,monospace;padding:0 24px;box-sizing:border-box}h1{margin:0;color:#ffc766;font-size:34px}button{font:inherit;color:#ffb642;background:none;border:1.5px solid #ffb642;border-radius:6px;padding:11px 20px}</style><h1>SALITRE</h1><div>El teléfono borró los archivos del juego y ahora no hay internet.<br>Conéctate y toca Reintentar.</div><button onclick="location.reload()">REINTENTAR</button><script>addEventListener("online",function(){location.reload()})</script></html>';
 let n = 0, T = 1, listo = false, ta = 0; const nuevas = new Set();
 const manda = async m => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(m); };
 const avisa = async (ya = true) => { const t = Date.now(); if (!ya && t - ta < 250) return; ta = t; await manda({ k: 'red', nv: NV, on: listo === 2, n: listo ? T : Math.min(n, T - 1), t: T }); };
 // Baja un archivo contando bytes y comprueba que llegó completo y es el de esta versión
 const lee = async r => { if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); n += b.byteLength; return b; } const L = [], q = r.body.getReader(); let z = 0; try { for (; ;) { const { done, value } = await q.read(); if (done) break; L.push(value); z += value.length; n += value.length; await avisa(false); } } catch (e) { n -= z; throw e; } return new Blob(L).arrayBuffer(); };
 const huella = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 10);
-const trae = async f => { for (let i = 0; ; i++) { try { const r = await fetch(url(f), { cache: i ? 'reload' : 'no-cache' }), ti = r.headers.get('content-type') || ''; if (!r.ok || (/text\/html/.test(ti) && !esHtml(f))) throw new Error(f[0] + ' ' + r.status); const b = await lee(r); if (!esHtml(f) && await huella(b) !== f[2]) { n -= b.byteLength; throw new Error(f[0] + ' distinto'); } return new Response(b, { headers: { 'content-type': ti } }); /* respuesta limpia: Safari no abre páginas guardadas que vengan de una redirección */ } catch (e) { if (i > 3) throw e; await new Promise(s => setTimeout(s, 900 * (i + 1))); } } };
+const trae = async f => { for (let i = 0; ; i++) { try { const r = await fetch(url(f), { cache: i ? 'reload' : 'no-cache', priority: 'low' }), ti = r.headers.get('content-type') || ''; if (!r.ok || (/text\/html/.test(ti) && !esHtml(f))) throw new Error(f[0] + ' ' + r.status); const b = await lee(r); if (!esHtml(f) && await huella(b) !== f[2]) { n -= b.byteLength; throw new Error(f[0] + ' distinto'); } return new Response(b, { headers: { 'content-type': ti } }); /* respuesta limpia: Safari no abre páginas guardadas que vengan de una redirección */ } catch (e) { if (i > 3) throw e; await new Promise(s => setTimeout(s, 900 * (i + 1))); } } };
 // Sólo descarga lo que cambió: cada archivo se guarda con su huella
 const llena = async () => {
   const c = await caches.open(N), cola = []; for (const f of F) if (!await c.match(llave(f))) cola.push(f); n = 0; T = Math.max(1, cola.reduce((a, f) => a + f[1], 0)); await avisa();
@@ -149,5 +150,9 @@ const releva = async () => { try { listo = 2; await avisa(); const L = await sel
 self.addEventListener('message', e => { if (e.data && e.data.k === 'soy') { if (e.source) nuevas.add(e.source.id); return; } if (e.data === 'estado') e.waitUntil((async () => { const c = await caches.open(N); if (!(await Promise.all(F.map(f => c.match(llave(f))))).every(Boolean)) { listo = false; rep = rep || llena(); try { await rep; } catch (x) { return; } finally { rep = null; } } listo = 2; await avisa(); })()); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return; const u = new URL(e.request.url); u.search = u.hash = ''; let q = u.href; if (q === self.registration.scope) q += 'index.html'; const f = F.find(f => url(f) === q); if (!f) return;
-  e.respondWith((async () => { const c = await caches.open(N); return await c.match(llave(f)) || fetch(e.request); })());
+  e.respondWith((async () => {
+    // Si el teléfono no suelta lo guardado (pasa con poco espacio), se pide a la red en vez de quedarse en negro
+    let r; try { r = await Promise.race([caches.open(N).then(c => c.match(llave(f))), new Promise((o, m) => setTimeout(m, 5000, new Error('tiempo')))]); } catch (x) { } if (r) return r;
+    try { return await fetch(e.request); } catch (x) { if (e.request.mode !== 'navigate') throw x; return new Response(SINRED, { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
+  })());
 });
