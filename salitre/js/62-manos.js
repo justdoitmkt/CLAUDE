@@ -29,7 +29,7 @@ const Brazos = {
   async cargar() {
     const b = await recurso('manos.bin'), n = new DataView(b).getUint32(0, true), H = this.H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n; const N = H.n, tr = (C, k) => { const a = new C(b, o, k); o += k * C.BYTES_PER_ELEMENT; return a; };
     const p = tr(Float32Array, N * 3), nr = tr(Int8Array, N * 4), uv = tr(Uint16Array, N * 2), ji = tr(Uint8Array, N * 4), jw = tr(Uint8Array, N * 4), ix = tr(Uint16Array, H.ni); o += (4 - o % 4) % 4;
-    const [c, r, q] = await Promise.all(H.t.map(async ([d, l], i) => { const t = new THREE.Texture(await aImagen(b.slice(o + d, o + d + l), 'image/webp')); t.flipY = false; if (!i) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }));
+    const [c, r, q] = await Promise.all(H.t.map(async ([d, l], i) => { const t = new THREE.Texture(((x => G.rap ? Rap.chica(x) : x)(await aImagen(b.slice(o + d, o + d + l), 'image/webp')))); t.flipY = false; if (!i) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = G.rap ? 1 : 8; t.needsUpdate = true; return t; }));
     this.mat = Armeria.vista(c); Object.assign(this.mat, { normalMap: r, roughnessMap: q, metalnessMap: q }); this.lado = [this.hacer(p, nr, uv, ji, jw, ix, 1), this.hacer(p, nr, uv, ji, jw, ix, -1)];
   },
   hacer(p, nr, uv, ji, jw, ix, s) {

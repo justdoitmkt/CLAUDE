@@ -116,6 +116,7 @@ const RUIDO_GL = `float hr2(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot
 float vr2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hr2(i), hr2(i + vec2(1., 0.)), f.x), mix(hr2(i + vec2(0., 1.)), hr2(i + vec2(1., 1.)), f.x), f.y); }
 `;
 function matCapas(o = {}) {
+  if (G.rap) return Rap.capas(o);
   const m = new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true }, o));
   m.onBeforeCompile = s => {
     s.uniforms.tapiz = { value: G.tapiz };
@@ -162,6 +163,7 @@ function matCapas(o = {}) {
 }
 // Modelos con foto (personas, autos, animales): relieve sacado de la propia textura, brillo y contraluz
 function lucir(m, bri = .25, dur = 18, rel = 1, previo) {
+  if (G.rap) { if (previo) m.onBeforeCompile = s => { previo(s); if (s.fragmentShader.includes('gBr')) s.fragmentShader = 'vec2 gBr = vec2(0.);\n' + s.fragmentShader; }; const k = 'luzR' + (previo ? previo.k || previo.toString().length : ''); m.customProgramCacheKey = () => k; return m; }
   m.onBeforeCompile = s => {
     if (previo) previo(s); s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', LUZ_BRILLO + '#include <shadowmap_pars_fragment>')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -369,10 +371,7 @@ const GRADO = [
 const Cielo = {
   init() {
     this.u = { cen: { value: C3(0, 0, 0) }, hor: { value: C3(0, 0, 0) }, sol: { value: new THREE.Vector3(0, 1, 0) }, csol: { value: C3(1, 1, 1) }, noche: { value: 0 }, t: { value: 0 }, rel: { value: new THREE.Vector3() } }; this.g = { so: [0, 0, 0], me: [1, 1, 1], lu: [1, 1, 1], k: 1, sa: 1, ex: 1 };
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 16), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
-      vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
-      fragmentShader: `varying vec3 d; uniform vec3 cen,hor,sol,csol,rel; uniform float noche,t;
+    const fr = `varying vec3 d; uniform vec3 cen,hor,sol,csol,rel; uniform float noche,t;
         ${RUIDO_GL}
         float fb(vec2 p){ float s=0.,a=.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<5;i++){ s+=a*vr2(p); p=m*p+3.1; a*=.5; } return s; }
         void main(){ vec3 v=normalize(d); float y=max(v.y,0.), dia=1.-noche;
@@ -396,7 +395,11 @@ const Cielo = {
           gl_FragColor=vec4(c,4000.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-        }`
+        }`;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 16), G.rap ? CieloR.init(fr, this.u) : new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
+      vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
+      fragmentShader: fr
     }));
     m.frustumCulled = false; m.renderOrder = 10; G.escena.add(m); this.m = m; // al final: sólo se calcula donde no hay nada delante
     this._a = C3(0, 0, 0);
@@ -410,7 +413,7 @@ const Cielo = {
     const alt = Math.sin(a * Math.PI), az = Math.cos(a * Math.PI);
     u.sol.value.set(az * .92, alt * .80 + .05, .60).normalize();
     const orilla = suave(0, .1, alt); G.sol.intensity = mez(A[4], B[4], t) * orilla;
-    G.hemi.color.lerpColors(A[5], B[5], t); G.hemi.groundColor.lerpColors(A[6], B[6], t); G.hemi.intensity = mez(A[7], B[7], t) * (1 + lim(this.noche * 1.6 - .3, 0, 1) * hv('noct', 1) / 100);
+    G.hemi.color.lerpColors(A[5], B[5], t); G.hemi.groundColor.lerpColors(A[6], B[6], t); G.hemi.intensity = mez(A[7], B[7], t) * (G.rap ? 1.42 : 1) * (1 + lim(this.noche * 1.6 - .3, 0, 1) * hv('noct', 1) / 100);
     this.noche = 1 - suave(5.2, 7, hora) + suave(18.6, 20.4, hora); u.noche.value = lim(this.noche, 0, 1);
     { const f = G.escena.fog, q = 1 - u.noche.value, w = u.sol.value, c = u.csol.value; f.color.copy(u.hor.value); f.near.set(w.x, w.y, w.z, 1.6 / G.bruma); AIRE[0] = c.r * q; AIRE[1] = c.g * q; AIRE[2] = c.b * q; const e = u.cen.value, h = u.hor.value; AIRE[8] = e.r * 1.25 + h.r * .34; AIRE[9] = e.g * 1.25 + h.g * .36; AIRE[10] = e.b * 1.15 + h.b * .42; }
     { let k = 0; while (k < GRADO.length - 2 && GRADO[k + 1][0] <= hora) k++; const a = GRADO[k], b = GRADO[k + 1], q = (hora - a[0]) / (b[0] - a[0]), g = this.g; for (let n = 0; n < 3; n++) { g.so[n] = mez(a[1][n], b[1][n], q); g.me[n] = mez(a[2][n], b[2][n], q); g.lu[n] = mez(a[3][n], b[3][n], q); } g.k = mez(a[4], b[4], q); g.sa = mez(a[5], b[5], q); g.ex = mez(a[6], b[6], q); }
@@ -423,34 +426,34 @@ const Cielo = {
 };
 
 async function iniciarGrafica(lienzo) {
-  const R = G.render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false });
+  const R = G.render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: Rap.suave(), powerPreference: 'high-performance', stencil: false });
   if (!R.capabilities.isWebGL2) throw new Error('Este navegador no ofrece WebGL 2');
   R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = 1; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false; R.autoClear = false; R.info.autoReset = false;
   G.escena = new THREE.Scene(); G.escena.fog = new THREE.Fog(0xc09060, 60, 1300); G.escena.fog.near = new THREE.Vector4(0, 1, 0, 1 / 620); G.escena.fog.far = AIRE; G.bruma = 1300;
   G.camara = new THREE.PerspectiveCamera(72, 2, .12, 2400); G.camara.rotation.order = 'YXZ';
   G.hemi = new THREE.HemisphereLight(0xffffff, 0x886644, 1); G.escena.add(G.hemi);
-  G.radioSombra = 44; G.tamSombra = 2048;
+  G.radioSombra = G.rap ? 38 : 44; G.tamSombra = G.rap ? 1024 : 2048;
   const s = G.sol = new THREE.DirectionalLight(0xffffff, 3); s.castShadow = true; s.shadow.mapSize.set(G.tamSombra, G.tamSombra); s.shadow.bias = -.0005; s.shadow.normalBias = .045;
   Object.assign(s.shadow.camera, { left: -G.radioSombra, right: G.radioSombra, top: G.radioSombra, bottom: -G.radioSombra, near: 1, far: 220 }); G.escena.add(s, s.target);
-  G.linterna = new THREE.SpotLight(0xfff0d0, 0, 46, .52, .55, 1.15); G.escena.add(G.linterna, G.linterna.target);
-  G.fogonazo = new THREE.PointLight(0xffb050, 0, 16, 1.6); G.lampara = new THREE.PointLight(0xffa040, 0, 13, 1.5); G.escena.add(G.fogonazo, G.lampara);
+  G.linterna = new THREE.SpotLight(0xfff0d0, 0, 46, .52, .55, 1.15); if (!G.rap) G.escena.add(G.linterna, G.linterna.target);
+  G.fogonazo = new THREE.PointLight(0xffb050, 0, 16, 1.6); G.lampara = new THREE.PointLight(0xffa040, 0, 13, 1.5); if (!G.rap) G.escena.add(G.fogonazo, G.lampara);
   // Texturas
   const [im, re] = await Promise.all(['texturas.jpg', 'relieve.jpg'].map(async n => aImagen(await recurso(n), 'image/jpeg'))), N = 512, S = N * N * 4;
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256 * 24; { const x = c.getContext('2d'); for (let k = 0; k < 24; k++) x.drawImage(im, k % 4 * N, (k >> 2) * N, N, N, 0, k * 256, 256, 256); } G.tira = c;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256 * 24; { const x = c.getContext('2d'); for (let k = 0; k < 24; k++) x.drawImage(im, k % 4 * 512, (k >> 2) * 512, 512, 512, 0, k * 256, 256, 256); } G.tira = c;
   // Color en rgb, relieve en alfa. Las imágenes vienen de arriba abajo: cada capa se voltea para que v crezca hacia arriba
-  const D = new Uint8Array(S * N_CAPAS), l = document.createElement('canvas'); l.width = l.height = N; const x = l.getContext('2d', { willReadFrequently: true }), lee = (i, k) => { x.drawImage(i, k % 4 * N, (k >> 2) * N, N, N, 0, 0, N, N); return new Uint32Array(x.getImageData(0, 0, N, N).data.buffer); };
+  const D = new Uint8Array(S * N_CAPAS), l = document.createElement('canvas'); l.width = l.height = N; const x = l.getContext('2d', { willReadFrequently: true }), lee = (i, k) => { x.drawImage(i, k % 4 * 512, (k >> 2) * 512, 512, 512, 0, 0, N, N); return new Uint32Array(x.getImageData(0, 0, N, N).data.buffer); };
   const D4 = new Uint32Array(D.buffer), Q = N * N, mete = (k, A, h) => { for (let y = 0; y < N; y++) { let a = y * N, o = k * Q + (N - 1 - y) * N; for (let i = 0; i < N; i++, a++, o++) D4[o] = (A[a] & 0xffffff) | (h(a) << 24); } };
   for (let k = 0; k < 24; k++) { const A = lee(im, k), B = lee(re, k); mete(k, A, a => B[a] & 255); if (k % 6 === 5) await espera(0); }
   capasExtra(im).forEach((d, i) => { let m = 0; for (let q = 1; q < d.length; q += 64) m += d[q]; m /= d.length / 64; const A = new Uint32Array(d.buffer); mete(24 + i, A, a => lim(128 + (d[a * 4 + 1] - m) * .55, 0, 255) | 0); });
-  const t = G.tapiz = new THREE.DataArrayTexture(D, N, N, N_CAPAS); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.onUpdate = () => { t.image.data = null; }; t.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+  const t = G.tapiz = new THREE.DataArrayTexture(D, N, N, N_CAPAS); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.onUpdate = () => { t.image.data = null; }; t.anisotropy = Math.min(G.rap ? 2 : 4, R.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
   G.mat = matCapas(); G.matDoble = matCapas({ side: THREE.DoubleSide });
   G.matVidrio = mezclaT(new THREE.MeshLambertMaterial({ color: 0x9fb4a8, opacity: .32, depthWrite: false }));
   G.cajas = new Partes(new THREE.BoxGeometry(1, 1, 1), 900); { const v = new THREE.LatheGeometry([[0, -.5], [.56, -.5], [.56, -.44], [.46, -.42], [.46, -.38], [.5, -.35], [.5, .28], [.36, .38], [.36, .5], [.28, .5], [.28, .1], [0, .1]].map(q => new THREE.Vector2(q[0], q[1])), 10); v.rotateX(Math.PI / 2); G.vainas = new Partes(v.toNonIndexed(), 50); }
-  Cielo.init(); Part.init(); Marcas.init(); Sangre.init(); Hierba.init(); Humo.init(); Chis.init(); Esq.init(); Motas.init(); Rasante.init(); Vida.init(); Sombras.init(); Ritmo.ini(); Post.init();
+  Cielo.init(); Part.init(); Marcas.init(); Sangre.init(); Hierba.init(); Humo.init(); Chis.init(); Esq.init(); Motas.init(); Rasante.init(); Vida.init(); Sombras.init(); if (G.rap) Redonda.init(); Ritmo.ini(); Post.init();
   G.A = new Malla(110000); G.B = new Malla(140000); G.Cc = new Malla(12000);
 }
 function ajustarLienzo() {
-  const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 3); G.ancho = w; G.alto = h; const q = lim(Ritmo.esc(d), .5, d);
+  const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 3); G.ancho = w; G.alto = h; const q = lim(Ritmo.esc(d), G.rap ? .3 : .5, d);
   if (Post.on) { if (G.render.getPixelRatio() !== d || Post.w0 !== w || Post.h0 !== h) { Post.w0 = w; Post.h0 = h; G.render.setPixelRatio(d); G.render.setSize(w, h, false); } const k = Math.max(q, lim(Ritmo.cubo(d), .5, d)); Post.talla(Math.round(w * k), Math.round(h * k)); Post.marco(Math.round(w * q), Math.round(h * q)); } else { G.render.setPixelRatio(q); G.render.setSize(w, h, false); }
   G.camara.aspect = w / h; G.camara.updateProjectionMatrix(); Part.mat.uniforms.alto.value = Motas.u.alto.value = h * q * .9;
 }

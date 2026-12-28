@@ -12,7 +12,7 @@ const Aire = {
     this.x = Math.cos(a) * this.f; this.z = Math.sin(a) * this.f; this.ox += this.x * dt; this.oz += this.z * dt; this.fase += dt * (1.1 + this.raf * 2.2);
     // Nubes: su sombra corre por el terreno
     const N = this.nu; N[0] -= dt * .021 * Math.cos(a); N[1] -= dt * .021 * Math.sin(a); N[2] -= dt * .034; N[3] += dt * .012; AIRE[12] = N[0]; AIRE[13] = N[1]; AIRE[14] = N[2]; AIRE[15] = N[3];
-    AIRE[6] = mez(.70, .45, noche) * (1 - T) * suave(.12, .34, Cielo.u.sol.value.y); { const nf = this.r(P.x * .0061 + N[0], P.z * .0061 + N[1]) * .66 + this.r(P.x * .0163 + N[2], P.z * .0163 + N[3]) * .34, v = 1 - AIRE[6] * suave(.46, .62, nf); this.sol = mez(this.sol, v, 1 - Math.exp(-dt * 5)); }
+    AIRE[6] = G.rap ? 0 : mez(.70, .45, noche) * (1 - T) * suave(.12, .34, Cielo.u.sol.value.y); { const nf = this.r(P.x * .0061 + N[0], P.z * .0061 + N[1]) * .66 + this.r(P.x * .0163 + N[2], P.z * .0163 + N[3]) * .34, v = 1 - AIRE[6] * suave(.46, .62, nf); this.sol = mez(this.sol, v, 1 - Math.exp(-dt * 5)); }
     // Polvo bajo: más de madrugada, al atardecer y con ráfaga
     const h = J.hora, ba = Math.max(suave(4.8, 6.4, h) * suave(9.4, 7.2, h), suave(16.6, 18.6, h) * suave(21, 19.4, h)); AIRE[3] = (.0011 + ba * .0024 + this.raf * .0011 + T * .012) * (ciu ? 1.25 : 1); AIRE[4] = .075;
     if (T > .01) { const k = T * .85, d = 1 - noche * .8; AIRE[8] = mez(AIRE[8], .42 * d, k); AIRE[9] = mez(AIRE[9], .2 * d, k); AIRE[10] = mez(AIRE[10], .08 * d, k); for (let i = 0; i < 3; i++) AIRE[i] *= 1 - k; }
@@ -26,7 +26,7 @@ const Aire = {
   // Lámparas del mundo: cada quien pide la suya y se quedan las ocho que más pesan cerca de ti
   lamp(x, y, z, al, r, g, b, fu = 1) { const d = Math.hypot(x - P.x, y - P.y - 1, z - P.z); if (d > al + 60) return; let L = this.c[this.n]; if (!L) L = this.c[this.n] = {}; this.n++; L.x = x; L.y = y; L.z = z; L.al = al; L.r = r; L.g = g; L.b = b; L.fu = fu; L.p = d / al; },
   fin() {
-    const n = this.n, l = this.c; this.n = 0; if (this.c.length > n) this.c.length = n; l.sort((a, b) => a.p - b.p); const k = Math.min(n, Ritmo.modo === 2 ? 3 : N_LAMP), de = mez(this.de ?? 1, P.dentroD ? .12 : 1, .08); this.de = de; AIRE[7] = k;
+    const n = this.n, l = this.c; this.n = 0; if (this.c.length > n) this.c.length = n; l.sort((a, b) => a.p - b.p); const k = Math.min(n, Ritmo.modo >= 2 ? 3 : N_LAMP), de = mez(this.de ?? 1, P.dentroD ? .12 : 1, .08); this.de = de; AIRE[7] = k;
     for (let i = 0; i < k; i++) { const L = l[i], o = 16 + i * 8, q = (L.fu ? de : 1) * (i === N_LAMP - 1 && n > N_LAMP ? .4 : 1); AIRE[o] = L.x; AIRE[o + 1] = L.y; AIRE[o + 2] = L.z; AIRE[o + 3] = L.al; AIRE[o + 4] = L.r * q; AIRE[o + 5] = L.g * q; AIRE[o + 6] = L.b * q; }
   }
 };
@@ -76,7 +76,7 @@ const Humo = {
     const l = this.l, c = G.camara.position; for (let i = l.length - 1; i >= 0; i--) { const p = l[i]; p.v -= dt; if (p.v <= 0) { l[i] = l[l.length - 1]; l.pop(); this.libre.push(p); continue; } const f = Math.exp(-dt * p.fr), w = 1 - f; p.vx = p.vx * f + Aire.x * p.vie * w; p.vz = p.vz * f + Aire.z * p.vie * w; p.vy = p.vy * f + p.sub * w; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.s += p.cre * dt; p.cre *= Math.exp(-dt * .9); p.rot += p.gi * dt; p.d = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2; }
     l.sort((a, b) => b.d - a.d); const n = l.length, A = this.a, B = this.b, C_ = this.cc;
     for (let i = 0; i < n; i++) { const p = l[i], o = i * 4, u = 1 - p.v / p.V, al = p.a * suave(0, p.ent, u) * (1 - u) ** .8; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.s; B[o] = p.rot; B[o + 1] = p.k; B[o + 2] = p.es; B[o + 3] = lim((p.y - p.su) / Math.max(.05, p.s), -2, 2); C_[o] = p.r; C_[o + 1] = p.g; C_[o + 2] = p.b; C_[o + 3] = Math.floor(lim(p.ca * Math.exp(-u * p.V * p.en), 0, 6) * 16) + lim(al, 0, .98); }
-    this.g.instanceCount = n; this.m.visible = n > 0; for (const k of ['ia', 'ib', 'ic']) { const q = this.g.attributes[k]; q.needsUpdate = true; q.updateRange.offset = 0; q.updateRange.count = n * 4; }
+    this.g.instanceCount = n; this.m.visible = n > 0; for (const k of ['ia', 'ib', 'ic']) { const q = this.g.attributes[k]; q.needsUpdate = true; q._updateRange.offset = 0; q._updateRange.count = n * 4; }
     const U = this.u, h = G.hemi, s = G.sol, k = h.intensity / Math.PI; U.cie.value.copy(h.color).multiplyScalar(k); U.sue.value.copy(h.groundColor).multiplyScalar(k); U.sol.value.copy(s.color).multiplyScalar(s.intensity / Math.PI * Aire.sol * (P.dentroD ? .25 : 1)); U.ls.value.copy(Cielo.u.sol.value);
   },
   limpiar() { for (const p of this.l) this.libre.push(p); this.l.length = 0; }
@@ -103,7 +103,7 @@ const Motas = {
     const U = this.u, c = G.camara.position, d = P.dentroD && !P.auto, n = lim(Cielo.noche, 0, 1), k = d ? .10 : 1; U.t.value += dt; U.cam.value.copy(c);
     this.ox = (this.ox || 0) + Aire.x * k * dt * .55; this.oz = (this.oz || 0) + Aire.z * k * dt * .55; this.oy -= dt * (d ? .02 : J.uc ? .16 : .03); U.off.value.set(this.ox, this.oy, this.oz); if (d) U.caja.value.set(11, 5, 11); else U.caja.value.set(24, 10, 24);
     U.vi.value.set(Aire.x * k - P.vx * .5, 0, Aire.z * k - P.vz * .5); U.sol.value.copy(Cielo.u.sol.value); const q = G.sol.intensity * Aire.sol * (d ? .22 : 1) * .10; U.cs.value.copy(G.sol.color).multiplyScalar(q); U.ca.value.copy(G.hemi.color).multiplyScalar(G.hemi.intensity * .16); if (d || n > .5 && P.lin) { const w = P.lin ? .5 : 0; U.ca.value.r += w; U.ca.value.g += w * .85; U.ca.value.b += w * .62; }
-    U.op.value = (d ? .40 : .30 + Aire.raf * .34 + J.tol * .3) * (P.auto ? .5 : 1); this.g.setDrawRange(0, Ritmo.modo === 2 ? 160 : this.N);
+    U.op.value = (d ? .40 : .30 + Aire.raf * .34 + J.tol * .3) * (P.auto ? .5 : 1); this.g.setDrawRange(0, G.rap ? 70 : Ritmo.modo === 2 ? 160 : this.N);
   }
 };
 
@@ -133,10 +133,10 @@ const Rasante = {
     this.m.frustumCulled = false; this.m.renderOrder = 4; g.instanceCount = 0; G.escena.add(this.m); this.g = g;
   },
   paso(dt) {
-    const l = this.l, fu = lim((Aire.raf - .12) / .88, 0, 1), max = Ritmo.modo === 2 ? 12 : this.N, a = Math.atan2(Aire.z, Aire.x);
+    const l = this.l, fu = lim((Aire.raf - .12) / .88, 0, 1), max = Ritmo.modo >= 2 ? 12 : this.N, a = Math.atan2(Aire.z, Aire.x);
     this.q = (this.q || 0) + dt * (1 + fu * 15); while (this.q > 1) { this.q--; if (l.length >= max || (P.dentroD && !P.auto)) continue; const b = Math.random() * TAU, d = 5 + Math.random() ** .7 * 44, x = P.x + Math.cos(b) * d, z = P.z + Math.sin(b) * d; if (Sec.edificio(x, z, 1.5) || (J.uc && Math.random() < .45)) continue; l.push({ x, z, a: a + (Math.random() - .5) * .3, L: 3.5 + Math.random() * 4.5, w: .9 + Math.random() * 1.6, v: 0, V: 1.6 + Math.random() * 1.8, s: Math.random() * 50, o: .30 + Math.random() * .34 }); }
     let n = 0; const A = this.a, B = this.b, H = this.h; for (let i = l.length - 1; i >= 0; i--) { const p = l[i]; p.v += dt; const u = p.v / p.V; if (u >= 1) { l.splice(i, 1); continue; } const ve = Aire.f * .95, c = Math.cos(p.a), s = Math.sin(p.a); p.x += c * ve * dt; p.z += s * ve * dt; p.s += dt * ve * .45; if (Sec.edificio(p.x + c * p.L, p.z + s * p.L, .3)) { p.v += dt * 4; } const o = n * 4; n++; A[o] = p.x; A[o + 2] = p.z; A[o + 3] = p.a; B[o] = p.L; B[o + 1] = p.w; B[o + 2] = Math.sin(u * Math.PI) * p.o * (.35 + fu * .75); B[o + 3] = p.s; for (let k = 0; k < 4; k++) { const e = (k / 1.5 - 1) * p.L; H[o + k] = suelo(p.x + c * e, p.z + s * e) + (J.uc ? .16 : 0); } }
-    this.g.instanceCount = n; this.m.visible = n > 0; for (const k of ['ia', 'ib', 'ih']) { const q = this.g.attributes[k]; q.needsUpdate = true; q.updateRange.offset = 0; q.updateRange.count = n * 4; }
+    this.g.instanceCount = n; this.m.visible = n > 0; for (const k of ['ia', 'ib', 'ih']) { const q = this.g.attributes[k]; q.needsUpdate = true; q._updateRange.offset = 0; q._updateRange.count = n * 4; }
     const h = G.hemi, s = G.sol, k = s.intensity * .22 * Aire.sol, m = h.intensity * .26; this.u.col.value.setRGB(.88 * (s.color.r * k + h.color.r * m), .70 * (s.color.g * k + h.color.g * m), .50 * (s.color.b * k + h.color.b * m));
   },
   limpiar() { this.l.length = 0; }
@@ -155,7 +155,7 @@ const Chis = {
   abre(x, y, z, dx, dy, dz, n, v, ab, dur = .45) { const s = suelo(x, z); for (let i = 0; i < n; i++) { const w = v * (.35 + Math.random() * .9); this.pon(x, y, z, (dx + (Math.random() - .5) * ab) * w, (dy + (Math.random() - .5) * ab) * w + .6, (dz + (Math.random() - .5) * ab) * w, dur * (.4 + Math.random()), .004 + Math.random() * .005, s); } },
   paso(dt) {
     const l = this.l, A = this.a, B = this.b; for (let i = l.length - 1; i >= 0; i--) { const p = l[i]; p.v -= dt; if (p.v <= 0) { l[i] = l[l.length - 1]; l.pop(); this.libre.push(p); continue; } p.vy -= 13 * dt; const f = Math.exp(-dt * 1.4); p.vx *= f; p.vz *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.su + .02 && p.vy < 0) { p.y = p.su + .02; p.vy *= -.38; p.vx *= .6; p.vz *= .6; } }
-    const n = l.length; for (let i = 0; i < n; i++) { const p = l[i], o = i * 4, k = .022; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.an; B[o] = p.vx * k; B[o + 1] = p.vy * k; B[o + 2] = p.vz * k; B[o + 3] = p.v / p.V; } this.g.instanceCount = n; this.m.visible = n > 0; for (const k of ['ia', 'ib']) { const q = this.g.attributes[k]; q.needsUpdate = true; q.updateRange.offset = 0; q.updateRange.count = n * 4; }
+    const n = l.length; for (let i = 0; i < n; i++) { const p = l[i], o = i * 4, k = .022; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = p.an; B[o] = p.vx * k; B[o + 1] = p.vy * k; B[o + 2] = p.vz * k; B[o + 3] = p.v / p.V; } this.g.instanceCount = n; this.m.visible = n > 0; for (const k of ['ia', 'ib']) { const q = this.g.attributes[k]; q.needsUpdate = true; q._updateRange.offset = 0; q._updateRange.count = n * 4; }
   }
 };
 // ───────── Esquirlas: pedazos sólidos de pared, tabla o tierra que ruedan y se quedan un momento ─────────

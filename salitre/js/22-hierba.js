@@ -33,7 +33,7 @@ const Hierba = {
     const n = (2 * this.R + 1) ** 2, K = this.K = [ // geometría, por lote, alcance, viento
       { g: this.mata(11, .46, .30, .023, 5), m: this.mat(1, .55), n: 36 }, { g: this.mata(12, .24, .24, .019, 8), m: this.mat(.86, .35), n: 22 }, { g: this.copa(150, 3, false), m: this.mat(1.15, .06), n: 2 }, { g: this.copa(120, 9, true), m: this.mat(1.15, .04), n: 2 }];
     { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, c = p.count, k = new Uint8Array(c * 4), w = new Uint8Array(c * 4).fill(255); for (let i = 0; i < c; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = .78 + .34 * h01(Math.round(x * 9), Math.round(y * 9), Math.round(z * 9)); p.setXYZ(i, x * q, y * q * .62, z * q); k[i * 4] = k[i * 4 + 1] = T.ROCA; } g.computeVertexNormals(); g.setAttribute('capa', new THREE.BufferAttribute(k, 4)); g.setAttribute('color', new THREE.BufferAttribute(w, 4, true)); K.push({ g, m: G.mat, n: 12, piedra: 1 }); }
-    for (const q of K) { q.max = q.n * n; const m = q.i = new THREE.InstancedMesh(q.g, q.m, q.max); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.max * 3).fill(1), 3); m.instanceMatrix.array.fill(0); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; G.escena.add(m); }
+    if (G.rap) { K[0].n = 13; K[0].g = this.mata(6, .46, .30, .034, 5); K[4].n = 5; } for (const q of K) { q.max = q.n * n; const m = q.i = new THREE.InstancedMesh(q.g, q.m, q.max); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(q.max * 3).fill(1), 3); m.instanceMatrix.array.fill(0); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; G.escena.add(m); }
     this.libre = []; for (let i = 0; i < n; i++) this.libre.push(i);
   },
   limpia() { this.lote.clear(); this.cola.length = 0; this.libre = []; for (let i = 0; i < (2 * this.R + 1) ** 2; i++) this.libre.push(i); if (this.K) for (const q of this.K) { q.i.instanceMatrix.array.fill(0); trozo(q.i.instanceMatrix, 0, q.max * 16); } this.cx = null; },
@@ -54,7 +54,7 @@ const Hierba = {
     }); return true;
   },
   paso(x, y, z, t) {
-    const po = Ritmo.modo === 2 || Ritmo.modo === 0 && Ritmo.e < (this.po ? .56 : .47); if (po !== this.po) { this.po = po; this.K[1].i.visible = this.K[3].i.visible = !po; }
+    const po = Ritmo.modo >= 2 || Ritmo.modo === 0 && Ritmo.e < (this.po ? .56 : .47); if (po !== this.po) { this.po = po; this.K[1].i.visible = this.K[3].i.visible = !po; }
     this.u.vt.value = t; this.u.jug.value.set(x, y, z); const L = this.L, R = this.R, cx = Math.floor(x / L), cz = Math.floor(z / L), k = cx + ',' + cz + ',' + SEMILLA; if (this.sem !== SEMILLA) { this.sem = SEMILLA; this.limpia(); }
     if (k !== this.cx) { this.cx = k; for (const [q, v] of this.lote) if (Math.abs(v.x - cx) > R || Math.abs(v.z - cz) > R) { this.lote.delete(q); this.libre.push(v.s); this.vacia(v.s); } this.cola.length = 0; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (!this.lote.has((cx + i) + ',' + (cz + j))) this.cola.push([cx + i, cz + j, i * i + j * j]); this.cola.sort((a, b) => b[2] - a[2]); }
     for (let n = 0; n < 2 && this.cola.length; n++) { const [a, b, d] = this.cola.pop(), s = this.libre.pop(); if (s === undefined) return; if (this.siembra(a, b, s)) this.lote.set(a + ',' + b, { x: a, z: b, s }); else { this.libre.push(s); this.cola.unshift([a, b, d]); return; } }

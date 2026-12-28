@@ -1,6 +1,6 @@
 'use strict';
 // ───────── Sectores: terreno, calles, decorado, colisiones y horizonte ─────────
-const RADS = 4;             // radio de sectores cargados
+let RADS = 4;             // radio de sectores cargados
 let mod = {};               // cambios persistentes del mundo: id → estado
 
 class Rejilla { // 16×16 celdas de 4 m por sector

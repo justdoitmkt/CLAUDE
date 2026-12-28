@@ -177,7 +177,7 @@ const Vida = {
   moscas(dt) { if (Math.random() > dt * 14) return; for (const c of Ent.cue) if (c.cae > 14) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < 9) { const a = Math.random() * TAU; Part.una(c.x + Math.cos(a) * .5, c.y + .3 + Math.random() * .6, c.z + Math.sin(a) * .5, Math.cos(a + 2) * 2.2, (Math.random() - .4) * 1.4, Math.sin(a + 2) * 2.2, .015, .014, .012, .9, .016, .7, 0); return; } } },
 
   paso(dt) {
-    const h = J.hora; Post.calor = suave(9.5, 12.5, h) * suave(18.2, 16, h) * (1 - J.tol) * (P.dentroD && !P.auto ? 0 : 1) * (Ritmo.modo === 2 ? 0 : 1);
+    const h = J.hora; Post.calor = suave(9.5, 12.5, h) * suave(18.2, 16, h) * (1 - J.tol) * (P.dentroD && !P.auto ? 0 : 1) * (Ritmo.modo >= 2 ? 0 : 1);
     this.uv.fase.value = Aire.fase; this.uv.ra.value = Aire.raf; this.rodadoras(dt); this.aves(dt); this.papeles(dt); this.remolino(dt); this.molinos(dt); this.columnas(dt); this.ventanas(dt); this.lumbres(dt); this.relampago(dt); this.moscas(dt); Aire.fin(); Humo.paso(dt); Chis.paso(dt); Esq.paso(dt); Motas.paso(dt); Rasante.paso(dt);
   }
 };

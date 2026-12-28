@@ -156,7 +156,7 @@ const Nav = {
   N: 100, C: .5, cs: new Map(), cub: Array.from({ length: 48 }, () => []),
   campo(k, x, z, y, sx, sz, piso0, t, vida) { // k clave, (x,z) centro, y nivel, (sx,sz) semilla
     let f = this.cs.get(k); if (f && t - f.t < f.vida) return f; if (!f) { f = { d: new Uint16Array(this.N * this.N), c: new Uint8Array(this.N * this.N) }; this.cs.set(k, f); if (this.cs.size > 14) { let v = null, m = 1e9; for (const [q, g] of this.cs) if (q !== k && g.t < m) { m = g.t; v = q; } this.cs.delete(v); } }
-    const N = this.N, C = this.C, X = f.x = Math.floor(x / C) * C - N * C / 2, Z = f.z = Math.floor(z / C) * C - N * C / 2, c = f.c.fill(1), d = f.d.fill(65535); f.t = t; f.vida = vida || .42 + Math.random() * .2;
+    const N = this.N, C = this.C, X = f.x = Math.floor(x / C) * C - N * C / 2, Z = f.z = Math.floor(z / C) * C - N * C / 2, c = f.c.fill(1), d = f.d.fill(65535); f.t = t; f.vida = vida || (G.rap ? .8 : .42) + Math.random() * .2;
     choques(X, Z, X + N * C, Z + N * C, B => {
       const by = piso0 ? suelo((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2) : y; if (B.y0 > by + 1.45 || B.y1 < by + .58) return;
       const v = B.t === 'puerta' ? 14 : B.t === 'vent' ? 22 : 0, m = v ? 0 : .24, a = lim(Math.floor((B.x0 - m - X) / C + .35), 0, N), b = lim(Math.ceil((B.x1 + m - X) / C - .35), 0, N), e = lim(Math.floor((B.z0 - m - Z) / C + .35), 0, N), g = lim(Math.ceil((B.z1 + m - Z) / C - .35), 0, N);
@@ -338,7 +338,8 @@ const Ent = {
     for (let i = L.length - 1; i >= 0; i--) {
       const e = L[i]; if (!e) continue; if (e.rem !== undefined) { if (!Eq.titere(e, i, dt)) continue; if (e.est === 'rina' && e.d < 70) rin++; if (e.est === 'caza' && e.d < 38) hos++; if (e.t.jefe && e.est === 'caza') jefe = e; continue; } const dx = P.x - e.x, dz = P.z - e.z, d = e.d = Math.hypot(dx, dz); e.dy = P.y - e.y;
       if (this.sobra(e, d, dt)) { this.quitar(e, i); continue; }
-      this.pensar(e, dt); if (e.hp <= 0) continue; if (e.est === 'rina' && d < 70) rin++; if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
+      // En modo rendimiento, los que están lejos y sin pleito piensan un cuadro sí y otro no, con el tiempo completo
+      if (G.rap && d > 34 && e.est !== 'caza' && e.est !== 'rina') { e.dtM = (e.dtM || 0) + dt; if ((this.fr + e.id) & 1) continue; this.pensar(e, Math.min(.12, e.dtM)); } else this.pensar(e, dt); e.dtM = 0; if (e.hp <= 0) continue; if (e.est === 'rina' && d < 70) rin++; if (e.est === 'caza' && d < 60) { hos++; if (e.ve) ve = true; } if (e.t.jefe && e.est === 'caza') jefe = e;
       // Fuera de tu vista y sin sombra cerca, la postura se calcula uno de cada cuatro cuadros; lo que piensa y hace, siempre
       if (d > 16 && !Inst.cabe(e.x, e.y + 1, e.z, 3)) { e.dtP = (e.dtP || 0) + dt; if ((this.fr + e.id) % 4) continue; const q = e.dtP; e.dtP = 0; this.pose(e, q); } else { const q = dt + (e.dtP || 0); e.dtP = 0; this.pose(e, q); }
     }
@@ -697,7 +698,7 @@ function explota(x, y, z, r, dmg, o = {}) {
 }
 // Explosión por etapas: destello, bola de fuego, anillo de polvo pegado al suelo, escombro y una columna que se lleva el viento
 function estalla(x, y, z, r) {
-  const s = Math.max(suelo(x, z), y - 1.2), k = r / 6, R = Math.random, d = Math.hypot(x - P.x, z - P.z), li = Ritmo.modo === 2 ? .5 : 1; Part.una(x, y + .5, z, 0, 0, 0, 30, 20, 10, 1, 5 * k, .06, 0, 30); Part.una(x, y + .5, z, 0, 0, 0, 9, 4, 1.2, .7, 3.4 * k, .16, 0, 9);
+  const s = Math.max(suelo(x, z), y - 1.2), k = r / 6, R = Math.random, d = Math.hypot(x - P.x, z - P.z), li = Ritmo.modo >= 2 ? .5 : 1; Part.una(x, y + .5, z, 0, 0, 0, 30, 20, 10, 1, 5 * k, .06, 0, 30); Part.una(x, y + .5, z, 0, 0, 0, 9, 4, 1.2, .7, 3.4 * k, .16, 0, 9);
   for (let i = 0; i < 11 * li; i++) { const a = R() * TAU, b = R(), v = 4 + R() * 6; Humo.pon(x + Math.cos(a) * .4, y + .3 + b * .4, z + Math.sin(a) * .4, { vx: Math.cos(a) * v * (1 - b * .5), vy: 1.5 + b * 7, vz: Math.sin(a) * v * (1 - b * .5), fr: 4.2, sub: 1, tam: (.55 + R() * .4) * k, cre: (2.2 + R() * 1.6) * k, dur: .9 + R() * .7, a: .97, ca: 5 + R(), en: 2.6, r: .12, g: .10, b: .09, vie: .2, ent: .015 }); }
   for (let i = 0; i < 13 * li; i++) { const a = i / 13 / li * TAU + R() * .4, v = 9 + R() * 5; Humo.pon(x + Math.cos(a) * .7, s + .25, z + Math.sin(a) * .7, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: .5, fr: 2.7, sub: .1, tam: .5 * k, cre: 1.9 * k, dur: 1.9 + R() * 1.4, a: .5, r: .68, g: .53, b: .38, sue: s, vie: .5, ent: .03 }); }
   for (let i = 0; i < 8 * li; i++) Humo.pon(x + (R() - .5), y + .7 + i * .22, z + (R() - .5), { vx: (R() - .5) * 1.4, vy: 2.5 + R() * 2.4, vz: (R() - .5) * 1.4, fr: 1.1, sub: 1 + i * .12, tam: (.6 + R() * .4) * k, cre: 1.15 * k, dur: 4.5 + R() * 4, a: .55, ca: i < 4 ? 2.4 : 0, en: 3, r: .17, g: .15, b: .135, vie: .75, ent: .06 });

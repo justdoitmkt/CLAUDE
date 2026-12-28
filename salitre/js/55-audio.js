@@ -13,7 +13,7 @@ const Son = {
     this.efe = g(this.vol.efe); this.efe.connect(this.lp); this.mus = g(this.vol.mus); this.mus.connect(this.patoM); this.patoM.connect(this.maestro); this.voz = g(this.vol.voz); this.voz.connect(this.maestro); this.amb = g(.8); this.amb.connect(this.patoA); this.patoA.connect(this.lp);
     // Reverberación sintética: interior (cuarto) y exterior (cañón)
     const ir = (s, d, br) => { const n = C.sampleRate * s | 0, b = C.createBuffer(2, n, C.sampleRate); for (let c = 0; c < 2; c++) { const a = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const w = (Math.random() * 2 - 1) * Math.pow(1 - i / n, d); l += (w - l) * br; a[i] = l; } } const v = C.createConvolver(); v.buffer = b; return v; };
-    this.rvI = ir(.55, 2.4, .5); this.rvE = ir(1.9, 3.4, .22); this.gI = g(0); this.gE = g(.35); this.env = g(1); this.env.connect(this.rvI); this.env.connect(this.rvE); this.rvI.connect(this.gI); this.rvE.connect(this.gE); this.gI.connect(this.lp); this.gE.connect(this.lp);
+    this.rvI = ir(G.rap ? .3 : .55, 2.4, .5); this.rvE = ir(G.rap ? .9 : 1.9, 3.4, .22); this.gI = g(0); this.gE = g(.35); this.env = g(1); this.env.connect(this.rvI); this.env.connect(this.rvE); this.rvI.connect(this.gI); this.rvE.connect(this.gE); this.gI.connect(this.lp); this.gE.connect(this.lp);
     C.resume(); const s = C.createBufferSource(); s.buffer = C.createBuffer(1, 1, 22050); s.connect(C.destination); s.start();
     this.cargar();
   },

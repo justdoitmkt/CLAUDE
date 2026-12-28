@@ -7,34 +7,35 @@ const Ritmo = {
   e: .77, base: 1000 / 60, v: [], dib: null, fps: 60, deu: 0, modo: 0, js: 0, C: [1, .85, .7, .56, .43], cu: 0,
   ta: 0, tb: 0, ma: 0, nm: 0, bien: 0, esp: 2500, techo: 1, tTe: 0, dTe: 45000, subi: 1e9, bajo: 1e9, pru: null, quieto: 0, hol: 0, nh: 0, sabe: false, chico: 0,
   // Píxeles por punto para una pantalla de densidad d
-  esc(d) { return this.modo === 1 ? d : Math.max(Math.min(d, 1), d * (this.modo === 2 ? .5 : this.e)); },
+  esc(d) { if (G.rap) return Math.min(d, Math.sqrt(Rap.PX / (innerWidth * innerHeight)) * this.e); return this.modo === 1 ? d : Math.max(Math.min(d, 1), d * (this.modo === 2 ? .5 : this.e)); },
   // Tamaño de memoria donde cabe la imagen de ahora
   cubo(d) { return this.modo ? this.esc(d) : Math.max(Math.min(d, 1), d * this.C[this.cu]); },
   cabe(e) { let i = this.C.length - 1; while (i > 0 && this.C[i] < e - 1e-6) i--; return i; },
   oclusion() { return this.modo === 1 || (this.modo === 2 ? false : this.e > .46); },
   redondea(m) { for (const h of [120, 90, 60, 40, 30, 24]) if (Math.abs(m - 1000 / h) < 1000 / h * .07) return 1000 / h; return m; },
   mediana(v) { const a = v.slice().sort((x, y) => x - y); return a[a.length >> 1]; },
-  limitado() { return this.base > 24; },
+  limitado() { return !G.rap && this.base > 24; },
+  fija() { return !G.rap && this.modo > 0; }, piso() { return G.rap ? .72 : .43; },
   calma() { return !(Ent.hostiles > 0) && !C.fuego && !C.ads; },
-  pon(e) { this.e = lim(e, .43, 1); const k = this.cabe(this.e); if (k < this.cu) this.cu = k; this.ta = 0; this.ma = this.nm = 0; this.salta = 4; ajustarLienzo(); this.guar = true; },
-  ini() { try { const k = +localStorage.getItem('salitre_esc'); if (k) this.e = lim(k, .5, 1); } catch (e) { } this.cu = this.cabe(this.e); document.addEventListener('visibilitychange', () => { this.v.length = 0; this.salta = 20; this.pru = null; this.ta = this.bien = 0; if (this.guar) { this.guar = false; try { localStorage.setItem('salitre_esc', this.e.toFixed(3)); } catch (e) { } } }); },
+  pon(e) { this.e = lim(e, this.piso(), G.rap ? 1.35 : 1); const k = this.cabe(this.e); if (k < this.cu) this.cu = k; this.ta = 0; this.ma = this.nm = 0; this.salta = 4; ajustarLienzo(); this.guar = true; },
+  ini() { try { const k = +localStorage.getItem(G.rap ? 'salitre_escR' : 'salitre_esc'); if (k) this.e = lim(k, .5, G.rap ? 1.2 : 1); } catch (e) { } this.cu = this.cabe(this.e); document.addEventListener('visibilitychange', () => { this.v.length = 0; this.salta = 20; this.pru = null; this.ta = this.bien = 0; if (this.guar) { this.guar = false; try { localStorage.setItem(G.rap ? 'salitre_escR' : 'salitre_esc', this.e.toFixed(3)); } catch (e) { } } }); },
   // Tiempo del cuadro ajustado al latido de la pantalla: quita el temblor del reloj sin perder el tiempo real
   paso(ms) { const b = this.base, n = Math.max(1, Math.round(ms / b)); let d = Math.abs(ms - n * b) < b * .24 ? n * b : ms; this.deu += ms - d; const c = lim(this.deu * .1, -.5, .5); this.deu -= c; return d + c; },
   mide(ms, dib) {
     if (dib !== this.dib) { this.dib = dib; this.v.length = 0; this.salta = 8; this.ta = 0; } if (ms > 220) { this.v.length = 0; this.ta = 0; return; } if (this.salta > 0) { this.salta--; return; }
-    const v = this.v; v.push(ms); if (!dib) { if (v.length >= 45) { this.base = this.redondea(this.mediana(v)); v.length = 0; } return; }
-    if (v.length >= 20) { let T = 0; for (const q of v) T += q; if (T >= 1500) { const med = this.mediana(v); this.fps = 1000 * v.length / T; v.length = 0; if (med < this.base * .8) this.base = this.redondea(med); } }
-    if (!this.modo) this.dinamica(ms);
+    const v = this.v; v.push(ms); if (!dib) { if (G.rap) { v.length = 0; return; } if (v.length >= 45) { this.base = this.redondea(this.mediana(v)); v.length = 0; } return; }
+    if (v.length >= 20) { let T = 0; for (const q of v) T += q; if (T >= 1500) { const med = this.mediana(v); this.fps = 1000 * v.length / T; v.length = 0; if (!G.rap && med < this.base * .8) this.base = this.redondea(med); } }
+    if (!this.fija()) this.dinamica(ms);
   },
   // Resolución dinámica: baja un poco en décimas de segundo cuando la tarjeta gráfica se atrasa y sube a pasitos sólo si le sobra tiempo
   dinamica(ms) {
-    const b = Math.max(this.base, 1000 / 60), tarde = ms > b * 1.3 && this.js < b * .85; this.ta = this.ta * .93 + (tarde ? 1 : 0); this.tb = this.tb * .75 + (tarde ? .25 : 0); this.ma += ms; this.nm++; this.subi += ms; this.bajo += ms; this.quieto -= ms; if ((this.tTe -= ms) < 0) this.techo = 1; this.bien = tarde ? 0 : this.bien + ms;
+    const b = Math.max(this.base, 1000 / 60), tarde = ms > b * 1.3 && this.js < b * .85; this.ta = this.ta * .93 + (tarde ? 1 : 0); this.tb = this.tb * .75 + (tarde ? .25 : 0); this.ma += ms; this.nm++; this.subi += ms; this.bajo += ms; this.quieto -= ms; if ((this.tTe -= ms) < 0) this.techo = G.rap ? 1.35 : 1; this.bien = tarde ? 0 : this.bien + ms;
     if (this.pru && this.bien > 1500) this.pru = null;
-    if (this.ta > 3.2 && this.quieto <= 0 && this.e > .43) {
+    if (this.ta > 3.2 && this.quieto <= 0 && this.e > this.piso()) {
       const m = this.ma / this.nm, f = this.tb; if (this.subi < 3000) { this.techo = this.e * .97; this.tTe = this.dTe; this.dTe = Math.min(300000, this.dTe * 2); this.esp = Math.min(20000, this.esp * 1.6); }
       // Si bajar no ayuda, el freno es otro (modo de bajo consumo, por ejemplo): se devuelve la nitidez
       const p = this.pru || (this.pru = { e: this.e, m: 0 }); if (p.m && m > p.m * .94) { if (this.e <= p.e * .62) { const e = p.e; this.pru = null; const q = this.redondea(m); if (q > 24) this.base = q; else this.quieto = 20000; this.pon(e); return; } } else p.m = m;
-      this.bajo = 0; this.bien = 0; this.pon(this.e * (f > .6 ? .78 : f > .35 ? .86 : .93)); return;
+      if (G.rap && this.e <= .74 && !this.sinS) { this.sinS = 1; try { localStorage.setItem('salitre_aa', '0'); } catch (e) { } } this.bajo = 0; this.bien = 0; this.pon(this.e * (f > .6 ? .78 : f > .35 ? .86 : .93)); return;
     }
     const hay = this.sabe ? this.nh >= 6 && this.hol > .7 : this.bien > 8000;
     if (this.bien > this.esp && this.e < this.techo - .005 && hay) { const e = Math.min(this.techo, this.e * 1.04); if (this.cabe(e) < this.cu && !this.calma()) return; this.subi = 0; this.bien = this.sabe ? Math.max(0, this.esp - 700) : 0; this.nh = 0; this.hol = 0; this.pon(e); return; }
@@ -45,7 +46,7 @@ const Ritmo = {
   prueba() { try { const gl = G.render.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); setTimeout(() => { this.sabe = gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED; gl.deleteSync(s); }, 400); } catch (e) { } },
   // ¿Terminó la tarjeta gráfica con holgura? Se pregunta de vez en cuando, sin esperarla
   sonda(t0) {
-    this.js = performance.now() - t0; if (this.modo || !Post.on || this.e >= this.techo - .005 || !this.sabe || this.bien < this.esp - 900 || this.so || (this.ns = (this.ns | 0) + 1) % 3) return; const gl = G.render.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; this.so = true; gl.flush(); const li = Math.max(this.base, 1000 / 60) * .74;
+    this.js = performance.now() - t0; if (this.fija() || !Post.on && !G.rap || this.e >= this.techo - .005 || !this.sabe || this.bien < this.esp - 900 || this.so || (this.ns = (this.ns | 0) + 1) % 3) return; const gl = G.render.getContext(), s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; this.so = true; gl.flush(); const li = Math.max(this.base, 1000 / 60) * .74;
     setTimeout(() => { this.so = false; const d = performance.now() - t0, ok = gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED; gl.deleteSync(s); if (d > li * 1.3 && !ok) return; this.nh++; this.hol = this.hol * .75 + (ok ? .25 : 0) + (this.nh === 1 && ok ? .5 : 0); }, Math.max(0, li - this.js));
   }
 };
@@ -54,7 +55,7 @@ const Ritmo = {
 const Post = {
   on: false, w: 0, h: 0, W: 0, H: 0, za: [1, 1, 1, 1], salta: false, expo: 1, ve: 0, enf: 0, calor: 0, onda: null, boca: [0, 0, 0], gol: 0,
   init() {
-    const R = G.render, gl = R.getContext(); try {
+    const R = G.render, gl = R.getContext(); if (G.rap) return; try {
       if (/[?&]directo/.test(location.search)) return; if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return;
       const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES); this.ms = s && s.length ? Math.min(4, Math.max(...s)) : 0;
       // El fotograma y las manos comparten un búfer: se resuelve una sola vez y la memoria de muestras se descarta
