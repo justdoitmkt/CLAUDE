@@ -93,12 +93,19 @@ function capasExtra(im) {
       base(x, T.YESO, .1);
       const c = [['SE BUSCA', '#d9c08c', '#3a1c0e'], ['NÚCLEO COLA', '#8d2416', '#ffe6b0'], ['¡TÚ TAMBIÉN!', '#1f4a4a', '#ffd27a'], ['CINE LUX', '#caa04a', '#2a120a']];
       c.forEach(([t, f, l], i) => { const a = (i % 2) * 128 + 8, b = (i >> 1) * 128 + 6; x.fillStyle = f; x.fillRect(a, b, 112, 116); x.fillStyle = l; x.font = '900 16px Arial'; x.textAlign = 'center'; x.fillText(t, a + 56, b + 24); x.beginPath(); x.arc(a + 56, b + 66, 26, 0, 7); x.fill(); x.fillStyle = f; x.beginPath(); x.arc(a + 56, b + 66, 12, 0, 7); x.fill(); x.fillStyle = l; x.fillRect(a + 14, b + 100, 84, 5); });
+    }),
+    mk(x => { // 34 letreros de la tienda: cuatro flechas y el anuncio
+      const fl = (a, b, g) => { x.save(); x.translate(a, b); x.rotate(g); x.beginPath(); x.moveTo(-19, -6); x.lineTo(3, -6); x.lineTo(3, -15); x.lineTo(21, 0); x.lineTo(3, 15); x.lineTo(3, 6); x.lineTo(-19, 6); x.closePath(); x.fill(); x.restore(); };
+      const mug = (y, h, n) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${r.si(.5) ? '60,34,12' : '255,236,190'},${r() * .16})`; x.fillRect(r() * N, y + r() * h, r() * 26, r() * 2.2 + .4); } };
+      x.textBaseline = 'middle'; x.textAlign = 'center';
+      [[0, 0], [1, Math.PI], [2, -Math.PI / 2], [3, Math.PI / 2]].forEach(([i, g]) => { const y = i * 48, d = i === 0; x.fillStyle = '#e3ac33'; x.fillRect(0, y, N, 48); x.strokeStyle = '#3a1a0a'; x.lineWidth = 2.4; x.strokeRect(4, y + 4, N - 8, 40); x.fillStyle = '#3a1a0a'; let s = 41; do { x.font = `900 ${s}px "Arial Narrow", Arial, sans-serif`; s--; } while (x.measureText('TIENDA').width > 168); x.fillText('TIENDA', d ? 100 : 156, y + 26); fl(d ? 218 : 38, y + 24, g); mug(y, 48, 70); });
+      x.fillStyle = '#8d2416'; x.fillRect(0, 192, N, 64); x.strokeStyle = '#ffd27a'; x.lineWidth = 2; x.strokeRect(4, 196, N - 8, 56); x.fillStyle = '#ffe6b0'; { let s = 46; do { x.font = `900 ${s}px "Arial Narrow", Arial, sans-serif`; s--; } while (x.measureText('TIENDA').width > 176); } x.fillText('TIENDA', 128, 219); x.font = '900 12.5px "Arial Narrow", Arial, sans-serif'; x.fillText('EZEQUIEL · COMPRO Y VENDO', 128, 243); mug(192, 64, 60);
     })
   ];
 }
 
 // Por capa: relieve, brillo, dureza del brillo
-const FISICA = [[1.5, .03, 8], [1.9, .03, 8], [1.5, .2, 22], [1.2, .08, 12], [1.7, .15, 20], [2.4, .06, 10], [1.6, .1, 14], [2.2, .7, 38], [1.6, .32, 30], [1.2, .7, 70], [1.4, 0, 8], [1.7, .9, 90], [.7, .1, 16], [1.9, .08, 12], [1.7, .28, 28], [1.5, .55, 36], [3, .05, 10], [2.6, .12, 16], [2.2, .15, 18], [2.1, .05, 10], [1.2, .02, 8], [1, .9, 48], [1.3, .4, 24], [1.4, .04, 8], [1.6, .15, 20], [1.5, .28, 28], [1.4, .55, 36], [1, .2, 20], [0, .15, 20], [1.5, .2, 22], [.9, .35, 30], [.9, .35, 30], [.9, .35, 30], [.8, .08, 14]];
+const FISICA = [[1.5, .03, 8], [1.9, .03, 8], [1.5, .2, 22], [1.2, .08, 12], [1.7, .15, 20], [2.4, .06, 10], [1.6, .1, 14], [2.2, .7, 38], [1.6, .32, 30], [1.2, .7, 70], [1.4, 0, 8], [1.7, .9, 90], [.7, .1, 16], [1.9, .08, 12], [1.7, .28, 28], [1.5, .55, 36], [3, .05, 10], [2.6, .12, 16], [2.2, .15, 18], [2.1, .05, 10], [1.2, .02, 8], [1, .9, 48], [1.3, .4, 24], [1.4, .04, 8], [1.6, .15, 20], [1.5, .28, 28], [1.4, .55, 36], [1, .2, 20], [0, .15, 20], [1.5, .2, 22], [.9, .35, 30], [.9, .35, 30], [.9, .35, 30], [.8, .08, 14], [.8, .2, 24]];
 const gl1 = v => { const q = String(+v); return /[.e]/.test(q) ? q : q + '.'; };
 // Brillo de Blinn y reflejo del cielo para materiales de luz simple. gBr = brillo, dureza
 const LUZ_BRILLO = `vec2 gBr = vec2(0., 8.);
@@ -130,7 +137,7 @@ function matCapas(o = {}) {
       wm = instanceMatrix * wm;
       #endif
       vMun = (modelMatrix * wm).xyz; }`);
-    s.fragmentShader = 'uniform mediump sampler2DArray tapiz;\nvarying vec4 vCapa;\nvarying vec2 vUvA;\nvarying vec3 vMun;\n' + `const vec3 FIS[34] = vec3[34](${FISICA.map(f => `vec3(${f.map(gl1).join(', ')})`).join(', ')});\n` + RUIDO_GL + s.fragmentShader
+    s.fragmentShader = 'uniform mediump sampler2DArray tapiz;\nvarying vec4 vCapa;\nvarying vec2 vUvA;\nvarying vec3 vMun;\n' + `const vec3 FIS[${N_CAPAS}] = vec3[${N_CAPAS}](${FISICA.map(f => `vec3(${f.map(gl1).join(', ')})`).join(', ')});\n` + RUIDO_GL + s.fragmentShader
       .replace('#include <shadowmap_pars_fragment>', LUZ_BRILLO + '#include <shadowmap_pars_fragment>')
       .replace('#include <map_fragment>', `
         vec2 gx = dFdx(vUvA), gy = dFdy(vUvA); int ka = int(vCapa.x + .5), kn = ka; float mz = vCapa.z / 255., lej = length(vViewPosition), fk = float(ka), lo = .5 * log2(max(dot(gx, gx), dot(gy, gy)) * 262144. + 1e-9);
