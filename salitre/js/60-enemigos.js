@@ -276,7 +276,7 @@ const Ent = {
       B: for (let r = .3; r < 3.4; r += .3) for (let k = 0; k < 12; k++) { const x = w.x + Math.cos(k * .5236) * r, z = w.z + Math.sin(k * .5236) * r; if (x > e.x + .4 && x < e.X1 - .4 && z > e.z + .4 && z < e.Z1 - .4 && !ocupado(x, z, w.y + .3, w.y + 1.6, w.t.r)) { w.x = w.ax = x; w.z = w.az = z; w.ruta = null; break B; } } }
   },
   pisoListo(p) {
-    const e = p.e, f = p.f, k = e.id + ':' + f, k0 = k; this.acomoda(e, f); if (Mision.limpio(e.id)) return; const m = mod['n:' + k]; let mu = this.cla.get(k) || 0; if (m) { if (J.dia - m.d >= 3) delete mod['n:' + k]; else mu += m.m; } // los muertos y los que siguen vivos afuera ya están contados
+    const e = p.e, f = p.f, k = e.id + ':' + f, k0 = k; this.acomoda(e, f); if (Mision.limpio(e.id) || Vec.seguro(e)) return; const m = mod['n:' + k]; let mu = this.cla.get(k) || 0; if (m) { if (J.dia - m.d >= 3) delete mod['n:' + k]; else mu += m.m; } // los muertos y los que siguen vivos afuera ya están contados
     if (J.t0 < 4 && Sec.edificio(P.x, P.z, .5) === e) this.cama = e.id; const I = this.inquilinos(e);
     if (I) {
       let i = 0; for (const q of I) if (q.f === f && i++ >= mu && this.l.length < 24) for (let k = 0, R = e.D.pis[f].R; k < 14; k++) {
@@ -291,7 +291,7 @@ const Ent = {
   },
   sectorListo(s) {
     if (s.n) return; if (s.tienda && Modelos.t.ezequiel) this.npcs.set(s.cx + ',' + s.cz, { x: s.tienda[0], y: s.p.ciudad.h + .15, z: s.tienda[2] + 3.1 });
-    const L = s.p.lugar; if (!L) return; const k = 'c:' + s.cx + ',' + s.cz; if (this.cla.has(k)) return; let mu = 0; const m = mod['n:' + k]; if (m) { if (J.dia - m.d >= 4) delete mod['n:' + k]; else mu = m.m; }
+    const L = s.p.lugar; if (!L || L === 'barda' || Vec.hogar(s.cx, s.cz)) return; const k = 'c:' + s.cx + ',' + s.cz; if (this.cla.has(k)) return; let mu = 0; const m = mod['n:' + k]; if (m) { if (J.dia - m.d >= 4) delete mod['n:' + k]; else mu = m.m; }
     const g = { campamento: ['saqueador', 4], reten: ['saqueador', 5], avion: ['saqueador', 3], mina: ['seco', 4], choque: ['seco', 2], motel: ['seco', 4], gasolinera: ['seco', 3], loncheria: ['seco', 3], rancho: ['seco', 2], oasis: ['coyote', 3], antena: ['saqueador', 3], bunker: ['soldado', 3] }[L]; if (!g) return; if (s.cx === 0 && s.cz === 0) return;
     for (let i = mu; i < g[1]; i++) { const a = i * 2.4 + s.cx, d = 6 + i * 2.6; const x = s.cx * CH + 32 + Math.cos(a) * d, z = s.cz * CH + 32 + Math.sin(a) * d; if (ocupado(x, z, suelo(x, z) + .4, suelo(x, z) + 1.6, .4)) continue; if (this.l.length < 26) this.sacar(g[0], x, suelo(x, z), z, { clave: k }); }
   },
@@ -310,9 +310,9 @@ const Ent = {
   director(dt) {
     this.paz = this.hostiles > 0 ? 0 : this.paz + dt; this.tDir -= dt; if (this.tDir > 0) return; this.tDir = 1.1; const hor = this.horda > 0, E = Mision.e, pro = E.act === 'prologo';
     const ci = Mundo.ciudadEn(Math.floor(P.x / CH), Math.floor(P.z / CH)), no = Cielo.noche > .5; let am = 0; for (const e of this.l) if (!e.clave) am++;
-    if (this.l.length >= 27) return; let z = null; if (hor) { this.tDir = E.act === 'final' ? 6 : 5; if (am >= 12 || (E.act !== 'final' && this.hQ <= 0)) return; }
+    if (this.l.length >= 27 || !hor && Vec.paz()) return; let z = null; if (hor) { this.tDir = E.act === 'final' ? 6 : 5; if (am >= 12 || (E.act !== 'final' && this.hQ <= 0)) return; }
     else {
-      let q = ci ? (ci.capital ? 10 : 5) + (no ? 3 : 0) : (no ? 4 : 2); if (J.t0 < 90) q = Math.min(q, 2); if (pro) q = E.paso < 3 || E.paso > 9 || E.paso === 6 || E.paso === 7 ? 0 : 1; if (am >= q || this.paz < (pro ? 30 : ci && ci.capital ? 12 : 22)) return;
+      let q = ci ? (ci.capital ? 10 : 5) + (no ? 3 : 0) : (no ? 4 : 2); if (J.t0 < 90) q = Math.min(q, 2); if (E.hechas.m12 && ci === Mundo.ciudades[1]) q = no ? 2 : 1; if (pro) q = E.paso < 3 || E.paso > 9 || E.paso === 6 || E.paso === 7 ? 0 : 1; if (am >= q || this.paz < (pro ? 30 : ci && ci.capital ? 12 : 22)) return;
       z = this.zona(ci, no, pro); if (z.n <= 0) return;
     }
     for (let k = 0; k < 6; k++) {
@@ -326,7 +326,7 @@ const Ent = {
   ruido(x, z, r, de) {
     const E = Sec.edificio(x, z, .1), pro = Mision.e && Mision.e.act === 'prologo', ci = Mundo.ciudadEn(Math.floor(x / CH), Math.floor(z / CH)); let cu = pro ? 2 : ci && ci.capital ? 6 : 4; const L = [];
     for (const e of this.l) {
-      if (e === de || e.est === 'rina' || e.rem !== undefined) continue; if (e.casa && e.est !== 'caza' && !(E && E.id === e.casa) && Math.hypot(e.x - x, e.z - z) > 10) continue; if (!e.t.hum && (e.est === 'caza' || e.est === 'va' && e.corre2)) cu--; const d = Math.hypot(e.x - x, e.z - z); if (e.est === 'caza') { if (e.tSin > 1.5 && !e.t.jefe && d < r * .7) e.uv = { x, y: e.y, z }; continue; }
+      if (e === de || e.manso || e.est === 'rina' || e.rem !== undefined) continue; if (e.casa && e.est !== 'caza' && !(E && E.id === e.casa) && Math.hypot(e.x - x, e.z - z) > 10) continue; if (!e.t.hum && (e.est === 'caza' || e.est === 'va' && e.corre2)) cu--; const d = Math.hypot(e.x - x, e.z - z); if (e.est === 'caza') { if (e.tSin > 1.5 && !e.t.jefe && d < r * .7) e.uv = { x, y: e.y, z }; continue; }
       if (de && BANDO[de.ti] === BANDO[e.ti] && !e.t.hum) continue; const R = r * e.t.oir * ((e.E || null) !== (E || null) ? .55 : 1); if (d < R) L.push([d, R, e]);
     }
     L.sort((a, b) => a[0] - b[0]); for (const [d, R, e] of L) { const ya = e.est === 'va' && e.corre2; if (!ya && ((cu <= 0 && !e.t.hum) || Math.random() > 1.25 - d / R)) continue; if (!ya && !e.t.hum) cu--; e.est = 'va'; e.con = Math.max(e.con || 0, .4); const q = 1.5 + d * .12; e.dx = x + (Math.random() - .5) * q; e.dz = z + (Math.random() - .5) * q; e.tE = 16; e.corre2 = true; }
@@ -350,7 +350,7 @@ const Ent = {
   },
   // Coseno entre la mirada del jugador y la dirección hacia el enemigo
   mirado(e) { const s = -Math.sin(P.ry), c = -Math.cos(P.ry), l = e.d || 1; return ((e.x - P.x) * s + (e.z - P.z) * c) / l; },
-  alerta(e, t) { if (e.est === 'caza') return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.casa && h) e.tR = Math.max(e.tR || 0, .5 + Math.random() * .4); if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Cer.grita(e, 'v_alerta', 3) : Cer.comenta(e); } },
+  alerta(e, t) { if (e.est === 'caza' || e.manso) return; if (e.est === 'rina') { e.con = 1; e.uv = { x: P.x, y: P.y, z: P.z }; e.sabe = t || 10; return; } e.uv = { x: P.x, y: P.y, z: P.z }; const h = e.t.hum; e.est = 'caza'; e.sabe = t || (e.t.jefe ? 60 : h ? 14 : 10); e.tSin = 0; e.gra0 = J.t; if (e.casa && h) e.tR = Math.max(e.tR || 0, .5 + Math.random() * .4); if (e.d < 45) { this.voz(e, 1); if (h) Math.random() < .6 ? Cer.grita(e, 'v_alerta', 3) : Cer.comenta(e); } },
   // ¿Hay paso libre entre su cuerpo y el tuyo? Ni golpes ni balas atraviesan paredes
   alcanza(e) { return vista(e.x, e.y + Math.min(1.15, e.t.h * .7), e.z, P.x, P.y + P.ojo * .72, P.z); },
   // Punta del cañón: si está pegado a un muro, la bala nace de su lado
@@ -358,7 +358,14 @@ const Ent = {
   percibe(e) { // vista y oído del enemigo
     if (P.muerto || J.fin) return false; const d = Math.hypot(e.d, e.dy); if (e.casa && e.est !== 'caza' && d > 6 && (!P.niv.E || P.niv.E.id !== e.casa)) return false; if (P.auto && d < 45) return true; let v = e.t.ver * (Cielo.noche > .5 && !e.t.bes ? .72 : 1) * (P.aga ? .55 * (1 - hv('sombra') / 100) : 1) * (P.lin ? 1.35 : 1); if (e.est === 'caza') v *= 1.7; else { if (e.t.bes) v *= 1 - hv('coyotero') / 100; if (P.aga && P.vel < .3 && d > 4 && hv('fantasma')) return false; } if (d > v && !(P.bulla > 30 && d < P.bulla * .5 * e.t.oir)) return false; const an = Math.abs(difAng(e.a, Math.atan2(P.x - e.x, P.z - e.z))); if (e.est !== 'caza' && an > 1.25 && d > (P.aga ? 1.4 : 3) && d > P.bulla) return false; return vista(e.x, e.y + e.t.h * (.88 - (e.agS || 0) * .3), e.z, P.x, P.y + P.ojo * .85, P.z) || (d < 1.8 && this.alcanza(e));
   },
+  // Los que van oyendo otra cosa: caminan hacia un punto o se quedan viendo, y no te ven mientras no los lastimes
+  manso(e, dt) {
+    e.est = 'quieto'; e.con = 0; e.ag = 0; e.gol = Math.max(0, e.gol - dt * 2.6); e.tS -= dt; if (e.tS < 0) { e.tS = 6 + Math.random() * 12; if (e.d < 30) this.voz(e, 0, .35); } let vx = 0, vz = 0, mira = e.mq ?? e.a;
+    if (e.mx !== undefined && e.mv) { const dx = e.mx - e.x, dz = e.mz - e.z, d = Math.hypot(dx, dz); if (d > 2) { let a = Math.atan2(dx, dz) + Math.sin(J.t * .4 + e.sem * 9) * .16; if ((e.tDe = (e.tDe || 0) - dt) < 0) { e.tDe = .35; const l = (g, q) => !rayo(e.x, e.y + .7, e.z, Math.sin(g), 0, Math.cos(g), q); e.de = l(a, 2.4) ? 0 : l(a + .8, 2.6) ? .8 : l(a - .8, 2.6) ? -.8 : l(a + 1.5, 2) ? 1.5 : -1.5; } a += e.de || 0; vx = Math.sin(a) * e.mv; vz = Math.cos(a) * e.mv; mira = a; } else e.mv = 0; }
+    e.a += lim(difAng(e.a, mira), -1, 1) * Math.min(1, dt * 2); return this.mueve(e, dt, vx, vz);
+  },
   pensar(e, dt) {
+    if (e.manso) return this.manso(e, dt);
     const t = e.t, o = _obj; e.tV -= dt; e.tA -= dt; e.atu -= dt; e.gol = Math.max(0, e.gol - dt * 2.6); if (e.tE) e.tE -= dt; e.ag = 0; e.apu_ = 0; e.sup = Math.max(0, (e.sup || 0) - dt * .45);
     if (e.tV < 0) {
       e.tV = .24 + Math.random() * .1; e.ve = this.percibe(e); const n = Nav.nivel(e.x, e.y, e.z); e.E = n.E; e.fl = n.f;
@@ -513,7 +520,7 @@ const Ent = {
   blanco(e) {
     const t = e.t; if (t.jefe || e.brinco > 0 || e.lan > 0 || e.ruta) return; const A = e.ob && e.ob.hp > 0 && !e.ob.ido ? e.ob : null, R = t.hum ? 28 : t.bes ? 12 : 16, y = BANDO[e.ti]; let m = null, mv = 1e9;
     for (const w of this.l) {
-      if (w === e || w.hp <= 0 || w.t.jefe || BANDO[w.ti] === y || ((w.casa || e.casa) && (w.E || null) !== (e.E || null))) continue; const dx = w.x - e.x, dz = w.z - e.z, d = Math.hypot(dx, dz), ru = J.t - (w.tiro ?? -9) < 2; if (d > R * (ru ? 1.7 : 1) || Math.abs(w.y - e.y) > 2.4) continue;
+      if (w === e || w.hp <= 0 || w.manso || w.t.jefe || BANDO[w.ti] === y || ((w.casa || e.casa) && (w.E || null) !== (e.E || null))) continue; const dx = w.x - e.x, dz = w.z - e.z, d = Math.hypot(dx, dz), ru = J.t - (w.tiro ?? -9) < 2; if (d > R * (ru ? 1.7 : 1) || Math.abs(w.y - e.y) > 2.4) continue;
       if (w !== A && !ru && d > 7 && Math.abs(difAng(e.a, Math.atan2(dx, dz))) > 1.7) continue; let v = d; if (w === A) v *= .7; if (w.ob === e) v *= .6; if (e.hur === w && J.t - e.tHu < 4) v *= .5; if (v < mv) { mv = v; m = w; }
     }
     if (m && m !== A && Math.hypot(m.x - e.x, m.z - e.z) > 2.2 && !vista(e.x, e.y + t.h * .85, e.z, m.x, m.y + m.t.h * .7, m.z)) m = null;
@@ -641,7 +648,7 @@ const Ent = {
     return b ? { e: b, d: bd, cab } : null;
   },
   dano(e, d, o = {}) {
-    if (e.hp <= 0) return 0; const t = e.t; if (o.cab) d *= t.casco ? 1.7 : t.jefe ? 1.8 : (o.mc || 2.6); if (e.est !== 'caza' && !(e.con > .7) && !o.fuego) { d *= o.cc && !t.jefe ? 4 : 1.6; if (o.cc && e.hp - d <= 0) { P.sigilo = (P.sigilo || 0) + 1; UI.aviso('Ni se enteró'); } } e.hp -= d; e.tHp = J.t; e.uv = { x: P.x, y: P.y, z: P.z }; Cer.acierto(e, o); if (e.est === 'rina') e.tOb = 0; if (e.est !== 'caza') this.alerta(e); e.sabe = Math.max(e.sabe || 0, t.jefe ? 90 : 10);
+    if (e.hp <= 0) return 0; e.manso = 0; const t = e.t; if (o.cab) d *= t.casco ? 1.7 : t.jefe ? 1.8 : (o.mc || 2.6); if (e.est !== 'caza' && !(e.con > .7) && !o.fuego) { d *= o.cc && !t.jefe ? 4 : 1.6; if (o.cc && e.hp - d <= 0) { P.sigilo = (P.sigilo || 0) + 1; UI.aviso('Ni se enteró'); } } e.hp -= d; e.tHp = J.t; e.uv = { x: P.x, y: P.y, z: P.z }; Cer.acierto(e, o); if (e.est === 'rina') e.tOb = 0; if (e.est !== 'caza') this.alerta(e); e.sabe = Math.max(e.sabe || 0, t.jefe ? 90 : 10);
     if (!o.fuego) {
       e.atu = Math.max(e.atu, Math.min(.5, d / t.hp * .5) * t.emp + (o.emp || 0) * .3 * t.emp); const k = Math.min(5, d * .05 + (o.emp || 0) * 3) * t.emp; e.vx += (o.dx || 0) * k; e.vz += (o.dz || 0) * k; if (Math.random() < .35) this.voz(e, t.hum ? 2 : 1, .7);
       const s = Math.sin(e.a), c = Math.cos(e.a), F = (o.dx || 0) * s + (o.dz || 0) * c, L = (o.dx || 0) * c - (o.dz || 0) * s, q = Math.min(7, 1.6 + d * .045 + (o.emp || 0) * 2) * (t.jefe ? .3 : 1); if (o.cab) { e.vsc = (e.vsc || 0) + F * q * 2.4; e.vsx = (e.vsx || 0) + F * q * .5; } else e.vsx = (e.vsx || 0) + F * q; e.vsz = (e.vsz || 0) - L * q + (Math.random() - .5) * q * .4; if (t.hum) { e.sup = Math.min(1.4, (e.sup || 0) + .3); if (e.fa === 'aso') e.tK = Math.min(e.tK, .25); }

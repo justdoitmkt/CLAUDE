@@ -7,12 +7,12 @@ const EQ_OP = {};
 Object.assign(Eq, {
   enOp: 0, ec: 0, mt: 0, crudoD: null, guiaT: 0, md_: '',
   // Lugar de la misión activa, para saber quién está más cerca
-  lugar() { const E = Mision.e, d = E.act && E.d[E.act]; if (!d) return null; if (E.act === 'prologo') { const p = E.paso; if (p < 2) return J.ini; if (p === 2) return { x: d.jx, z: d.jz }; if (p < 8) return cenEd(edPorId(d.ed)); if (p < 10) return { x: d.vx, z: d.vz }; return { x: d.rx, z: d.rz }; } return d.ed ? cenEd(edPorId(d.ed)) : d.x !== undefined ? d : null; },
+  lugar() { const E = Mision.e, d = E.act && E.d[E.act]; if (!d) return null; if (E.act === 'prologo') { const p = E.paso; if (p < 2) return J.ini; if (p === 2) return { x: d.jx, z: d.jz }; if (p < 8) return cenEd(edPorId(d.ed)); if (p < 10) return { x: d.vx, z: d.vz }; return { x: d.rx, z: d.rz }; } if (Seg.es(E.act)) { const s = Mision.pasos(E.act)[E.paso], q = s && (s.lug ? s.lug(d) : s.pos && s.pos(d)); if (q && q.x !== undefined) return q; } return d.ed ? cenEd(edPorId(d.ed)) : d.x !== undefined ? d : null; },
   elige() {
     const L = this.lugar(), V = this.gente().filter(j => this.vivo(j)).map(j => [j.i, L ? Math.hypot(j.x - L.x, j.z - L.z) : 1e3]); if (!P.muerto && !this.aus && !this.cort) V.push([this.yo, L ? Math.hypot(P.x - L.x, P.z - L.z) : 999]); if (!V.length) return this.yo; V.sort((a, b) => a[1] - b[1] || a[0] - b[0]); const a = V.find(q => q[0] === this.guiaI); return a && a[1] < V[0][1] * 1.4 + 12 ? a[0] : V[0][0];
   },
   // Pasos con enemigos propios: solo se dirigen estando ahí; de lejos no corren ni se dan por ganados
-  pelea() { const E = Mision.e, a = E.act, p = E.paso; return a === 'prologo' ? p === 6 || p === 7 : a === 'cuervo' ? p === 1 : a === 'con' ? p === 1 && /limpia|caza|defiende/.test(E.d.con.tipo) : false; },
+  pelea() { const E = Mision.e, a = E.act, p = E.paso; return a === 'prologo' ? p === 6 || p === 7 : a === 'cuervo' ? p === 1 : a === 'con' ? p === 1 && /limpia|caza|defiende/.test(E.d.con.tipo) : Seg.es(a) ? !!(Mision.pasos(a)[p] || {}).pel : false; },
   guio() { if (this.guiaI !== this.yo || this.cort || P.muerto || performance.now() < this.guiaT && (this.falta || !this.revive())) return false; if (this.pelea()) { const L = this.lugar(); if (L && Math.hypot(L.x - P.x, L.z - P.z) > 105) return false; } return true; },
   // Hay finales que dependen de lo que lleva la cuenta quien dirige; los demás se cumplen con lo que hace cualquiera
   libre(s) { return s._li === undefined ? (s._li = !/\bd\.(_\w+|q|s|ok|m)\b/.test(String(s.fin))) : s._li; },
@@ -59,14 +59,14 @@ Object.assign(Eq, {
   r_dr(m) { const d = Mision.e.d.final; if (d && !d.r) { d.r = m.r; if (UI.pan === 'decide') UI.cierra(); } },
   campana() { const E = Mision.e, d = E.act === 'final' && E.paso === 2 && E.d.final; if (d && d.r && !d._rs) { d._rs = 1; this.todos({ k: 'dr', r: d.r }); } }
 });
-const n0_ = new Set(['ofrece', 'tomoNucleo']);
+const n0_ = new Set(['ofrece', 'tomoNucleo', 'sella', 'espera']);
 EQ_OP.nada = () => { };
-for (const n of ['activa', 'deja', 'avanza', 'termina', 'falla', 'ofrece', 'tomoNucleo']) { const f = EQ_OP[n] = Mision[n]; Mision[n] = function (...a) { return Eq.on ? Eq.op(n, a) : f.apply(this, a); }; }
+for (const n of ['activa', 'deja', 'avanza', 'termina', 'falla', 'ofrece', 'tomoNucleo', 'sella', 'espera']) { const f = EQ_OP[n] = Mision[n]; Mision[n] = function (...a) { return Eq.on ? Eq.op(n, a) : f.apply(this, a); }; }
 {
   const env = (o, k, f) => { const b = o[k]; o[k] = function (...a) { return Eq.on ? f.call(this, b, a) : b.apply(this, a); }; };
   env(Mision, 'mato', function (b, a) { if (Eq.mt) return b.apply(this, a); });
   env(Mision, 'telefono', function (b, a) { if (Eq.manda() && !Eq.gente().some(j => j.muerto)) return b.apply(this, a); });
-  env(Radio, 'llama', function (b, a) { const [si, no] = a; return b.call(this, () => Eq.eco(si), no && (r => Eq.eco(() => no(r)))); });
+  env(Radio, 'llama', function (b, a) { const [si, no, q] = a; return b.call(this, () => Eq.eco(si), no && (r => Eq.eco(() => no(r))), q); });
   env(Mision, 'pregunta', function (b, a) { return b.apply(this, a); });
   env(Radio, 'di', function (b, a) { let [k, o] = a; if (!Eq.ec || Eq.rx || !Eq.listo) return b.apply(this, a); if (Dichos.G[k]) k = Dichos.saca(k); const r = b.call(this, k, o); if (r) Eq.todos({ k: 'rd', q: k, o: o && { suave: o.suave, ya: o.ya, v: o.v, cru: o.cru } }); return r; });
   for (const f of ['portada', 'nota', 'aviso', 'titulo']) env(UI, f, function (b, a) { if (Eq.ec && !Eq.rx && Eq.listo) Eq.todos({ k: 'ui', f, a: a.map(v => v === undefined ? null : v) }); return b.apply(this, a); });

@@ -43,21 +43,22 @@ Object.assign(TX, {
   q_calma: 'Por ahí no, muchacho. Eso puede esperar. Lo de Julián, no. Regrésate.',
   q_oferta: 'Traía algo mío, y ahora tú eres el único que me contesta. Se me cayó la señal a dos calles de tu puerta. Búscalo.'
 });
-const QUIEN = k => /^h_cuervo\d/.test(k) ? 'EL CUERVO' : k.startsWith('v_tienda') || k.startsWith('e_') ? 'EZEQUIEL' : 'TACHO';
+const QUIEN = k => /^h_cuervo\d/.test(k) ? 'EL CUERVO' : k.startsWith('v_tienda') || k.startsWith('e_') ? 'EZEQUIEL' : VOCES[k.slice(0, 3)] ? VOCES[k.slice(0, 3)](k) : 'TACHO';
+const VOCES = { nu_: () => 'NUBE', ch_: () => 'DOÑA CHAYO', ct_: () => 'EL CHATO', ba_: () => 'BALTAZAR', re_: () => 'SARGENTO REYES', cu_: () => 'DON CUCO', vi_: k => k === 'vi_so' ? 'SOCORRO' : 'VILLA JULIÁN', aq_: () => 'TODOS', lu_: k => /_(12|r)/.test(k) ? 'LUCÍA' : '3:10' };
 
 // ── Radio: una voz a la vez, con subtítulos y llamadas que se pueden ignorar ──
 const Radio = {
   tengo: false, act: null, cola: [], dichas: {}, llamada: null, tP: 0,
   nuevo() { this.tengo = false; this.act = null; this.cola.length = 0; this.dichas = {}; this.llamada = null; Dichos.nuevo(); UI.sub(null); },
-  di(k, o = {}) { if (!TX[k] && !Dichos.G[k]) return; if (o.suave && (this.act || this.cola.length || Ent.hostiles > 0)) return false; if (Dichos.G[k]) k = Dichos.saca(k); if (o.ya) { this.cola.length = 0; this.act = null; Son.callaVoz(); } if (this.act) { if (this.cola.length < 7) this.cola.push([k, o]); return true; } this.arranca(k, o); return true; },
-  arranca(k, o) { const q = QUIEN(k), a = this.act = { k, o, t: 0, dur: TX[k].length * .062 + 1.1 }; UI.sub(q, TX[k]); Son.voz1(k, { cru: q === 'EZEQUIEL' || o.cru, r: q === 'EL CUERVO' ? .93 : 1, v: o.v }).then(d => { if (d && this.act === a) { a.dur = d + .35; a.t = 0; } }); if (q !== 'EZEQUIEL' && !o.cru && Ent.hostiles <= 0) Manos.radio(true); },
+  di(k, o = {}) { if (!TX[k] && !Dichos.G[k]) return; if (typeof Seg !== 'undefined' && !/^(ta|lu|nu)_/.test(k) && (Dichos.G[k] || QUIEN(k) === 'TACHO') && Seg.mudo()) return false; if (o.suave && (this.act || this.cola.length || Ent.hostiles > 0)) return false; if (Dichos.G[k]) k = Dichos.saca(k); if (o.ya) { this.cola.length = 0; this.act = null; Son.callaVoz(); } if (this.act) { if (this.cola.length < 7) this.cola.push([k, o]); return true; } this.arranca(k, o); return true; },
+  arranca(k, o) { const q = QUIEN(k), a = this.act = { k, o, t: 0, dur: TX[k].length * .062 + 1.1 }; UI.sub(q, TX[k]); Son.voz1(k, { cru: q === 'EZEQUIEL' || o.cru, r: q === 'EL CUERVO' ? .93 : 1, v: o.v }).then(d => { if (d && this.act === a) { a.dur = d + .35; a.t = 0; } }); if (q !== 'EZEQUIEL' && !o.cru && Ent.hostiles <= 0) Manos.radio(true); this.est = /^ta_/.test(k) && !Son.crudo[k]; if (this.est) Son.lazo('voz', 'estatica', .13, 1, Son.efe); },
   paso(dt) {
-    const a = this.act; if (a) { a.t += dt; if (Ent.hostiles > 0 || C.fuego || C.ads || a.t > 4.5 || Mec.act) Manos.radio(false); if (a.t > a.dur) { this.act = null; Manos.radio(false); UI.sub(null); if (a.o.fin) a.o.fin(); if (!this.act) { const s = this.cola.shift(); if (s) this.arranca(s[0], s[1]); } } }
+    const a = this.act; if (a) { a.t += dt; if (Ent.hostiles > 0 || C.fuego || C.ads || a.t > 4.5 || Mec.act) Manos.radio(false); if (a.t > a.dur) { this.act = null; if (this.est) { this.est = false; Son.lazo('voz', '', 0); } Manos.radio(false); UI.sub(null); if (a.o.fin) a.o.fin(); if (!this.act) { const s = this.cola.shift(); if (s) this.arranca(s[0], s[1]); } } }
     const l = this.llamada; if (l) { l.t -= dt; l.r -= dt; if (l.r < 0) { l.r = 3.4; Son.pon('llamada', { v: .55, seco: 1 }); } if (l.t < 0) { this.llamada = null; UI.quitaTarjeta(l.c); if (l.no) l.no(1); } }
   },
   // Consejo dentro de la historia: cada uno se oye una sola vez
   pista(k) { if (!this.tengo || this.dichas[k] || this.act || this.cola.length) return; this.dichas[k] = 1; this.di(k); },
-  llama(si, no) { if (this.llamada || !this.tengo) return; const l = this.llamada = { t: 17, r: 0, no }; l.c = UI.tarjeta({ tit: 'LLAMADA · XESAL', txt: 'Tacho quiere hablar contigo.', si: 'CONTESTAR', no: 'AHORA NO', cls: 'llama', fs: () => { this.llamada = null; Son.pon('radio_on', { v: .7, seco: 1 }); si(); }, fn: () => { this.llamada = null; Son.pon('radio_off', { v: .7, seco: 1 }); if (no) no(0); } }); }
+  llama(si, no, q) { if (this.llamada || !this.tengo) return; const D = q && q !== 'tacho' && Vec.Q[q]; const l = this.llamada = { t: 17, r: 0, no }; l.c = UI.tarjeta({ tit: D ? 'LLAMADA · RADIO ABIERTO' : 'LLAMADA · XESAL', txt: (D ? D.n : 'Tacho') + ' quiere hablar contigo.', si: 'CONTESTAR', no: 'AHORA NO', cls: 'llama', fs: () => { this.llamada = null; Son.pon('radio_on', { v: .7, seco: 1 }); si(); }, fn: () => { this.llamada = null; Son.pon('radio_off', { v: .7, seco: 1 }); if (no) no(0); } }); }
 };
 
 // ── Búsquedas en el mundo ──
@@ -102,7 +103,7 @@ const Mision = {
   marcas() { const E = this.e, L = []; if (E.act) { const p = this.pos(); if (p) L.push({ x: p.x, y: p.y, z: p.z, k: 'act', n: this.texto() }); } for (const id in E.disp) { const d = E.d[id]; if (d && d.x !== undefined) L.push({ x: d.x, z: d.z, k: 'disp', n: this.nom(id), id }); } return L; },
   paso(dt) {
     const E = this.e; if (!E || P.muerto) return; for (const c of this.cue) if (c.trp && !c.trp.dorm && Math.hypot(c.x - P.x, c.z - P.z) < 60) c.trp.paso(dt); if (E.d.prologo) { this.cuerpoJulian(E.d.prologo); this.escena(E.d.prologo, dt); }
-    if (E.act) { const s = this.pasos(E.act)[E.paso], d = E.d[E.act]; this.tP += dt; const g = !Eq.on || Eq.guio(); if (s.paso && g) Eq.on ? Eq.eco(() => s.paso(d, dt)) : s.paso(d, dt); if (E.act && s.fin && (g || Eq.libre(s)) && s.fin(d)) this.avanza(); }
+    if (E.act) { const s = this.pasos(E.act)[E.paso], d = E.d[E.act]; this.tP += dt; const g = !Eq.on || Eq.guio(); if (s.ver) s.ver(d); if (s.paso && g) Eq.on ? Eq.eco(() => s.paso(d, dt)) : s.paso(d, dt); if (E.act && s.fin && (g || Eq.libre(s)) && s.fin(d)) this.avanza(); }
     if (Radio.tengo && !Radio.act) { if (Ent.rinas > 1 && !Radio.dichas.q_bandos && Ent.l.some(w => w.est === 'rina' && w.t.hum && w.d < 45)) Radio.pista('q_bandos'); else if (Ent.hostiles > 2 && !Radio.dichas.q_rastro && Ent.l.filter(w => w.est === 'caza' && !w.t.hum && !w.t.bes && w.d < 30).length > 2) Radio.pista('q_rastro'); }
     // Llegar al punto de una misión disponible abre la pregunta; nunca la obliga
     if ((this.tC -= dt) < 0) { this.tC = .5; if (E.act === 'prologo') this.correa(); if (Radio.tengo && !Radio.dichas.q_plaza && Ent.npc && Ent.npc.m.visible && Math.hypot(Ent.npc.m.position.x - P.x, Ent.npc.m.position.z - P.z) < 24 && Ent.hostiles <= 0) Radio.pista('q_plaza'); for (const id in E.disp) { const d = E.d[id]; if (!d || d.x === undefined) continue; const q = dJ(d), r = this.def(id).radio || 34; if (this.sno[id]) { if (q > r + 55) delete this.sno[id]; continue; } if (!E.act && q < r && !Radio.llamada && !UI.hayTarjeta() && !Mec.act && Ent.hostiles <= 0) { this.sno[id] = 1; UI.tarjeta({ tit: this.nom(id).toUpperCase(), txt: this.des(id), si: 'EMPEZAR', no: 'AHORA NO', t: 16, fs: () => this.activa(id) }); } } }
@@ -112,7 +113,7 @@ const Mision = {
   telefono() {
     const E = this.e, H = E.hechas; E.tLl = 150 + Math.random() * 110; let id = null, voz = null; if (!H.lista && !E.d.lista) id = 'lista', voz = 'h_lista'; else if (E.nuc >= 3 && !H.cuervo && !E.d.cuervo) id = 'cuervo', voz = 'h_cuervo_mis'; else if (E.nuc >= 5 && H.cuervo && !H.final && !E.d.final) id = 'final', voz = 'h_final_ida';
     if (id) { this.ofrece(id); if (E.d[id].x === undefined) { delete E.disp[id]; delete E.d[id]; return; } this.sno[id] = 1; Radio.llama(() => { Radio.di(voz); this.pregunta(id, 0); }, () => { UI.aviso('Tacho dejó algo marcado en tu mapa'); }); return; }
-    if (E.d.con) return; const d = this.nuevoContrato(); if (!d) { E.tLl = 60; return; }
+    if (H.final) return Seg.telefono(); if (E.d.con) return; const d = this.nuevoContrato(); if (!d) { E.tLl = 60; return; }
     Radio.llama(() => { Radio.di('c_llamada'); Radio.di('c_' + d.tipo); E.d.con = d; this.pregunta('con', 1); }, () => { });
   },
   pregunta(id, con) { const E = this.e; UI.tarjeta({ tit: this.nom(id).toUpperCase(), txt: this.des(id) + ' · a ' + UI.dis(dJ(E.d[id])), si: 'VOY', no: 'DESPUÉS', t: 45, fs: () => { if (con) Radio.di('c_si'); this.activa(id); }, fn: () => { this.sno[id] = 1; E.disp[id] = 1; Radio.di('c_no', { suave: 1 }); UI.aviso('Queda marcado en el mapa, sin prisa'); } }); },

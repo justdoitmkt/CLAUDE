@@ -42,8 +42,19 @@ const Mundo = {
     }
     for (let k = 0; k < 3; k++) { const a = r.ent(0, en.length - 1), b = r.ent(0, en.length - 1); if (a !== b) pares.push([a, b]); }
     for (const [a, b] of pares) this.carretera(this.ciudades[a], this.ciudades[b], r);
-    this.pares = pares;
+    this.pares = pares; this.barda = null; this.barda = this.ponBarda();
   },
+  /* La barda: un cuadro ciego de concreto en medio de la nada. Sale siempre de la misma cuenta, así que también existe en las partidas
+     que ya estaban empezadas. Queda lejos de caminos y de cualquier lugar para no moverles el terreno. */
+  ponBarda() {
+    const C = this.ciudades[0]; let m = null, mv = 1e9; const vacio = (X, Z, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (this.ciudadEn(X + i, Z + j) || this.viaX(X + i, Z + j) || this.viaZ(X + i, Z + j) || this.lugar(X + i, Z + j)) return false; return true; };
+    for (let Z = -LIMC + 7; Z < LIMC - 7; Z++) for (let X = -LIMC + 7; X < LIMC - 7; X++) { const d = Math.hypot(X + .5 - C.cx, Z + .5 - C.cz); if (d < 19 || d > 38) continue; const x = (X + .5) * CH, z = (Z + .5) * CH, me = ruido(x / 430, z / 430, 40), v = Math.abs(d - 26) + h01(X, Z, SEMILLA + 801) * 5 + suave(.56, .7, me) * 30; if (v < mv && vacio(X, Z, 2)) { mv = v; m = [X, Z]; } }
+    if (!m) for (let r = 1; r >= 0 && !m; r--) for (let Z = -LIMC + 7; Z < LIMC - 7; Z++) for (let X = -LIMC + 7; X < LIMC - 7; X++) { const v = Math.abs(Math.hypot(X - C.cx, Z - C.cz) - 26); if (v < mv && vacio(X, Z, r)) { mv = v; m = [X, Z]; } }
+    const [cx, cz] = m, dx = C.cx - cx, dz = C.cz - cz, f = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, n = [[0, -1], [1, 0], [0, 1], [-1, 0]][f], x = (cx + .5) * CH, z = (cz + .5) * CH;
+    this.lugares.set(this.k(cx, cz), 'barda'); return { cx, cz, x, z, f, nx: n[0], nz: n[1], px: x + n[0] * 26.6, pz: z + n[1] * 26.6 };
+  },
+  // De la vista «portón hacia z−» a la orientación real de la barda. Coordenadas dentro del sector (0..64)
+  gira(x, z) { const f = this.barda.f; return f === 0 ? [x, z] : f === 1 ? [64 - z, x] : f === 2 ? [64 - x, 64 - z] : [z, 64 - x]; },
   carretera(a, b, r) {
     let x = a.cx, z = a.cz; const mx = Math.round(mez(a.cx, b.cx, r.ran(.3, .7)));
     const irX = t => { while (x !== t) { const s = Math.sign(t - x); this.viasX.add(this.k(Math.min(x, x + s), z)); x += s; } };
@@ -145,7 +156,7 @@ const Mundo = {
     const k = this.k(cx, cz); let v = this._al.get(k); if (v !== undefined) return v;
     const g = this.grupo(cx, cz); v = g.v;
     if (!g.c) { // se acerca al nivel de los grupos vecinos para que la carretera entre ellos no quede empinada
-      const D = new Map(); for (const [a, b] of g.L) for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (!this.lugar(a + i, b + j)) continue; const o = this.grupo(a + i, b + j), d = Math.max(Math.abs(i), Math.abs(j)); if (o !== g && !(D.get(o) <= d)) D.set(o, d); }
+      const D = new Map(); for (const [a, b] of g.L) for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (!this.lugar(a + i, b + j)) continue; if (this.barda && a + i === this.barda.cx && b + j === this.barda.cz) continue; const o = this.grupo(a + i, b + j), d = Math.max(Math.abs(i), Math.abs(j)); if (o !== g && !(D.get(o) <= d)) D.set(o, d); }
       let s = 1, t = v; for (const [o, d] of D) { const w = (d < 3 ? .8 : .25) * (o.c ? 1.6 : 1); s += w; t += o.v * w; } v = t / s;
     }
     for (const [a, b] of g.L) this._al.set(this.k(a, b), v); return v;
@@ -227,6 +238,9 @@ const Mundo = {
       else if (L === 'mina') { ed(m - 8, m - 10, 4, 5, 1, 'mina', 0, { muro: T.TABLA }); }
       else if (L === 'antena') ed(m - 6, m - 6, 3, 3, 1, 'radio', r.ent(0, 3), { muro: T.HORMIGON });
       else if (L === 'bunker') ed(m - 10, m - 8, 5, 5, 1, 'bunker', r.ent(0, 3), { muro: T.HORMIGON, tinte: [.62, .66, .56] });
+      else if (L === 'barda') for (const [x, z, w, d, u, fr] of [[9, 12, 4, 5, 'cuartel', 1], [39, 12, 4, 5, 'cuartel', 3], [9, 40, 5, 4, 'loncheria', 1], [35, 40, 5, 4, 'mercado', 3]]) {
+        const a = this.gira(x, z), b = this.gira(x + w * 4, z + d * 4), g = this.barda.f % 2; ed(Math.min(a[0], b[0]), Math.min(a[1], b[1]), g ? d : w, g ? w : d, 1, u, (fr + this.barda.f) % 4, { muro: T.HORMIGON, tinte: [.80, .78, .70], H: 3.4 });
+      }
     }
     this.planes.set(k, p);
     return p;
