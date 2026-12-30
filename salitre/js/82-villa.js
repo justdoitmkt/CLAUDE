@@ -21,7 +21,7 @@ const Villa = {
   },
   CU: ['vi1', 'vi2', 'ni1', 'vi3', 'vi4', 'ni2', 'vi5', 'vi6', 'ni3'],
   // Villa Polvo: unas cuantas familias alrededor de la plaza
-  polvo() { const c = Mundo.ciudades[1], o = []; [['vi4', 23, 44, 'qui'], ['vi6', 38, 40, 'sen'], ['ni3', 34, 47, 'qui'], ['vi1', 44, 50, 'br'], ['vi5', 18, 34, 'arr']].forEach((q, i) => { if (G.rap && i > 2) return; o.push({ k: 'w' + i, m: q[0], x: c.x + q[1], z: c.z + q[2], h: q[3], di: i % 2 ? 'vi_9' : 'vi_8', ruta2: i === 2 }); }); return o; },
+  polvo() { const c = Mundo.ciudades[1], o = []; [['vi4', 23, 44, 'qui'], ['vi6', 38, 40, 'sen'], ['ni3', 34, 47, 'qui'], ['vi1', 44, 50, 'br'], ['vi5', 18, 34, 'arr']].forEach((q, i) => { if (G.rap && i > 2) return; o.push({ k: 'w' + i, m: q[0], x: c.x + q[1], z: c.z + q[2], h: q[3], di: ['vi_8', 'vi_9', 'vi_4', 'vi_1', 'vi_7'][i], ruta2: i === 2 }); }); return o; },
   pon(o) {
     if (!Gente.t[o.m]) return null; let x, z, a, y; if (o.x === undefined) { const q = this.p(o.u, o.v); x = q.x; z = q.z; a = this.ang(...o.a); y = this.y() + .03; } else { const h = Vec.hueco(o.x, o.z, 0, 9); if (!h) return null; x = h.x; z = h.z; y = h.y; a = h.a; } const h = Vec.pon(o.k, x, y, z, a, { m: o.m, n: o.m === 'socorro' ? 'Socorro' : 'Vecino', suelta: 1, hace: o.h, mudo: o.mudo, di: o.di, zona: o.x === undefined ? 0 : 1 }); h.obj.n = o.m === 'socorro' ? 'Socorro' : /^ni/.test(o.m) ? 'Criatura' : 'Gente'; if (o.ruta || o.ruta2) { h.R = o.ruta ? o.ruta.map(q => this.p(q[0], q[1])) : [0, 1, 2].map(i => ({ x: x + Math.sin(i * 2.1) * 5, z: z + Math.cos(i * 2.1) * 5 })); h.ri = 0; h.te = 2 + Math.random() * 6; h.guion = (h, dt) => this.anda(h, dt); } this.V.push(h); return h;
   },
