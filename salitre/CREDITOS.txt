@@ -81,6 +81,24 @@ MACHETE, BATE Y BARRETA (CC0, dominio público)
 - Barreta: Poly Haven
   https://polyhaven.com/a/crowbar_01
 
+FACHADAS (CC0, dominio público), texturas de Poly Haven
+- Estuco blanco: https://polyhaven.com/a/white_stucco_02
+- Enjarre de barro: https://polyhaven.com/a/clay_plaster
+- Muro pintado: https://polyhaven.com/a/painted_plaster_wall
+- Ladrillo pintado: https://polyhaven.com/a/painted_worn_brick
+- Ladrillo amarillo: https://polyhaven.com/a/yellow_bricks
+- Block: https://polyhaven.com/a/concrete_block_wall
+- Cantera: https://polyhaven.com/a/large_sandstone_blocks_01
+- Tablón: https://polyhaven.com/a/weathered_plank_siding
+- Mosaico de fachada: https://polyhaven.com/a/rectangular_facade_tiles
+- Panel de concreto: https://polyhaven.com/a/concrete_panels
+- Lámina acanalada: https://polyhaven.com/a/box_profile_metal_sheet
+- Teja: https://polyhaven.com/a/grey_roof_tiles
+- Loseta: https://polyhaven.com/a/long_white_tiles
+Los modelos de los edificios, los rótulos y los murales se hicieron para el juego.
+Letras de los rótulos (licencia SIL OFL), de Google Fonts: Alfa Slab One, Anton, Bungee, Lobster, Limelight, Monoton, Pacifico,
+Righteous, Rye, Staatliches, Kaushan Script, Poiret One y Sansita.
+
 DISPAROS (CC0, dominio público): grabaciones reales, mezcladas y ajustadas para el juego
 - "The Free Firearm Sound Effects Library", de Still North Media
   https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media
