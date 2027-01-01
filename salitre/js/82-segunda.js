@@ -140,7 +140,7 @@ Mision.espera = function (h) {
     m3: {
       n: 'Tres puntos', des: 'Medir la señal desde tres lados y ver dónde se cruzan las líneas.', premio: { f: 260, xp: 560, it: { placa: 2 } }, radio: 50,
       prep(d) {
-        const b = B(), L = []; const bien = (x, z) => { const i = Math.floor(x / CH), j = Math.floor(z / CH); return Math.abs(i) < LIMC - 5 && Math.abs(j) < LIMC - 5 && !Mundo.ciudadEn(i, j) && !Mundo.lugar(i, j) && !Mundo.viaX(i, j) && !Mundo.viaZ(i, j); }; const a0 = Math.atan2(b.nx, b.nz);
+        const b = B(), L = []; const bien = (x, z) => { const i = Math.floor(x / CH), j = Math.floor(z / CH); return Math.abs(i) < LIMC - 5 && Math.abs(j) < LIMC - 5 && !Mundo.ciudadEn(i, j) && !Mundo.lugar(i, j) && !Mundo.viaX(i, j) && !Mundo.viaZ(i, j) && !Paraje.de(i, j); }; const a0 = Math.atan2(b.nx, b.nz);
         for (const u of [-.95, .95, 2.75]) { let m = null; for (let k = 0; k < 60 && !m; k++) { const a = a0 + u + (k % 2 ? -1 : 1) * (k >> 1) * .05, r = 620 + (k % 5) * 60, x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r; if (bien(x, z)) m = [x, z]; } m = m || [b.x + Math.sin(a0 + u) * 420, b.z + Math.cos(a0 + u) * 420]; L.push(m); } const c = V('nube'); L.sort((p, q) => Math.hypot(p[0] - c.x, p[1] - c.z) - Math.hypot(q[0] - c.x, q[1] - c.z)); d.P = L; d.ln = 0; d.x = L[0][0]; d.z = L[0][1];
       },
       pasos: [

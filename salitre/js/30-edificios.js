@@ -222,7 +222,7 @@ function disenar(e) {
   }
   // Posición en el mundo de puertas y ventanas
   const lug = v => { const [o, i, j] = v.k, q = v.c; if (o) { v.x = e.x + i * 4 + q; v.z = e.z + j * 4 + (j === 0 ? GV / 2 : j === d ? -GV / 2 : 0); v.eje = 0; } else { v.z = e.z + j * 4 + q; v.x = e.x + i * 4 + (i === 0 ? GV / 2 : i === w ? -GV / 2 : 0); v.eje = 1; } v.y = e.y + v.f * e.H; v.ed = e; };
-  D.puertas.forEach(lug); D.vents.forEach(lug);
+  Arq.abre(e, D); D.puertas.forEach(lug); D.vents.forEach(lug);
   e.D = D; return D;
 }
 
@@ -235,132 +235,9 @@ function trozos(v, H) {
   if (s) o.push([a, b, 0, s]); return o;
 }
 
-// ── Cascarón exterior + azotea: va en la malla del sector ──
 // Los armados son generadores: hacen exactamente lo mismo, pero se pueden repartir entre varios cuadros
 const deUna = g => { let r; do r = g.next(); while (!r.done); return r.value; };
-function* cascaron(M, e, col, rell) {
-  const D = disenar(e), { w, d, pisos, H } = e, t = e.tinte, ew = w + 1, K = e.muro, y0 = e.y; const r = Azar(e.sem ^ 0x55);
-  const tin = f => f === 0 ? t : [t[0] * .97, t[1] * .97, t[2] * .97];
-  // Zócalo
-  const lados = [ // [recorrido, plano, normal, cara exterior]
-    { n: w, o: 1, k: i => D.pis, get: (P, i) => P.vz[i], P: (a, y) => [e.x + a, y, e.z], nor: [0, 0, -1], inv: true, q: 1, z: 0 },
-    { n: w, o: 1, get: (P, i) => P.vz[i + d * w], P: (a, y) => [e.x + a, y, e.Z1], nor: [0, 0, 1], inv: false, q: -1 },
-    { n: d, o: 0, get: (P, j) => P.vx[j * ew], P: (a, y) => [e.x, y, e.z + a], nor: [-1, 0, 0], inv: false, q: 1 },
-    { n: d, o: 0, get: (P, j) => P.vx[w + j * ew], P: (a, y) => [e.X1, y, e.z + a], nor: [1, 0, 0], inv: true, q: -1 }];
-  yield;
-  for (const L of lados) for (let f = 0; f < pisos; f++) {
-    yield; const P = D.pis[f], yb = y0 + f * H, c = tin(f);
-    for (let i = 0; i < L.n; i++) {
-      const v = L.get(P, i), A = i * 4;
-      for (const [a0, a1, s0, s1] of trozos(v, H)) {
-        if (a1 - a0 < .01 || s1 - s0 < .01) continue;
-        const p = L.P(A + a0, yb + s0), q = L.P(A + a1, yb + s0), u = L.P(A + a1, yb + s1), k = L.P(A + a0, yb + s1), ab = f === 0 && s0 === 0 ? .62 : 1;
-        const U0 = (A + a0) / 3.2, U1 = (A + a1) / 3.2, V0 = (f * H + s0) / 3.2, V1 = (f * H + s1) / 3.2;
-        if (L.inv) M.cua(q, p, k, u, L.nor, U1, V0, U0, V1, K, c, ab); else M.cua(p, q, u, k, L.nor, U0, V0, U1, V1, K, c, ab);
-        if (col) { const g = GV * L.q; const x0 = L.o ? p[0] : Math.min(p[0], p[0] + g), x1 = L.o ? q[0] : Math.max(p[0], p[0] + g), z0 = L.o ? Math.min(p[2], p[2] + g) : p[2], z1 = L.o ? Math.max(p[2], p[2] + g) : q[2]; col.push(caj(x0, yb + s0, z0, x1, yb + s1, z1, 'muro', K)); }
-      }
-      if (v.t !== 'muro') { // marco y vano
-        const a = A + v.c - v.an / 2, b = A + v.c + v.an / 2, s = yb + (v.s || 0), h = yb + v.al, mc = v.t === 'puerta' ? [.42, .3, .2] : [.62, .56, .44], G = GV * L.q, sl = .06 * L.q;
-        const bx = (a0, a1, s0, s1, g0, g1) => { const x0 = L.o ? e.x + a0 : L.P(0, 0)[0] + Math.min(g0, g1), x1 = L.o ? e.x + a1 : L.P(0, 0)[0] + Math.max(g0, g1), z0 = L.o ? L.P(0, 0)[2] + Math.min(g0, g1) : e.z + a0, z1 = L.o ? L.P(0, 0)[2] + Math.max(g0, g1) : e.z + a1; M.caja(x0, s0, z0, x1, s1, z1, T.TABLA, mc, 63, 1.5); };
-        bx(a - .02, a + .07, s, h, -sl, G + sl); bx(b - .07, b + .02, s, h, -sl, G + sl); bx(a - .06, b + .06, h - .05, h + .08, -sl * 1.6, G + sl); if (v.s) bx(a - .1, b + .1, s - .07, s + .02, -sl * 3, G + sl * 1.5);
-        if (rell) { // relleno oscuro mientras el interior no está cargado
-          const p = L.P(a, s), q = L.P(b, s), u = L.P(b, h), k = L.P(a, h), g = G * .6; for (const z of [p, q, u, k]) { if (L.o) z[2] += g; else z[0] += g; }
-          const luz = v.t === 'vent' && h01(e.sem, f * 31 + i, L.nor[0] * 3 + L.nor[2]) < .07, i0 = rell.M.i, co = luz ? [1, .62, .25] : [.07, .065, .06];
-          if (L.inv) rell.M.cua(q, p, k, u, L.nor, 1, 0, 0, 1, T.BLANCO, co, 1, luz ? 50 : 0); else rell.M.cua(p, q, u, k, L.nor, 0, 0, 1, 1, T.BLANCO, co, 1, luz ? 50 : 0);
-          rell.r.push([e.id + ':' + f, i0, 6]);
-        }
-      }
-    }
-    // Cornisa entre pisos
-    if (f && L.nor[2] <= 0) { }
-  }
-  const yt = y0 + pisos * H, E = D.esc;
-  M.caja(e.x - .12, y0 - .15, e.z - .12, e.X1 + .12, y0 + .1, e.Z1 + .12, T.HORMIGON, [.6, .56, .5], 1 | 2 | 16 | 32, 3);
-  if (pisos > 1) for (let f = 1; f < pisos; f += pisos > 4 ? 2 : 1) M.caja(e.x - .07, y0 + f * H - .1, e.z - .07, e.X1 + .07, y0 + f * H + .06, e.Z1 + .07, T.HORMIGON, [t[0] * .72, t[1] * .7, t[2] * .66], 63 & ~8 & ~4 | 4, 3);
-  if (e.teja) { // techo a dos aguas
-    const ax = w >= d, a = .5, L = ax ? e.x : e.z, L1 = ax ? e.X1 : e.Z1, A = ax ? e.z : e.x, B = ax ? e.Z1 : e.X1, m = (A + B) / 2, al = (B - A) * .27, ct = [.95, .8, .7];
-    const P = (l, s, y) => ax ? [l, y, s] : [s, y, l], nl = Math.hypot(al, (B - A) / 2 + a);
-    const n1 = P(0, -al / nl * 1, 0), n2 = P(0, al / nl, 0); n1[1] = n2[1] = ((B - A) / 2) / nl; const yb = yt - a * .4;
-    const c4 = (p, q, u, k, n, U, V) => { const ab = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], ac = [u[0] - p[0], u[1] - p[1], u[2] - p[2]], cr = (ab[1] * ac[2] - ab[2] * ac[1]) * n[0] + (ab[2] * ac[0] - ab[0] * ac[2]) * n[1] + (ab[0] * ac[1] - ab[1] * ac[0]) * n[2]; if (cr > 0) M.cua(p, q, u, k, n, 0, 0, U, V, T.TEJA, ct, .8); else M.cua(q, p, k, u, n, U, 0, 0, V, T.TEJA, ct, .8); };
-    c4(P(L - a, A - a, yb), P(L1 + a, A - a, yb), P(L1 + a, m, yt + al), P(L - a, m, yt + al), n1, (L1 - L) / 3, nl / 3); c4(P(L - a, B + a, yb), P(L1 + a, B + a, yb), P(L1 + a, m, yt + al), P(L - a, m, yt + al), n2, (L1 - L) / 3, nl / 3);
-    for (const [l, s] of [[L, -1], [L1, 1]]) { const n = P(s, 0, 0); n[1] = 0; const p = P(l, A, yt), q = P(l, B, yt), u = P(l, m, yt + al), ori = ax ? s < 0 : s > 0; const z = ori ? [p, q, u] : [q, p, u]; const i0 = M.ver(...z[0], ...n, 0, 0, K, ...t); M.ver(...z[1], ...n, (B - A) / 3, 0, K, ...t); M.ver(...z[2], ...n, (B - A) / 6, al / 3, K, ...t); M.tri(i0, i0 + 1, i0 + 2); }
-    M.caja(e.x, yt - .02, e.z, e.X1, yt, e.Z1, T.TABLA, [.4, .34, .28], 8, 3);
-    if (col) { col.push(caj(e.x, yt - .1, e.z, e.X1, yt + .3, e.Z1, 'techo', T.TEJA)); const n = 4; for (let q = 1; q < n; q++) { const s = q / n * (B - A) / 2, h = yt + al * q / n; col.push(ax ? caj(e.x, yt, A + s, e.X1, h, B - s, 'techo', T.TEJA) : caj(A + s, yt, e.z, B - s, h, e.Z1, 'techo', T.TEJA)); } }
-  } else {
-    // Azotea plana con pretil; hueco de escalera
-    const pz = E ? { x0: e.x + E.si * 4, x1: e.x + E.si * 4 + 4, z0: e.z + E.sj * 4, z1: e.z + E.sj * 4 + 8 } : null;
-    const losa = (x0, z0, x1, z1) => { if (x1 - x0 < .01 || z1 - z0 < .01) return; M.caja(x0, yt - .2, z0, x1, yt, z1, T.AZOTEA, [.82, .76, .68], 4, 4); if (col) col.push(caj(x0, yt - .2, z0, x1, yt, z1, 'losa', T.AZOTEA)); };
-    if (pz) { losa(e.x, e.z, e.X1, pz.z0); losa(e.x, pz.z1, e.X1, e.Z1); losa(e.x, pz.z0, pz.x0, pz.z1); losa(pz.x1, pz.z0, e.X1, pz.z1); const f = pisos; if (f % 2) losa(pz.x0, pz.z1 - DES, pz.x1, pz.z1); else losa(pz.x0, pz.z0, pz.x1, pz.z0 + DES); }
-    else losa(e.x, e.z, e.X1, e.Z1);
-    const ph = pisos > 1 ? .95 : .5, cp = [t[0] * .8, t[1] * .78, t[2] * .74], g = .22;
-    for (const [x0, z0, x1, z1] of [[e.x - .06, e.z - .06, e.X1 + .06, e.z + g], [e.x - .06, e.Z1 - g, e.X1 + .06, e.Z1 + .06], [e.x - .06, e.z + g, e.x + g, e.Z1 - g], [e.X1 - g, e.z + g, e.X1 + .06, e.Z1 - g]]) { M.caja(x0, yt - .12, z0, x1, yt + ph, z1, K, cp, 63 & ~8, 3.2); if (col) col.push(caj(x0, yt - .12, z0, x1, yt + ph, z1, 'muro', K)); }
-    if (pz) { // caseta de la escalera
-      const hc = 2.5, yy = yt, jj = pisos % 2, p0 = jj ? 8 - .85 : .85; const ca = [t[0] * .9, t[1] * .88, t[2] * .84], x0 = pz.x0, x1 = pz.x1, z0 = pz.z0, z1 = pz.z1;
-      const pm = (a, b, c, dd, s0 = 0, s1 = hc) => { M.caja(a, yy + s0, b, c, yy + s1, dd, T.LADRILLO, ca, 63, 3); if (col) col.push(caj(a, yy + s0, b, c, yy + s1, dd, 'muro', T.LADRILLO)); };
-      pm(x0, z0, x1, z0 + .16); pm(x0, z1 - .16, x1, z1); const lad = E.lado > 0 ? [[x0, x0 + .16], [x1 - .16, x1]] : [[x1 - .16, x1], [x0, x0 + .16]];
-      pm(lad[0][0], z0 + .16, lad[0][1], z1 - .16); pm(lad[1][0], z0 + .16, lad[1][1], z0 + p0 - .62); pm(lad[1][0], z0 + p0 + .62, lad[1][1], z1 - .16); pm(lad[1][0], z0 + p0 - .62, lad[1][1], z0 + p0 + .62, 2.1, hc);
-      M.caja(x0 - .15, yy + hc, z0 - .15, x1 + .15, yy + hc + .14, z1 + .15, T.LAMINA, [.7, .62, .55], 63, 2); if (col) col.push(caj(x0 - .15, yy + hc, z0 - .15, x1 + .15, yy + hc + .14, z1 + .15, 'losa', T.LAMINA));
-    }
-    // Tinaco y aires
-    const ocup = (x, z) => pz && x > pz.x0 - 1.6 && x < pz.x1 + 1.6 && z > pz.z0 - 1.6 && z < pz.z1 + 1.6;
-    for (let k = 0; k < (w * d > 40 ? 4 : 2); k++) { const x = r.ran(e.x + 1.6, e.X1 - 1.6), z = r.ran(e.z + 1.6, e.Z1 - 1.6); if (ocup(x, z)) continue; if (r.si(.5)) { M.tubo([x, yt + .3, z], [x, yt + 1.7, z], .62, .55, 9, T.BLANCO, [.13, .12, .11]); M.caja(x - .6, yt, z - .6, x + .6, yt + .3, z + .6, T.HORMIGON, [.7, .66, .6], 63 & ~8, 2); if (col) col.push(caj(x - .6, yt, z - .6, x + .6, yt + 1.7, z + .6, 'cosa', T.METAL)); } else { M.caja(x - .5, yt, z - .4, x + .5, yt + .8, z + .4, T.LAMINA, [.72, .7, .64], 63 & ~8, 1); if (col) col.push(caj(x - .5, yt, z - .4, x + .5, yt + .8, z + .4, 'cosa', T.METAL)); } }
-  }
-  yield; if (e.uso !== 'bunker' && e.uso !== 'mina') yield* vestir(M, e, D, lados, yt);
-  // Rótulo y toldo sobre el frente
-  const U = USOS[e.uso], F = e.frente, yl = y0 + Math.min(H, 3.2) - .15;
-  if (U && U.rot !== undefined && D.pPrin) {
-    const p = D.pPrin, an = Math.min(3.6, (F % 2 ? d : w) * 2 - .5), al = an / 8 * 1.9, capa = T.ROT1 + (U.rot >> 3), v1 = 1 - (U.rot % 8) / 8, v0 = v1 - 1 / 8, q = F === 0 || F === 3 ? -1 : 1, enc = r.si(.5) ? 1 : 0, sal = pisos > 1 || e.teja ? .16 : .27; // en una planta el letrero libra la cornisa
-    const yy = yl + .1, cc = [1, 1, 1]; if (enc) { const nz = F === 0 ? -1 : F === 2 ? 1 : 0, nx = F === 3 ? -1 : F === 1 ? 1 : 0, f = h01(e.x | 0, e.z | 0, 77); e.anu = { x: F % 2 ? (F === 3 ? e.x : e.X1) : p.x, y: yy + al * .5, z: F % 2 ? p.z : (F === 0 ? e.z : e.Z1), nx, nz, f, c: [[1, .42, .20], [1, .66, .34], [.35, .85, .80], [1, .30, .34], [1, .78, .48]][U.rot % 5] }; } else e.anu = null;
-    if (F % 2 === 0) { const z = (F === 0 ? e.z : e.Z1) + q * sal, x = p.x; M.caja(x - an, yy, Math.min(z, z - q * sal), x + an, yy + al, Math.max(z, z - q * sal), T.METAL, [.3, .26, .22], 63, 2); const zz = z + q * .012; if (F === 0) M.cua([x + an, yy, zz], [x - an, yy, zz], [x - an, yy + al, zz], [x + an, yy + al, zz], [0, 0, -1], 0, v0, 1, v1, capa, cc, 1, 6 + enc * 10); else M.cua([x - an, yy, zz], [x + an, yy, zz], [x + an, yy + al, zz], [x - an, yy + al, zz], [0, 0, 1], 0, v0, 1, v1, capa, cc, 1, 6 + enc * 10); }
-    else { const x = (F === 3 ? e.x : e.X1) + q * sal, z = p.z; M.caja(Math.min(x, x - q * sal), yy, z - an, Math.max(x, x - q * sal), yy + al, z + an, T.METAL, [.3, .26, .22], 63, 2); const xx = x + q * .012; if (F === 3) M.cua([xx, yy, z - an], [xx, yy, z + an], [xx, yy + al, z + an], [xx, yy + al, z - an], [-1, 0, 0], 0, v0, 1, v1, capa, cc, 1, 6 + enc * 10); else M.cua([xx, yy, z + an], [xx, yy, z - an], [xx, yy + al, z - an], [xx, yy + al, z + an], [1, 0, 0], 0, v0, 1, v1, capa, cc, 1, 6 + enc * 10); }
-    if (U.esc) { const a = an * .95, f0 = 1.35, y = y0 + 2.62, ct = r.de([[.75, .25, .18], [.3, .5, .48], [.8, .6, .3]]); if (F % 2 === 0) { const z = F === 0 ? e.z - f0 : e.Z1; M.caja(p.x - a, y, z, p.x + a, y + .06, z + f0, T.LONA, ct, 63, 1.5); } else { const x = F === 3 ? e.x - f0 : e.X1; M.caja(x, y, p.z - a, x + f0, y + .06, p.z + a, T.LONA, ct, 63, 1.5); } }
-  }
-}
-// Lo que hace vivida una fachada: guardapolvo pintado, cornisas, aires, balcones, toldos, carteles, bajadas de agua, antenas y basura.
-// Es puro adorno: lleva su propio azar, no mueve el saqueo ni los choques, y todos los teléfonos del equipo ven lo mismo.
-const TIENDAS = new Set(['abarrotes', 'farmacia', 'cantina', 'armeria', 'loncheria', 'barberia', 'mercado', 'casino', 'cine', 'banco', 'hotel', 'motel', 'gasolinera']), VIVIENDA = new Set(['casa', 'deptos', 'hotel', 'motel']);
-const PINTAS = [[.44, .19, .13], [.16, .33, .35], [.55, .38, .14], [.27, .27, .25], [.36, .14, .19], [.20, .28, .19]], LONAS = [[.62, .20, .14], [.20, .40, .40], [.72, .52, .20], [.30, .34, .22], [.80, .72, .56], [.24, .26, .42]];
-const L0 = e => e.frente % 2 ? e.d : e.w;
-function* vestir(M, e, D, lados, yt) {
-  const q = Azar(e.sem ^ 0x7A31), { H, pisos } = e, y0 = e.y, ti = e.tinte, viv = VIVIENDA.has(e.uso), tie = TIENDAS.has(e.uso), ind = e.uso === 'bodega' || e.uso === 'granero' || e.uso === 'taller', K = e.muro, banda = !ind && q.si(.6) ? q.de(PINTAS) : null, pil = pisos > 1 && !e.teja && q.si(.55), cl = [Math.min(1, ti[0] * 1.08), Math.min(1, ti[1] * 1.06), Math.min(1, ti[2] * 1.02)], os = [ti[0] * .66, ti[1] * .63, ti[2] * .58], lo = q.de(LONAS), l2 = [.86, .80, .68];
-  const nF = [[0, -1], [1, 0], [0, 1], [-1, 0]][e.frente], pp = D.pPrin, cp = pp ? (e.frente % 2 ? pp.z - e.z : pp.x - e.x) : 0, sp = pp && USOS[e.uso].rot !== undefined ? Math.min(3.6, L0(e) * 2 - .5) + .2 : 0;
-  for (const L of lados) {
-    const fr = sp && L.nor[0] === nF[0] && L.nor[2] === nF[1];
-    const base = L.o ? L.P(0, 0)[2] : L.P(0, 0)[0], n = L.n * 4;
-    // caja pegada a la fachada: a lo largo, altura y cuánto sale
-    const cj = (a0, a1, s0, s1, o0, o1, k, c, es = 1.4, em = 0) => { const u = base - L.q * o0, w = base - L.q * o1, m = Math.min(u, w), x = Math.max(u, w); if (L.o) M.caja(e.x + a0, s0, m, e.x + a1, s1, x, k, c, 63, es, 1, em); else M.caja(m, s0, e.z + a0, x, s1, e.z + a1, k, c, 63, es, 1, em); };
-    const en = (a, y, o) => { const p = L.P(a, y); p[L.o ? 2 : 0] -= L.q * o; return p; };
-    const lam = (a0, a1, s0, s1, o, k, c, U0, V0, U1, V1, ab = 1) => { const p = en(a0, s0, o), r = en(a1, s0, o), u = en(a1, s1, o), z = en(a0, s1, o); if (L.inv) M.cua(r, p, z, u, L.nor, U1, V0, U0, V1, k, c, ab); else M.cua(p, r, u, z, L.nor, U0, V0, U1, V1, k, c, ab); };
-    if (!e.teja) { const ph = pisos > 1 ? .95 : .5; cj(-.20, n + .20, yt + ph, yt + ph + .09, -.26, .20, T.HORMIGON, os, 2); cj(-.10, n + .10, yt - .34, yt - .16, 0, .15, T.HORMIGON, cl, 2); if (pisos > 1) { cj(-.05, n + .05, yt - .50, yt - .40, 0, .08, T.HORMIGON, cl, 2); for (let a = .5; a < n; a += 1) cj(a - .07, a + .07, yt - .40, yt - .34, 0, .13, T.HORMIGON, os, 1); } }
-    if (pil) for (const a of [[-.05, .42], [n - .42, n + .05]]) cj(a[0], a[1], y0, yt - .34, 0, .09, K, cl, 3.2);
-    if (q.si(.55)) { const a = q.si(.5) ? .62 : n - .62; M.tubo(en(a, y0 + .12, .10), en(a, yt + .05, .10), .05, .05, 6, T.METAL, [.34, .23, .16], false); }
-    for (let f = 0; f < pisos; f++) { yield; const P = D.pis[f], yb = y0 + f * H;
-      for (let i = 0; i < L.n; i++) { const v = L.get(P, i), A = i * 4, c = A + (v.c || 2), an = v.an || 0;
-        if (f === 0 && banda) for (const [a0, a1, s0, s1] of trozos(v, H)) if (s0 === 0 && a1 - a0 > .05) { const h = Math.min(1.12, s1); lam(A + a0, A + a1, yb + .1, yb + h, .008, K, banda, (A + a0) / 3.2, .03, (A + a1) / 3.2, h / 3.2, .62); if (h > 1.1) lam(A + a0, A + a1, yb + 1.12, yb + 1.17, .009, T.BLANCO, [.10, .09, .08], 0, 0, 1, 1); }
-        if (v.t === 'vent' && f > 0 && !(fr && f === 1 && Math.abs(c - cp) < sp + an / 2 + .45)) { const s = yb + (v.s || 0), u = q();
-          if (u < .17 && (v.s || 0) > .55) { cj(c - .38, c + .38, s - .50, s - .06, 0, .40, T.LAMINA, [.70, .67, .60], 1); cj(c - .33, c + .33, s - .45, s - .12, .40, .412, T.METAL, [.16, .15, .14], .3); cj(c - .40, c + .40, s - .55, s - .50, 0, .34, T.METAL, [.28, .20, .14], 1); }
-          else if (u < .33 && (viv || tie)) { const w = an / 2 + .45, z = yb + .02; cj(c - w, c + w, z - .10, z + .02, 0, .82, T.HORMIGON, cl, 2); const hr = [.13, .11, .10]; cj(c - w, c + w, z + .92, z + .97, .77, .82, T.METAL, hr); for (const a of [-w, w - .05]) cj(c + a, c + a + .05, z + .92, z + .97, 0, .8, T.METAL, hr); for (let a = -w; a <= w + .01; a += w / 4) cj(c + a - .014, c + a + .014, z, z + .92, .785, .81, T.METAL, hr); if (q.si(.45)) { const t = q.de(LONAS), a = q.ran(-w + .1, w - .8); cj(c + a, c + a + .66, z + .30, z + .985, .825, .85, T.LONA, t, .8); } else if (q.si(.5)) M.tubo(en(c + w - .25, z, .6), en(c + w - .25, z + .3, .6), .10, .14, 7, T.TEJA, [.72, .40, .26]); }
-          else if (u < .40) { const a = c - an / 2, b = c + an / 2, h = yb + v.al; for (const [y, g] of [[.25, .05], [.62, -.07]]) { const Y = s + (h - s) * y; cj(a - .12, b + .12, Y - .09 + g * .2, Y + .09, .03, .06, T.TABLA, [.50, .40, .29], 1); } }
-        }
-        if (v.t === 'vent' && f === 0 && tie && q.si(.62)) { const w = an / 2 + .32, y1 = yb + v.al + .42, k = 6, da = w * 2 / k; for (let j = 0; j < k; j++) { const a0 = c - w + j * da, a1 = a0 + da, co = j % 2 ? l2 : lo, p = en(a0, y1, .02), r = en(a1, y1, .02), u = en(a1, y1 - .42, .95), z = en(a0, y1 - .42, .95), nn = [L.nor[0] * .4, .9, L.nor[2] * .4], nd = [-nn[0], -.9, -nn[2]]; if (!L.inv) { M.cua(z, u, r, p, nn, 0, 0, .5, 1, T.LONA, co); M.cua(u, z, p, r, nd, 0, 0, .5, 1, T.LONA, [co[0] * .5, co[1] * .5, co[2] * .5]); } else { M.cua(u, z, p, r, nn, 0, 0, .5, 1, T.LONA, co); M.cua(z, u, r, p, nd, 0, 0, .5, 1, T.LONA, [co[0] * .5, co[1] * .5, co[2] * .5]); } cj(a0, a1, y1 - .60, y1 - .41, .94, .955, T.LONA, co, .8); } }
-        if (v.t === 'muro' && f === 0) { const u = q();
-          if (u < .34) for (let k = 0, m = q.ent(2, 5), a = A + q.ran(.4, 1.1); k < m && a < A + 3.2; k++) { const w = q.ran(.44, .62), h = w * q.ran(1.05, 1.4), y = yb + q.ran(.95, 1.5), cu = q.ent(0, 3), U = (cu % 2) * .5 + .035, V = (cu >> 1) * .5 + .03, d = q.ran(.62, 1); lam(a, a + w, y, y + h, .016 + k * .002, T.PAPEL, [d, d * .95, d * .85], L.inv ? U + .43 : U, V, L.inv ? U : U + .43, V + .44); a += w + q.ran(-.06, .18); }
-          else if (u < .52) { cj(A + 1.6, A + 1.98, yb + 1.15, yb + 1.72, 0, .17, T.METAL, [.40, .42, .38], 1); M.tubo(en(A + 1.79, yb + 1.72, .06), en(A + 1.79, yb + H - .2, .06), .022, .022, 5, T.METAL, [.24, .22, .20], false); }
-        }
-        if (f === 0 && v.t !== 'puerta' && e.enCiudad && q.si(.42)) for (let k = 0, m = q.ent(2, 5); k < m; k++) { const p = en(A + q.ran(.5, 3.5), 0, q.ran(.28, .95)), y = e.enCiudad + .15, t = q(); if (t < .45) { const g = q.ran(.14, .34); M.cajaG(p[0], y, p[2], g * 1.5, g * .8, g, q() * TAU, q.de([T.LADRILLO, T.HORMIGON]), [.70, .62, .54], 1); } else if (t < .72) { const g = q.ran(.28, .5); M.cajaG(p[0], y, p[2], g, g * .8, g * .85, q() * TAU, T.PAPEL, [.62, .48, .32], 6); } else if (t < .88) for (let j = 0, g = q.ent(1, 3); j < g; j++) M.tubo([p[0], y + j * .2, p[2]], [p[0], y + j * .2 + .19, p[2]], .33, .33, 10, T.CUERO, [.13, .12, .12]); else M.cajaG(p[0], y, p[2], .9, .07, .14, q() * TAU, T.TABLA, [.55, .43, .30], 1); }
-      }
-    }
-  }
-  if (!e.teja) for (let k = 0, m = q.ent(0, pisos > 1 ? 3 : 1); k < m; k++) { const x = q.ran(e.x + .8, e.X1 - .8), z = q.si(.5) ? e.z + .5 : e.Z1 - .5, h = q.ran(1.8, 3.4), g = q() * Math.PI, c = [.30, .28, .26], y = yt + h, dx = Math.cos(g), dz = Math.sin(g); M.tubo([x, yt, z], [x + q.ran(-.15, .15), y, z], .022, .018, 5, T.METAL, c, false); for (let j = 0; j < 4; j++) { const w = .62 - j * .11, Y = y - .08 - j * .02, o = (j - 1.5) * .20; M.tubo([x + dz * o - dx * w, Y, z - dx * o - dz * w], [x + dz * o + dx * w, Y, z - dx * o + dz * w], .010, .010, 4, T.METAL, c, false); } M.tubo([x - dz * .4, y - .1, z + dx * .4], [x + dz * .4, y - .1, z - dx * .4], .013, .013, 4, T.METAL, c, false); }
-}
-// Versión lejana: caja con ventanas pintadas
-function cascaronLejos(M, e) {
-  const yt = e.y + e.pisos * e.H, t = e.tinte, r = Azar(e.sem ^ 0x55), k = e.muro === T.LAMINA ? T.LAMINA : e.pisos > 1 || e.uso !== 'bodega' ? T.FACHADA : T.LAMINA;
-  const f = { [T.TURQUESA]: [.55, .78, .74], [T.LADRILLO]: [.78, .5, .4], [T.HORMIGON]: [.72, .7, .66], [T.TABLA]: [.6, .5, .4], [T.LAMINA]: [.8, .75, .7] }[e.muro] || [.95, .88, .76], c = [t[0] * f[0], t[1] * f[1], t[2] * f[2]];
-  M.caja(e.x, e.y, e.z, e.X1, yt + (e.teja ? 0 : .5), e.Z1, k, k === T.FACHADA ? c : t, 1 | 2 | 16 | 32, k === T.FACHADA ? 8 : 3.2, .7);
-  if (k === T.FACHADA) { const n = M.v; for (let i = n - 16; i < n; i++) M.U[i * 2 + 1] = (M.P[i * 3 + 1] - e.y) / (e.H * 2); }
-  M.caja(e.x, yt, e.z, e.X1, yt + (e.teja ? 1.6 : .1), e.Z1, e.teja ? T.TEJA : T.AZOTEA, [.8, .72, .62], e.teja ? 63 & ~8 : 4, 4);
-}
+// El exterior se levanta en 31-fachadas.js con los modelos de 32-modelos.js
 
 // ── Interior de un piso: malla propia + choques + objetos ──
 const interiorPiso = (M, e, f) => deUna(armaPiso(M, e, f));

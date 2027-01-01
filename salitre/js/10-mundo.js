@@ -242,7 +242,7 @@ const Mundo = {
         const a = this.gira(x, z), b = this.gira(x + w * 4, z + d * 4), g = this.barda.f % 2; ed(Math.min(a[0], b[0]), Math.min(a[1], b[1]), g ? d : w, g ? w : d, 1, u, (fr + this.barda.f) % 4, { muro: T.HORMIGON, tinte: [.80, .78, .70], H: 3.4 });
       }
     }
-    this.planes.set(k, p);
+    Arq.asigna(p); this.planes.set(k, p);
     return p;
   }
 };

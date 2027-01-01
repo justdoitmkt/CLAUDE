@@ -35,6 +35,7 @@ CH3.fog_fragment = `#ifdef USE_FOG
 #endif`;
 // Sombra de las nubes sobre el terreno y lámparas del mundo (tambos con lumbre, anuncios, fogatas) en todos los materiales
 CH3.lights_fragment_begin = CH3.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+		directLight.color *= smoothstep( 0., .07, dot( nonPerturbedNormal, directLight.direction ) ); // el relieve no puede asomar sol en una cara que le da la espalda
 		#ifdef USE_FOG
 		if (fogFar[1].z > .01) { vec2 nw = cameraPosition.xz + vBru.xz; float nf = nbN(nw * .0061 + fogFar[3].xy) * .66 + nbN(nw * .0163 + fogFar[3].zw) * .34; directLight.color *= 1. - fogFar[1].z * smoothstep(.46, .62, nf); }
 		#endif`).replace('#if ( NUM_RECT_AREA_LIGHTS > 0 )', `#if defined( USE_FOG ) && defined( RE_Direct )
@@ -105,7 +106,9 @@ function capasExtra(im) {
 }
 
 // Por capa: relieve, brillo, dureza del brillo
-const FISICA = [[1.5, .03, 8], [1.9, .03, 8], [1.5, .2, 22], [1.2, .08, 12], [1.7, .15, 20], [2.4, .06, 10], [1.6, .1, 14], [2.2, .7, 38], [1.6, .32, 30], [1.2, .7, 70], [1.4, 0, 8], [1.7, .9, 90], [.7, .1, 16], [1.9, .08, 12], [1.7, .28, 28], [1.5, .55, 36], [3, .05, 10], [2.6, .12, 16], [2.2, .15, 18], [2.1, .05, 10], [1.2, .02, 8], [1, .9, 48], [1.3, .4, 24], [1.4, .04, 8], [1.6, .15, 20], [1.5, .28, 28], [1.4, .55, 36], [1, .2, 20], [0, .15, 20], [1.5, .2, 22], [.9, .35, 30], [.9, .35, 30], [.9, .35, 30], [.8, .08, 14], [.8, .2, 24]];
+const FISICA = [[1.5, .03, 8], [1.9, .03, 8], [1.5, .2, 22], [1.2, .08, 12], [1.7, .15, 20], [2.4, .06, 10], [1.6, .1, 14], [2.2, .7, 38], [1.6, .32, 30], [1.2, .7, 70], [1.4, 0, 8], [1.7, .9, 90], [.7, .1, 16], [1.9, .08, 12], [1.7, .28, 28], [1.5, .55, 36], [3, .05, 10], [2.6, .12, 16], [2.2, .15, 18], [2.1, .05, 10], [1.2, .02, 8], [1, .9, 48], [1.3, .4, 24], [1.4, .04, 8], [1.6, .15, 20], [1.5, .28, 28], [1.4, .55, 36], [1, .2, 20], [0, .15, 20], [1.5, .2, 22], [.9, .35, 30], [.9, .35, 30], [.9, .35, 30], [.8, .08, 14], [.8, .2, 24],
+  [1.5, .06, 12], [1.8, .03, 8], [1.9, .06, 12], [1.9, .08, 14], [2.2, .05, 10], [1.8, .05, 10], [2, .06, 12], [1.9, .1, 16], [1.5, .6, 60], [1.7, .08, 12], [2, .5, 34], [2.4, .1, 16], [2.4, .05, 10], [1.8, .5, 32], [1.1, .8, 80], [1.5, .8, 80],
+  ...Array(14).fill([.5, .3, 30]), [1.8, .08, 14], [1.6, .08, 14]];
 const gl1 = v => { const q = String(+v); return /[.e]/.test(q) ? q : q + '.'; };
 // Brillo de Blinn y reflejo del cielo para materiales de luz simple. gBr = brillo, dureza
 const LUZ_BRILLO = `vec2 gBr = vec2(0., 8.);
@@ -147,7 +150,8 @@ function matCapas(o = {}) {
           mac = .80 + .40 * q; if (ka < 2) { float qr = vr2(vMun.xz * .011 + 31.) * .65 + vr2(vMun.xz * .037 + 11.) * .35, qs = smoothstep(.55, .8, vr2(vMun.xz * .019 + 57.) * .7 + q * .3); tin = mix(vec3(1.05, .86, .70), vec3(.98, .99, .95), smoothstep(.28, .66, qr)); tin = mix(tin, vec3(1.12, 1.09, 1.04), qs * .55); } }
         else if (ka != 29) { float ny = abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y); if (ny < .35 && lej < 90.) { float hz = vMun.x + vMun.z; float es = vr2(vec2(hz * 3.1, vMun.y * .23)) * .6 + vr2(vec2(hz * 8.3, vMun.y * .55 + 40.)) * .4, mn = vr2(vec2(hz * .21 + 9., vMun.y * .29)); mac = mix(1., (.70 + .44 * smoothstep(.18, .62, es)) * (.80 + .36 * mn), 1. - smoothstep(60., 90., lej)); tin = mix(vec3(1.04, .97, .89), vec3(1.), smoothstep(.3, .6, es)); } }
         vec2 uvF = vUvA;
-        if (mz > .002) { float kf = floor(vCapa.y + .5); vec4 tb;
+        if (mz > .002 && ka > 3) { float q = vr2(vec2(vMun.x + vMun.z, vMun.y) * vec2(.62, .8) + 3.) * .62 + vr2(vec2(vMun.x + vMun.z, vMun.y) * vec2(2.3, 2.7) + 11.) * .38; mz = clamp((mz + q - 1.) * 3.4 + .30, 0., 1.); if (mz > .002) { vec4 tb = textureGrad(tapiz, vec3(vUvA * 1.7, floor(vCapa.y + .5)), gx * 1.7, gy * 1.7); float w = clamp((mz * 2. - 1. + (.5 - tx.a) * .7) * 3.2 + .5, 0., 1.); mac *= 1. - .42 * w * (1. - smoothstep(.35, 1., w)); if (w > .5) { kn = int(vCapa.y + .5); uvF = vUvA * 1.7; tb.rgb /= max(vColor.rgb, vec3(.25)) * 1.25; } else tb.rgb /= max(vColor.rgb, vec3(.25)) * 1.25; tx = mix(tx, tb, w); } }
+        else if (mz > .002) { float kf = floor(vCapa.y + .5); vec4 tb;
           if (ka == 0) kf = vCapa.y > 1.5 ? ${gl1(T.ROCA)} : 1.; // el terreno sólo mezcla tierra o roca: nunca la textura que caiga en medio
           if (ka == 0 && kf > 1.5) { // roca: proyectada por los tres lados para que no se estire en la ladera
             vec3 nm = abs(inverseTransformDirection(normalize(vNormal), viewMatrix)); nm *= nm; nm *= nm; nm /= nm.x + nm.y + nm.z; vec2 ux = vMun.zy * .2, uz = vMun.xy * .2; tb = textureGrad(tapiz, vec3(vUvA, kf), gx, gy) * nm.y;
@@ -165,7 +169,7 @@ function matCapas(o = {}) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vCapa.w / 60.);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LUZ_CIELO).replace(...SAL_BRILLO);
   };
-  m.customProgramCacheKey = () => 'capas4';
+  m.customProgramCacheKey = () => 'capas5';
   return m;
 }
 // Modelos con foto (personas, autos, animales): relieve sacado de la propia textura, brillo y contraluz
@@ -452,6 +456,7 @@ async function iniciarGrafica(lienzo) {
   const D4 = new Uint32Array(D.buffer), Q = N * N, mete = (k, A, h) => { for (let y = 0; y < N; y++) { let a = y * N, o = k * Q + (N - 1 - y) * N; for (let i = 0; i < N; i++, a++, o++) D4[o] = (A[a] & 0xffffff) | (h(a) << 24); } };
   for (let k = 0; k < 24; k++) { const A = lee(im, k), B = lee(re, k); mete(k, A, a => B[a] & 255); if (k % 6 === 5) await espera(0); }
   capasExtra(im).forEach((d, i) => { let m = 0; for (let q = 1; q < d.length; q += 64) m += d[q]; m /= d.length / 64; const A = new Uint32Array(d.buffer); mete(24 + i, A, a => lim(128 + (d[a * 4 + 1] - m) * .55, 0, 255) | 0); });
+  { const mu = await aImagen(await recurso('muros.jpg'), 'image/jpeg'), mr = await aImagen(await recurso('murosr.jpg'), 'image/jpeg'); for (let k = 0; k < 32; k++) { const A = lee(mu, k); if (k < 16) { const B = lee(mr, k); mete(35 + k, A, a => B[a] & 255); } else mete(35 + k, A, a => { const q = A[a]; return 104 + ((q & 255) * 77 + (q >> 8 & 255) * 150 + (q >> 16 & 255) * 29 >> 8) * .19 | 0; }); if (k % 6 === 5) await espera(0); } }
   const t = G.tapiz = new THREE.DataArrayTexture(D, N, N, N_CAPAS); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.onUpdate = () => { t.image.data = null; }; t.anisotropy = Math.min(G.rap ? 2 : 4, R.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
   G.mat = matCapas(); G.matDoble = matCapas({ side: THREE.DoubleSide });
   G.matVidrio = mezclaT(new THREE.MeshLambertMaterial({ color: 0x9fb4a8, opacity: .32, depthWrite: false }));
