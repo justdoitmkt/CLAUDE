@@ -22,6 +22,12 @@ const Restos = {
     const k = 'k:' + c.id, V = this.mod_[k]; if (!V || Eq.on && V.q !== Eq.yo && (V.p || Eq.j.has(V.q))) return; const R = mod[k]; R.x = resR(c.x); R.y = resR(c.y); R.z = resR(c.z); R.a = resR(c.trp ? c.a : c.c.m.rotation.y);
     R.p = c.trp ? Array.from(c.trp.x, (v, i) => Math.round((v - [R.x, R.y, R.z][i % 3]) * 100)).join() : '1'; Gore.anota(c, R); if (s) R.g = [...s.m.position.toArray().map(resR), ...s.m.quaternion.toArray().map(v => +v.toFixed(3))];
   },
+  // Último piso con techo de teja: donde antes había escalones ahora hay bodega. Lo que quedó sobre ellos baja al piso, a la mano
+  sinEscalon(e, f) {
+    const E = e.D && e.D.esc, H = e.H; if (!E || !e.teja || f !== e.pisos - 1) return; const x = e.x + E.si * 4, z = e.z + E.sj * 4, y = e.y + f * H, va = v => v.x > x && v.x < x + 4 && v.z > z && v.z < z + 8 && v.y > y + .1 && v.y < y + H + .3;
+    Tirados.todo(); for (const q of Tirados.L.values()) if (va(q.v)) { q.v.y = Math.round(y * 100) / 100; Tirados.nota(q.k, q.v); if (q.m && !q.cae) Tirados.asienta(q); }
+    this.todo(); for (const q of this.L.values()) if (va(q.R)) { const d = y + .02 - q.R.y; q.R.y = resR(q.R.y + d); if (q.R.g) q.R.g[1] = resR(q.R.g[1] + d); if (q.o) q.o.y += d; if (q.c) { const o = q.o; this.baja(q); q.o = o; } }
+  },
   // ── Cuerpo en pantalla ──
   baja(q, fin) { Gore.baja(q.id); const i = Ent.cue.findIndex(c => c.id === q.id); q.c = null; if (fin && q.o) q.o.ido = true; if (i < 0) return; const c = Ent.cue[i]; Ent.cue.splice(i, 1); Ent.guardar(c); c.trp = null; if (fin) c.obj.ido = true; },
   alza(q) {

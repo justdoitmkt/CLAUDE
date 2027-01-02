@@ -181,7 +181,7 @@ const Sec = {
     for (const pu of e.D.puertas) if (!pu.ext && pu.f === f) this.cajaPuerta(pu, o.col);
     for (const c of o.col) p.rej.mete(c);
     p.mesh = new THREE.Mesh(g, G.mat); p.mesh.receiveShadow = true; p.mesh.castShadow = false; p.mesh.matrixAutoUpdate = false; G.escena.add(p.mesh);
-    this.pisos.set(k, p); s.rejs.push(p.rej); this.tapa(s, e, f, false); if (typeof Ent !== "undefined") Ent.pisoListo(p);
+    this.pisos.set(k, p); s.rejs.push(p.rej); this.tapa(s, e, f, false); if (typeof Restos !== "undefined") Restos.sinEscalon(e, f); if (typeof Ent !== "undefined") Ent.pisoListo(p);
   },
   quitarPiso(k) { const p = this.pisos.get(k); if (!p) return; G.escena.remove(p.mesh); p.mesh.geometry.dispose(); this.pisos.delete(k); const s = this.m.get(Mundo.k(p.s.cx, p.s.cz)); if (s) { const i = s.rejs.indexOf(p.rej); if (i > 0) s.rejs.splice(i, 1); if (s.n === 0) this.tapa(s, p.e, p.f, true); } },
   edificio(x, z, m = 0) { const s = this.en(x, z); if (!s) return null; for (const e of s.p.eds) if (x > e.x - m && x < e.X1 + m && z > e.z - m && z < e.Z1 + m) return e; return null; },

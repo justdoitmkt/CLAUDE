@@ -85,7 +85,7 @@ const Villa = {
 // Voz de una persona en un punto del mundo
 Son.lejos = async function (k, o) { if (!this.ctx) return; if (!this.b[k]) { const b = await this.abre(k); if (!b) return; this.b[k] = b; } this.pon(k, Object.assign({ rv: .2 }, o)); };
 Object.assign(TX, {
-  vi_1: 'Perdón que me le quede viendo. Es que allá adentro todos nos conocíamos las caras.', vi_2: 'El cielo es más grande de lo que me contaban.', vi_3: '¿Todo esto es de alguien? ¿De nadie? ¿Y entonces de quién es?', vi_4: 'Mi mamá decía que afuera olía a lluvia. Hoy le voy a contar que sí.', vi_5: 'Sembré jitomate. Allá adentro sembrábamos en cubetas.', vi_6: 'En la noche todavía cierro la puerta. Nomás que ahora la cierro yo.', vi_7: 'Tu carro es más feo de lo que dibujan los niños. Con cariño.', vi_8: 'Vinimos seis familias. Las demás vienen en la semana.', vi_9: 'Encontré una casa con la mesa puesta. Le quité el polvo y me senté.', vi_so: 'Veintitrés años sin manejar. Dice que ya no me acuerdo. Me acuerdo mejor que él.'
+  vi_1: 'Perdón que me quede viéndote. Es que allá adentro todos nos conocíamos.', vi_2: 'El cielo es más grande de lo que me contaban.', vi_3: '¿Todas estas casas tienen dueño? ¿No? ¿Entonces cualquiera puede vivir ahí?', vi_4: 'Mi mamá decía que afuera olía a lluvia. Hoy le voy a contar que sí.', vi_5: 'Sembré jitomate. Allá adentro sembrábamos en cubetas.', vi_6: 'En la noche todavía cierro la puerta con llave. Pero ahora la llave la tengo yo.', vi_7: 'Tu carro está más feo que en los dibujos de los niños. Lo digo con cariño.', vi_8: 'Hoy llegamos seis familias a vivir aquí. Las demás vienen en la semana.', vi_9: 'Encontré una casa con la mesa puesta. Le quité el polvo y me senté.', vi_so: 'Llevo veintitrés años sin manejar. Cuco dice que ya se me olvidó, pero me acuerdo mejor que él.'
 });
 function suelta(q) { const h = Vec.act.get(q); return h && h.di || 'vi_2'; }
 
@@ -134,7 +134,7 @@ Vec.op = function (o, A) {
   if (t === 'gente') A('HABLAR', () => Platica.abre(o.q));
   else if (t === 'tachoA') A('CONTESTARLE', () => Mec.abrir('radio', { tit: 'Contestarle' }, ok => { if (ok) Mision.ev('contesto'); }));
   else if (t === 'consola') { if (en('m1', 1)) A('CONECTAR', () => Mec.abrir('cables', { tit: 'Conectar la consola' }, ok => { if (ok) Mision.ev('consola'); })); else n += o.on ? ' · encendida' : ''; }
-  else if (t === 'silla') { if (en('m1', 2) && !(J.hora >= 3 && J.hora < 3.2)) A('ESPERAR', () => { if (Ent.hostiles > 0) { UI.aviso('Todavía no hay calma', 1); return; } Mision.espera(3.07); }); }
+  else if (t === 'silla') { if (en('m1', 2) && !(J.hora >= 3 && J.hora < 3.2)) A('ESPERAR', () => { if (Ent.hostiles > 0) { UI.aviso('Primero acaba con los enemigos de alrededor', 1); return; } Mision.espera(3.07); }); }
   else if (t === 'papelN') A('LEER', () => UI.nota('Papel bajo una piedra', 'No toques la perilla. Regreso al rato.'));
   else if (t === 'gonio') { if (!o.on) A('MEDIR', () => Mec.abrir('rumbo', {}, ok => { if (ok) Mision.ev('midio'); })); }
   else if (t === 'cuenta') A('VER LA CUENTA', () => { UI.nota('Cuenta de Julián', '«40 pastillas para el agua. 12 pares de zapato, del 13 al 17. Lápices de color, dos cajas. Jabón. Una bujía, pero esa la cambió con Don Cuco.»'); Mision.ev('cuenta'); });

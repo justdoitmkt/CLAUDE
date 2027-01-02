@@ -1,32 +1,32 @@
 # CONTIENE SPOILERS de la segunda parte de la campaña.
-# Líneas nuevas de Tacho. Hoy salen como subtítulo con estática. Se graban solo con su voz original de ElevenLabs (nunca con otra ni clonada) cuando se renueve la cuota.
+# Líneas de Tacho tal como se oyen hoy. Se graban solo con su voz original de ElevenLabs (nunca con otra ni clonada).
 # Clave = nombre del audio en datos/voces.bin
 clave	texto
 ta_1a	Diecisiete voces la primera noche. Las conté. Anoche conté dieciocho.
 ta_1b	Anoche alguien se metió encima de mi voz. En mi frecuencia, y a mi hora.
-ta_1c	Entra a las tres con diez. Dice un número y se va. Desde aquí no la agarro limpia; hay una antena sola en el desierto que sí.
+ta_1c	Sale a las tres con diez. Dice un número y se calla. Desde aquí la oigo con mucho ruido, pero hay una antena sola en el desierto donde se ha de oír bien. Ve y escúchala.
 ta_1d	¿Cuarenta y uno qué?
-ta_1e	Es una criatura. ¿Quién deja a una criatura con un micrófono a esa hora?
+ta_1e	Es una niña. ¿Quién deja a una niña hablar por radio a esa hora?
 ta_1f	Oigo pasos. Muchos. ¿No vienen por ti?
-ta_1g	Van todos para el mismo lado. Nunca van todos para el mismo lado.
-ta_1h	Ya hay más gente que contesta. Te marqué en el mapa a los que dijeron dónde están.
-ta_2	Después del número alguien contestó. Dos golpes y uno, con el botón del micrófono. Salió de una casa, y ya sé de cuál.
+ta_1g	Los Secos van todos para el mismo lado. Eso no lo había visto nunca.
+ta_1h	Ya hay más gente que contesta por el radio. Te marqué en el mapa a los que dijeron dónde están.
+ta_2	Después del número, alguien le contestó. No habló: nomás apretó el botón del micrófono, tres veces. La señal salió de una casa, y ya sé de cuál. Ve a ver quién es.
 ta_3	…No me digas dónde estás. Nomás quítate de ahí.
-ta_4	Julián compraba cosas que yo nunca le encargué. Ezequiel le fiaba. Pídele ver la cuenta.
+ta_4	Ezequiel le fiaba a Julián cosas que yo nunca le encargué. Pídele la cuenta, a ver qué compraba y para quién.
 ta_5	¿Qué decía el estuche? …¿Bueno? Se me está yendo la señal.
 ta_6a	…¿Eres tú?
-ta_6b	Iba oyendo que me llamaban. Por mi nombre. Nadie me había llamado por mi nombre en veintitrés años.
-ta_6c	No me dejes ir otra vez sin micrófono.
-ta_7	Me acordé de dónde dejé la cinta. No me acordé de por qué la dejé tan lejos.
-ta_7a	No me acordaba. Te lo juro por mi voz, que es lo único que tengo.
-ta_7b	Sí. Y luego me pasé veintitrés años preguntando si quedaba alguien. Ya ves que uno pregunta lo que ya sabe.
-ta_7c	A todos nos ordenaron. Pero el dedo fue mío.
-ta_7d	La orden venía firmada. B. Murrieta, ingeniero de flujo. Búscalo. Si está vivo, sabe qué hay en el nueve.
-ta_8	Murrieta tenía oficina. Si dejó algo con su cara, ahí debe seguir.
-ta_11a	Hoy dio las buenas noches antes de contar. Nunca había dado las buenas noches.
+ta_6b	Iba caminando porque oí que me llamaban por mi nombre. En veintitrés años nadie me había llamado por mi nombre.
+ta_6c	Cuando dejo de hablar, me pierdo. No me dejes otra vez sin micrófono.
+ta_7	Ya me acordé de dónde dejé la segunda cinta: en una oficina de la Núcleo Tec. Lo que no recuerdo es por qué la dejé tan lejos.
+ta_7a	No me acordaba de eso. Te lo juro por mi voz, que es lo único que me queda.
+ta_7b	Sí. Me contestaron, y aun así los dejé incomunicados. Por eso llevo veintitrés años preguntando si queda alguien. En el fondo, yo ya sabía que sí.
+ta_7c	A todos nos ordenaron algo. Pero el que apretó el botón fui yo.
+ta_7d	La orden la firmó un tal B. Murrieta, ingeniero de flujo. Búscalo. Si sigue vivo, él sabe qué hay en el canal nueve.
+ta_8	Murrieta tenía una oficina. Busca ahí algo con su foto, para saber a quién buscamos.
+ta_11a	Hoy la niña dio las buenas noches antes de decir el número. Nunca lo había hecho.
 ta_11b	Se fueron. Faltan diez para las tres.
-ta_11c	Voy a mandar el tono a las tres con diez. Alguien tiene que estar enfrente cuando abra.
-ta_12	Veintitrés años hablando solo. Les contaba de ti para no quedarme callado. No sabía que alguien estaba tomando nota.
+ta_11c	Voy a mandar el tono a las tres con diez. Alguien tiene que estar frente a esa puerta cuando se abra.
+ta_12	Veintitrés años creyendo que hablaba solo. Les contaba de ti nomás para no quedarme callado. Y allá adentro me estaban oyendo todas las noches.
 ta_r1	Aquí se oye todo más quedito. Me gusta.
-ta_r2	Tenía miedo de que vieras quién habla. Ya ves que no era para tanto.
-ta_z	Hoy me contestaron antes de que preguntara.
+ta_r2	Me daba miedo que me vieras la cara. Ya viste que no era para tanto.
+ta_z	Hoy prendí el micrófono, y me saludaron antes de que yo dijera nada.

@@ -249,13 +249,15 @@ function* armaPiso(M, e, f) {
   for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
     const x = e.x + i * 4, z = e.z + j * 4, q = P.id[i + j * w], c = C0(i, j), s = osc * (q < 0 ? .7 : 1);
     if (q < 0) {
-      const z0 = e.z + E.sj * 4, arr = f % 2 ? z0 + 8 - DES : z0;
+      const z0 = e.z + E.sj * 4, arr = f % 2 ? z0 + 8 - DES : z0, tope = e.teja && f === e.pisos - 1;
       if (j === E.sj) { // descanso, peldaños y muro central: una vez por pozo
         if (f === 0) M.caja(x, yb - .02, z0, x + 4, yb, z0 + 8, T.CONCRETO, [s, s, s], 4, 3);
         else { M.caja(x, yb - .2, arr, x + 4, yb, arr + DES, T.CONCRETO, [s, s, s], 63, 3); S(x, yb - .2, arr, x + 4, yb, arr + DES, 'losa', T.HORMIGON); }
         const li = f % 2 ? x + 2 : x, l0 = li + (f % 2 ? .08 : GV), l1 = li + (f % 2 ? 2 - GV : 1.92), ta = (8 - 2 * DES) / PEL;
-        for (let k = 0; k < PEL; k++) { const h = yb + (k + 1) * H / PEL, a = f % 2 ? z0 + 8 - DES - (k + 1) * ta : z0 + DES + k * ta, bajo = f === 0 ? yb : h - H / PEL - .22; M.caja(l0, Math.max(yb, bajo), a, l1, h, a + ta, T.HORMIGON, [s * 1.1, s * 1.05, s], 63 & ~8 | (f ? 8 : 0), 2, .8); S(l0, Math.max(yb - .1, bajo), a, l1, h, a + ta, 'losa', T.HORMIGON); }
-        M.caja(x + 1.92, yb, z0 + DES, x + 2.08, yt, z0 + 8 - DES, T.YESO, [s, s, s], 63, 3); S(x + 1.92, yb, z0 + DES, x + 2.08, yt, z0 + 8 - DES, 'muro', T.YESO);
+        // Con techo de teja no hay azotea a donde subir: ese lado lleva piso y queda de bodega
+        if (tope) { const a = f % 2 ? z0 : z0 + DES, b = f % 2 ? z0 + 8 - DES : z0 + 8, u = f % 2 ? x + 1.92 : x; M.caja(u, yb - .2, a, u + 2.08, yb, b, T.CONCRETO, [s, s, s], 63, 3); S(u, yb - .2, a, u + 2.08, yb, b, 'losa', T.HORMIGON); }
+        else for (let k = 0; k < PEL; k++) { const h = yb + (k + 1) * H / PEL, a = f % 2 ? z0 + 8 - DES - (k + 1) * ta : z0 + DES + k * ta, bajo = f === 0 ? yb : h - H / PEL - .22; M.caja(l0, Math.max(yb, bajo), a, l1, h, a + ta, T.HORMIGON, [s * 1.1, s * 1.05, s], 63 & ~8 | (f ? 8 : 0), 2, .8); S(l0, Math.max(yb - .1, bajo), a, l1, h, a + ta, 'losa', T.HORMIGON); }
+        const m0 = z0 + (tope && f % 2 ? 0 : DES), m1 = z0 + 8 - (tope && !(f % 2) ? 0 : DES); M.caja(x + 1.92, yb, m0, x + 2.08, yt, m1, T.YESO, [s, s, s], 63, 3); S(x + 1.92, yb, m0, x + 2.08, yt, m1, 'muro', T.YESO);
       }
       continue;
     }
@@ -282,14 +284,15 @@ function* armaPiso(M, e, f) {
   const paso = (() => {
     const C = .5, X = Math.floor(e.x / C) - 1, Z = Math.floor(e.z / C) - 1, W = Math.ceil(e.X1 / C) + 1 - X, L = Math.ceil(e.Z1 / C) + 1 - Z, n = W * L, bl = new Uint8Array(n), ab = new Uint8Array(n), vi = new Uint8Array(n), fi = new Int32Array(n), li = (v, t) => Math.max(0, Math.min(t, v));
     const raya = (x0, z0, x1, z1, k) => { const a = li(Math.floor((x0 - .24) / C - X + .35), W), b = li(Math.ceil((x1 + .24) / C - X - .35), W), c = li(Math.floor((z0 - .24) / C - Z + .35), L), q = li(Math.ceil((z1 + .24) / C - Z - .35), L); for (let j = c; j < q; j++) for (let i = a; i < b; i++) bl[i + j * W] += k; };
-    const cel = (x, z) => li(Math.floor(x / C) - X, W - 1) + li(Math.floor(z / C) - Z, L - 1) * W, me = [], fr = [];
+    const cel = (x, z) => li(Math.floor(x / C) - X, W - 1) + li(Math.floor(z / C) - Z, L - 1) * W, me = [], fr = [], se = []; // se: salida de la escalera, ahí no va ni un mueble bajo
     for (const B of out.col) if (B.y0 <= yb + 1.45 && B.y1 >= yb + .58) raya(B.x0, B.z0, B.x1, B.z1, 1);
     raya(e.x - 1, e.z - 1, e.x + GV, e.Z1 + 1, 1); raya(e.X1 - GV, e.z - 1, e.X1 + 1, e.Z1 + 1, 1); raya(e.x - 1, e.z - 1, e.X1 + 1, e.z + GV, 1); raya(e.x - 1, e.Z1 - GV, e.X1 + 1, e.Z1 + 1, 1);
-    const vano = (nx, x, z, v) => { if (!v || v.t !== 'puerta' && v.t !== 'arco') return; const cx = nx ? x : x + v.c, cz = nx ? z + v.c : z; for (const q of [-.8, .8]) { const a = cx + (nx ? q : 0), b = cz + (nx ? 0 : q); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) me.push(cel(a, b)); } for (const q of [-1, 1]) { const o = .43 + ((nx ? x === e.x || x === e.X1 : z === e.z || z === e.Z1) ? GV : 0), a = cx + (nx ? q * o : 0), b = cz + (nx ? 0 : q * o); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) fr.push([nx, a, b, Math.max(0, (v.an || 1) / 2 - .32)]); } if (v.t === 'puerta') { const l = Math.max(0, v.an / 2 - .42); for (let u = -l; u <= l + .01; u += Math.max(.25, l)) for (let k = -.3; k <= .31; k += .3) ab[cel(cx + (nx ? k : u), cz + (nx ? u : k))] = 1; } };
+    const vano = (nx, x, z, v) => { if (!v || v.t !== 'puerta' && v.t !== 'arco') return; const cx = nx ? x : x + v.c, cz = nx ? z + v.c : z; for (const q of [-.8, .8]) { const a = cx + (nx ? q : 0), b = cz + (nx ? 0 : q); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) me.push(cel(a, b)); } for (const q of [-1, 1]) { const o = .43 + ((nx ? x === e.x || x === e.X1 : z === e.z || z === e.Z1) ? GV : 0), a = cx + (nx ? q * o : 0), b = cz + (nx ? 0 : q * o); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) { fr.push([nx, a, b, Math.max(0, (v.an || 1) / 2 - .32)]); const i = Math.floor((a - e.x) / 4), j = Math.floor((b - e.z) / 4), ec = E && i !== E.si && j >= E.sj && j <= E.sj + 1 && Math.abs(a - e.x - E.si * 4 - 2) < 2.6; if (ec) for (const k of [0, .42]) se.push([nx, a + (nx ? q * k : 0), b, (v.an || 1) / 2 - .3]); } } if (v.t === 'puerta') { const l = Math.max(0, v.an / 2 - .42); for (let u = -l; u <= l + .01; u += Math.max(.25, l)) for (let k = -.3; k <= .31; k += .3) ab[cel(cx + (nx ? k : u), cz + (nx ? u : k))] = 1; } };
     for (let j = 0; j < d; j++) for (let i = 0; i <= w; i++) vano(1, e.x + i * 4, e.z + j * 4, P.vx[i + j * ew]); for (let j = 0; j <= d; j++) for (let i = 0; i < w; i++) vano(0, e.x + i * 4, e.z + j * 4, P.vz[i + j * w]);
     const llega = () => { vi.fill(0); let h = 0, t = 0; const s0 = me.find(q => ab[q] || !bl[q]); if (s0 === undefined) return; vi[s0] = 1; fi[t++] = s0; while (h < t) { const q = fi[h++], i = q % W; for (const r2 of [i ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (r2 >= 0 && r2 < n && !vi[r2] && (ab[r2] || !bl[r2])) { vi[r2] = 1; fi[t++] = r2; } } };
     llega(); const ok = me.filter(q => vi[q]);
-    return { raya, tapa: L => fr.some(([nx, x, z, l]) => [0, -1, 1, -.5, .5].every(u => { const a = x + (nx ? 0 : u * l), b = z + (nx ? u * l : 0); return L.some(c => c[0] < a + .3 && c[2] > a - .3 && c[1] < b + .3 && c[3] > b - .3); })), libre() { llega(); return ok.every(q => vi[q]); }, pisa: (x, z) => !!vi[cel(x, z)] }; // pisa: ¿se llega caminando a este punto?
+    const choca = (F, L, m, t) => L.length > 0 && F.some(([nx, x, z, l]) => [0, -1, 1, -.5, .5][t](u => { const a = x + (nx ? 0 : u * l), b = z + (nx ? u * l : 0); return L.some(c => c[0] < a + m && c[2] > a - m && c[1] < b + m && c[3] > b - m); }));
+    return { raya, tapa: (L, bajos) => choca(fr, L, .3, 'every') || choca(se, bajos(), .15, 'some'), libre() { llega(); return ok.every(q => vi[q]); }, pisa: (x, z) => !!vi[cel(x, z)] }; // pisa: ¿se llega caminando a este punto?
   })();
   // En el piso del Capataz los muebles dejan además un paso ancho (metro y medio de hombro a hombro); por los marcos cruza encogido
   const ancho = e.uso === 'radio' && e.principal && f === e.pisos - 1 ? (() => {
@@ -306,7 +309,7 @@ function* armaPiso(M, e, f) {
     return { raya, libre() { llega(); return ok.every(q => vi[q]); } };
   })() : null;
   const cajas = (m, cx, cz, rot, al = .58) => { const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; return m.s.filter(b => b[1] <= 1.45 && b[4] >= al).map(b => { const a = cx + b[0] * co + b[2] * si, c = cz - b[0] * si + b[2] * co, p = cx + b[3] * co + b[5] * si, q = cz - b[3] * si + b[5] * co; return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; }); };
-  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; if (paso.tapa(cajas(m, cx, cz, rot, .5))) return false; const L = cajas(m, cx, cz, rot); if (!L.length) return true; const pinta = k => { for (const b of L) { paso.raya(b[0], b[1], b[2], b[3], k); if (ancho) ancho.raya(b[0], b[1], b[2], b[3], k); } }; pinta(1); if (paso.libre() && (!ancho || ancho.libre())) return true; pinta(-1); return false; };
+  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; if (paso.tapa(cajas(m, cx, cz, rot, .5), () => cajas(m, cx, cz, rot, .25))) return false; const L = cajas(m, cx, cz, rot); if (!L.length) return true; const pinta = k => { for (const b of L) { paso.raya(b[0], b[1], b[2], b[3], k); if (ancho) ancho.raya(b[0], b[1], b[2], b[3], k); } }; pinta(1); if (paso.libre() && (!ancho || ancho.libre())) return true; pinta(-1); return false; };
   const omite = nom => { const m = MUEBLES[nom]; r.ran(.62, .82); if (m && m.o) nObj++; }; // gasta el mismo azar y el mismo número: lo que ya saqueaste en tu partida sigue igual
   let nObj = 0;
   // Se pone cuando todo lo demás ya está en su lugar: no mueve muebles ni cambia lo que ya saqueaste. Busca muro libre, con paso enfrente
@@ -361,6 +364,7 @@ function* armaPiso(M, e, f) {
   }
   if (!f && BANCO[e.uso]) { paso.libre(); if (!out.objs.some(o => o.t === 'banco' && alcanza(o.x, o.z, o.rot, .5))) yield* ponBanco(); }
   for (const c of out.cad) { esqueleto(M, c.x, c.y, c.z, c.a); out.objs.push({ t: 'cadaver', n: 'Restos resecos', x: c.x, y: c.y + .25, z: c.z, l: 'cadaver', id: e.id + ':' + f + ':o' + nObj++, ed: e, f }); }
+  if (E && e.teja && f === e.pisos - 1) { const x = e.x + E.si * 4, z = e.z + E.sj * 4; if (f % 2) poner('ropero', x + 3, z + .1, 0, CUARTOS.recamara); else poner('ropero', x + 1, z + 7.9, 2, CUARTOS.recamara); } // al último: no mueve la numeración de lo demás
   return out;
 }
 
