@@ -54,14 +54,14 @@ const MUEBLES = {
   tambos: { c: [], tub: [[-.35, 0, .4, .29, .88, ROJ], [.32, 0, .38, .29, .88, VER], [0, 0, .95, .29, .88, AZU]], s: [[-.64, 0, .1, .61, .88, 1.2]], o: { t: 'cont', n: 'Tambos', y: .8, z: .8, l: 'quimico', p: 4 } },
   llantas: { c: [], tub: [[-.4, 0, .4, .33, .2, OSC], [-.4, .2, .4, .33, .2, OSC], [-.4, .4, .4, .33, .2, OSC], [.35, 0, .42, .33, .2, OSC], [.35, .2, .42, .33, .2, OSC]], s: [[-.73, 0, .08, .68, .55, .75]] },
   basura: { c: [], tub: [[0, 0, .3, .24, .7, GRI]], s: [[-.24, 0, .06, .24, .7, .54]], o: { t: 'cont', n: 'Bote de basura', y: .7, z: .3, l: 'basura', p: 5 } },
-  lampara: { c: [[-.03, 0, .27, .03, 1.4, .33, T.METAL, MADO]], tub: [[0, 1.35, .3, .2, .3, AMA]], s: [] },
+  lampara: { c: [[-.03, 0, .27, .03, 1.4, .33, T.METAL, MADO]], tub: [[0, 1.35, .3, .2, .3, AMA]], s: [], sx: [[-.1, 0, .2, .1, 1.35, .4], [-.2, 1.35, .1, .2, 1.65, .5]] },
   alacran: { c: [], s: [] },
   tragamonedas: { c: [[-.35, 0, .05, .35, 1.5, .65, T.ACERO, ROJ, 1.4], [-.28, .85, .65, .28, 1.25, .67, T.BLANCO, W(.95, .75, .35), 0, 14], [.35, .8, .3, .4, 1.2, .36, T.METAL, CRO], [-.35, 1.5, .1, .35, 1.75, .6, T.BLANCO, AMA, 0, 14]], s: [[-.35, 0, .05, .4, 1.75, .67]], o: { t: 'tragamonedas', n: 'Tragamonedas', y: 1.1, z: .65 } },
   butacas: { c: [[-1.4, 0, .5, 1.4, .42, 1, T.CUERO, ROJ, 1.4], [-1.4, .42, .4, 1.4, 1, .52, T.CUERO, ROJ, 1.4]], s: [[-1.4, 0, .4, 1.4, .45, 1], [-1.4, .42, .4, 1.4, 1, .52]] },
   consola: { c: [[-1.2, 0, .1, 1.2, .8, .8, T.METAL, W(.45, .5, .4), 1.4], [-1.2, .8, .1, 1.2, 1.7, .35, T.METAL, W(.45, .5, .4), 1.4], [-1, 1, .35, -.3, 1.5, .37, T.BLANCO, W(.9, .6, .2), 0, 26], [-.1, 1, .35, .3, 1.5, .37, T.BLANCO, W(.2, .9, .5), 0, 26], [.5, 1.1, .35, 1, 1.4, .37, T.BLANCO, W(.8, .2, .1), 0, 18]], s: [[-1.2, 0, .1, 1.2, 1.7, .8]], o: { t: 'radio', n: 'Consola de radio', y: 1.2, z: .5 } },
   nucleo: { c: [[-.5, 0, .3, .5, .8, 1.3, T.METAL, OSC, 1.2], [-.36, .8, .44, .36, .9, 1.16, T.METAL, AMA, 1]], tub: [[0, .9, .8, .16, .55, W(.4, 1, .75), 120]], s: [[-.5, 0, .3, .5, 1.4, 1.3]], o: { t: 'nucleo', n: 'Núcleo de poder', y: 1.2, z: 1.1 }, luz: [0, 1.5, .9] },
   // Al centro del cuarto (z medido desde el centro)
-  mesa: { cen: 1, c: [[-.7, .72, -.45, .7, .78, .45, T.TABLA, MAD, 1.6], [-.62, 0, -.38, -.54, .72, -.3, T.TABLA, MADO], [.54, 0, -.38, .62, .72, -.3, T.TABLA, MADO], [-.62, 0, .3, -.54, .72, .38, T.TABLA, MADO], [.54, 0, .3, .62, .72, .38, T.TABLA, MADO], [-.2, 0, .6, .2, .45, 1, T.TABLA, MADO, 1], [-.2, .45, .94, .2, .95, 1, T.TABLA, MADO, 1]], s: [[-.7, 0, -.45, .7, .78, .45]] },
+  mesa: { cen: 1, c: [[-.7, .72, -.45, .7, .78, .45, T.TABLA, MAD, 1.6], [-.62, 0, -.38, -.54, .72, -.3, T.TABLA, MADO], [.54, 0, -.38, .62, .72, -.3, T.TABLA, MADO], [-.62, 0, .3, -.54, .72, .38, T.TABLA, MADO], [.54, 0, .3, .62, .72, .38, T.TABLA, MADO], [-.2, 0, .6, .2, .45, 1, T.TABLA, MADO, 1], [-.2, .45, .94, .2, .95, 1, T.TABLA, MADO, 1]], s: [[-.7, 0, -.45, .7, .78, .45]], sx: [[-.2, 0, .6, .2, .45, 1], [-.2, .45, .94, .2, .95, 1]] },
   gondola: { cen: 1, c: [[-1.2, 0, -.3, 1.2, 1.5, .3, T.METAL, BLA, 1.4], [-1.18, .1, .3, 1.18, 1.46, .31, T.ANAQUEL, W(.95, .9, .85), 0], [-1.18, .1, -.31, 1.18, 1.46, -.3, T.ANAQUEL, W(.95, .9, .85), 0]], s: [[-1.2, 0, -.31, 1.2, 1.5, .31]], o: { t: 'cont', n: 'Góndola', y: 1, z: .3, l: '*', p: 7 } },
   billar: { cen: 1, c: [[-1.1, .55, -.6, 1.1, .85, .6, T.TABLA, MADO, 1.4], [-1, .85, -.5, 1, .86, .5, T.LONA, W(.2, .5, .3), 1.4], [-1, 0, -.5, -.85, .55, -.35, T.TABLA, MADO], [.85, 0, -.5, 1, .55, -.35, T.TABLA, MADO], [-1, 0, .35, -.85, .55, .5, T.TABLA, MADO], [.85, 0, .35, 1, .55, .5, T.TABLA, MADO]], s: [[-1.1, 0, -.6, 1.1, .86, .6]] },
   cajas3: { cen: 1, c: [[-.7, 0, -.6, .3, .9, .4, T.TABLA, AMA, 1], [.35, 0, -.4, 1, .6, .3, T.TABLA, MAD, 1], [-.4, .9, -.4, .2, 1.45, .2, T.TABLA, MAD, 1]], s: [[-.7, 0, -.6, .3, .9, .4], [.35, 0, -.4, 1, .6, .3], [-.4, .9, -.4, .2, 1.45, .2]], o: { t: 'cont', n: 'Cajón de madera', y: .8, z: .4, l: '*', p: 7, pal: 1 } },
@@ -227,7 +227,7 @@ function disenar(e) {
 }
 
 // ── Caja de choque ──
-const caj = (x0, y0, z0, x1, y1, z1, t, ref) => ({ x0, y0, z0, x1, y1, z1, t, ref, off: false });
+const caj = (x0, y0, z0, x1, y1, z1, t, ref) => ({ x0, y0, z0, x1, y1, z1, t, ref, off: false, g: null });
 // Rectángulos macizos de un tramo de muro de 4 m con hueco: [a0,a1,y0,y1]
 function trozos(v, H) {
   if (v.t === 'muro') return [[0, 4, 0, H]];
@@ -282,14 +282,14 @@ function* armaPiso(M, e, f) {
   const paso = (() => {
     const C = .5, X = Math.floor(e.x / C) - 1, Z = Math.floor(e.z / C) - 1, W = Math.ceil(e.X1 / C) + 1 - X, L = Math.ceil(e.Z1 / C) + 1 - Z, n = W * L, bl = new Uint8Array(n), ab = new Uint8Array(n), vi = new Uint8Array(n), fi = new Int32Array(n), li = (v, t) => Math.max(0, Math.min(t, v));
     const raya = (x0, z0, x1, z1, k) => { const a = li(Math.floor((x0 - .24) / C - X + .35), W), b = li(Math.ceil((x1 + .24) / C - X - .35), W), c = li(Math.floor((z0 - .24) / C - Z + .35), L), q = li(Math.ceil((z1 + .24) / C - Z - .35), L); for (let j = c; j < q; j++) for (let i = a; i < b; i++) bl[i + j * W] += k; };
-    const cel = (x, z) => li(Math.floor(x / C) - X, W - 1) + li(Math.floor(z / C) - Z, L - 1) * W, me = [];
+    const cel = (x, z) => li(Math.floor(x / C) - X, W - 1) + li(Math.floor(z / C) - Z, L - 1) * W, me = [], fr = [];
     for (const B of out.col) if (B.y0 <= yb + 1.45 && B.y1 >= yb + .58) raya(B.x0, B.z0, B.x1, B.z1, 1);
     raya(e.x - 1, e.z - 1, e.x + GV, e.Z1 + 1, 1); raya(e.X1 - GV, e.z - 1, e.X1 + 1, e.Z1 + 1, 1); raya(e.x - 1, e.z - 1, e.X1 + 1, e.z + GV, 1); raya(e.x - 1, e.Z1 - GV, e.X1 + 1, e.Z1 + 1, 1);
-    const vano = (nx, x, z, v) => { if (!v || v.t !== 'puerta' && v.t !== 'arco') return; const cx = nx ? x : x + v.c, cz = nx ? z + v.c : z; for (const q of [-.8, .8]) { const a = cx + (nx ? q : 0), b = cz + (nx ? 0 : q); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) me.push(cel(a, b)); } if (v.t === 'puerta') { const l = Math.max(0, v.an / 2 - .42); for (let u = -l; u <= l + .01; u += Math.max(.25, l)) for (let k = -.3; k <= .31; k += .3) ab[cel(cx + (nx ? k : u), cz + (nx ? u : k))] = 1; } };
+    const vano = (nx, x, z, v) => { if (!v || v.t !== 'puerta' && v.t !== 'arco') return; const cx = nx ? x : x + v.c, cz = nx ? z + v.c : z; for (const q of [-.8, .8]) { const a = cx + (nx ? q : 0), b = cz + (nx ? 0 : q); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) me.push(cel(a, b)); } for (const q of [-1, 1]) { const o = .43 + ((nx ? x === e.x || x === e.X1 : z === e.z || z === e.Z1) ? GV : 0), a = cx + (nx ? q * o : 0), b = cz + (nx ? 0 : q * o); if (a > e.x && a < e.X1 && b > e.z && b < e.Z1) fr.push([nx, a, b, Math.max(0, (v.an || 1) / 2 - .32)]); } if (v.t === 'puerta') { const l = Math.max(0, v.an / 2 - .42); for (let u = -l; u <= l + .01; u += Math.max(.25, l)) for (let k = -.3; k <= .31; k += .3) ab[cel(cx + (nx ? k : u), cz + (nx ? u : k))] = 1; } };
     for (let j = 0; j < d; j++) for (let i = 0; i <= w; i++) vano(1, e.x + i * 4, e.z + j * 4, P.vx[i + j * ew]); for (let j = 0; j <= d; j++) for (let i = 0; i < w; i++) vano(0, e.x + i * 4, e.z + j * 4, P.vz[i + j * w]);
     const llega = () => { vi.fill(0); let h = 0, t = 0; const s0 = me.find(q => ab[q] || !bl[q]); if (s0 === undefined) return; vi[s0] = 1; fi[t++] = s0; while (h < t) { const q = fi[h++], i = q % W; for (const r2 of [i ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (r2 >= 0 && r2 < n && !vi[r2] && (ab[r2] || !bl[r2])) { vi[r2] = 1; fi[t++] = r2; } } };
     llega(); const ok = me.filter(q => vi[q]);
-    return { raya, libre() { llega(); return ok.every(q => vi[q]); }, pisa: (x, z) => !!vi[cel(x, z)] }; // pisa: ¿se llega caminando a este punto?
+    return { raya, tapa: L => fr.some(([nx, x, z, l]) => [0, -1, 1, -.5, .5].every(u => { const a = x + (nx ? 0 : u * l), b = z + (nx ? u * l : 0); return L.some(c => c[0] < a + .3 && c[2] > a - .3 && c[1] < b + .3 && c[3] > b - .3); })), libre() { llega(); return ok.every(q => vi[q]); }, pisa: (x, z) => !!vi[cel(x, z)] }; // pisa: ¿se llega caminando a este punto?
   })();
   // En el piso del Capataz los muebles dejan además un paso ancho (metro y medio de hombro a hombro); por los marcos cruza encogido
   const ancho = e.uso === 'radio' && e.principal && f === e.pisos - 1 ? (() => {
@@ -305,8 +305,8 @@ function* armaPiso(M, e, f) {
     llega(); const ok = me.filter(q => vi[q]);
     return { raya, libre() { llega(); return ok.every(q => vi[q]); } };
   })() : null;
-  const cajas = (m, cx, cz, rot) => { const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; return m.s.filter(b => b[1] <= 1.45 && b[4] >= .58).map(b => { const a = cx + b[0] * co + b[2] * si, c = cz - b[0] * si + b[2] * co, p = cx + b[3] * co + b[5] * si, q = cz - b[3] * si + b[5] * co; return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; }); };
-  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; const L = cajas(m, cx, cz, rot); if (!L.length) return true; const pinta = k => { for (const b of L) { paso.raya(b[0], b[1], b[2], b[3], k); if (ancho) ancho.raya(b[0], b[1], b[2], b[3], k); } }; pinta(1); if (paso.libre() && (!ancho || ancho.libre())) return true; pinta(-1); return false; };
+  const cajas = (m, cx, cz, rot, al = .58) => { const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; return m.s.filter(b => b[1] <= 1.45 && b[4] >= al).map(b => { const a = cx + b[0] * co + b[2] * si, c = cz - b[0] * si + b[2] * co, p = cx + b[3] * co + b[5] * si, q = cz - b[3] * si + b[5] * co; return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; }); };
+  const cabe = (nom, cx, cz, rot) => { const m = MUEBLES[nom]; if (!m) return true; if (paso.tapa(cajas(m, cx, cz, rot, .5))) return false; const L = cajas(m, cx, cz, rot); if (!L.length) return true; const pinta = k => { for (const b of L) { paso.raya(b[0], b[1], b[2], b[3], k); if (ancho) ancho.raya(b[0], b[1], b[2], b[3], k); } }; pinta(1); if (paso.libre() && (!ancho || ancho.libre())) return true; pinta(-1); return false; };
   const omite = nom => { const m = MUEBLES[nom]; r.ran(.62, .82); if (m && m.o) nObj++; }; // gasta el mismo azar y el mismo número: lo que ya saqueaste en tu partida sigue igual
   let nObj = 0;
   // Se pone cuando todo lo demás ya está en su lugar: no mueve muebles ni cambia lo que ya saqueaste. Busca muro libre, con paso enfrente
@@ -320,6 +320,8 @@ function* armaPiso(M, e, f) {
     for (const [i, j] of P.R.filter(R => R.t !== 'escalera').flatMap(R => R.cel)) for (const q of [0, 1, 2, 3]) L.push({ R: null, x: e.x + i * 4 + 2 - .4 * [0, 1, 0, -1][q], z: e.z + j * 4 + 2 - .4 * [1, 0, -1, 0][q], q });
     for (const fr of [.85, .5]) for (const s of L) { yield; if (libre(caja(s, -.98, .06, .98, .8)) && libre(caja(s, -.4, .8, .4, .8 + fr)) && cabe('banco', s.x, s.z, s.q) && alcanza(s.x, s.z, s.q, 0)) return poner('banco', s.x, s.z, s.q, s.R && CUARTOS[s.R.t] || CUARTOS.sala); }
   };
+  // Si de plano no cabe sin tapar una puerta, estos se quitan: más vale un cuarto sin estufa que un cuarto cerrado
+  const QUITA = { refri: 1, estufa: 1, fregadero: 1, cama: 1, wc: 1, lavabo: 1, botiquin: 1, mostrador: 1, gabmed: 1, vitrina: 1, locker: 1, catre: 1, camilla: 1, botellas: 1, barra: 1 };
   const poner = (nom, cx, cz, rot, cuarto) => {
     const m = MUEBLES[nom]; if (!m) return; const co = [1, 0, -1, 0][rot], si = [0, 1, 0, -1][rot]; // giro en cuartos de vuelta
     const R2 = (x, z) => [cx + x * co + z * si, cz - x * si + z * co], Q = b => { const [a, c] = R2(b[0], b[2]), [p, q] = R2(b[3], b[5]); return [Math.min(a, p), Math.min(c, q), Math.max(a, p), Math.max(c, q)]; };
@@ -329,7 +331,7 @@ function* armaPiso(M, e, f) {
     if (m.arc) for (const [y, z, R, ra, cs, em, n] of m.arc) for (let i = 0; i < n; i++) { const p = u => { const [a, b] = R2(Math.cos(u) * R, z); return [a, yb + y + Math.sin(u) * R, b]; }, v = M.v; M.tubo(p(i / n * Math.PI), p((i + 1) / n * Math.PI), ra, ra, 7, em ? T.BLANCO : T.METAL, em ? cs[i % cs.length] : k(cs[i % cs.length]), false); if (em) for (let q = v; q < M.v; q++) M.K[q * 4 + 3] = em; }
     if (m.dis) { const [x, y, z, ra] = m.dis, a = R2(x, z), b = R2(x, z + .012), c = R2(x, z + .016); M.tubo([a[0], yb + y, a[1]], [b[0], yb + y, b[1]], ra, ra, 20, T.BLANCO, W(.05, .045, .04), .02); M.tubo([b[0], yb + y, b[1]], [c[0], yb + y, c[1]], ra * .34, ra * .34, 12, T.BLANCO, W(.85, .3, .12), .02); }
     if (m.auto) autoMalla(M, cx, yb, cz, rot * Math.PI / 2, [.6, .45, .35], osc);
-    for (const b of m.s) { const [x0, z0, x1, z1] = Q(b); S(x0, yb + b[1], z0, x1, yb + b[4], z1, 'cosa', m.c[0] ? m.c[0][6] : T.METAL); }
+    for (const b of m.sx ? m.s.concat(m.sx) : m.s) { const [x0, z0, x1, z1] = Q(b); S(x0, yb + b[1], z0, x1, yb + b[4], z1, 'cosa', m.c[0] ? m.c[0][6] : T.METAL); if (!m.s.includes(b)) out.col[out.col.length - 1].sil = 1; } // sillas y lámparas: te estorban a ti; los enemigos las hacen a un lado
     if (m.o) { const [x, z] = R2(m.o.x || 0, m.o.z); const o = Object.assign({}, m.o, { x, y: yb + m.o.y, z, id: e.id + ':' + f + ':o' + nObj++, ed: e, f, rot }); if (o.l === '*') o.l = cuarto.l || 'casa'; out.objs.push(o); }
     if (m.luz) { const [x, z] = R2(m.luz[0], m.luz[2]); out.luces.push([x, yb + m.luz[1], z, nom === 'nucleo' ? 0x40ffb0 : 0xffa040]); }
   };
@@ -345,7 +347,10 @@ function* armaPiso(M, e, f) {
     }
     for (let k = sl.length - 1; k > 0; k--) { const m = r.ent(0, k);[sl[k], sl[m]] = [sl[m], sl[k]]; }
     const alto = n => MUEBLES[n].s.some(s => s[4] > 1.3) || n === 'botiquin';
-    const usa = (nom, fijo) => { const k = sl.findIndex(s => !(s[3].t === 'vent' && alto(nom))); if (k < 0) return; const s = sl.splice(k, 1)[0]; const c = s[3].c || 2, jx = s[3].t === 'vent' ? 0 : r.ran(-.35, .35); const m = MUEBLES[nom], an = m && m.s.length ? Math.max(...m.s.map(b => Math.max(-b[0], b[3]))) : 1; for (const q of [0, -.4, .4, -.8, .8, -1.2, 1.2]) { const t = jx + q; if (q && Math.abs(t) > 1.8 - an) continue; const x = s[0] + (s[2] % 2 ? 0 : t), z = s[1] + (s[2] % 2 ? t : 0); if (cabe(nom, x, z, s[2])) return poner(nom, x, z, s[2], cu); } if (fijo) poner(nom, s[0] + (s[2] % 2 ? 0 : jx), s[1] + (s[2] % 2 ? jx : 0), s[2], cu); else omite(nom); };
+    const usa = (nom, fijo) => { const k = sl.findIndex(s => !(s[3].t === 'vent' && alto(nom))); if (k < 0) return; const s = sl.splice(k, 1)[0]; const c = s[3].c || 2, jx = s[3].t === 'vent' ? 0 : r.ran(-.35, .35); const m = MUEBLES[nom], an = m && m.s.length ? Math.max(...m.s.map(b => Math.max(-b[0], b[3]))) : 1; const va = (s, jx) => { for (const q of [0, -.4, .4, -.8, .8, -1.2, 1.2]) { const t = jx + q; if (q && Math.abs(t) > 1.8 - an) continue; const x = s[0] + (s[2] % 2 ? 0 : t), z = s[1] + (s[2] % 2 ? t : 0); if (cabe(nom, x, z, s[2])) { poner(nom, x, z, s[2], cu); return true; } } return false; }; if (!s.ya && va(s, jx)) return;
+      // El mueble que no puede faltar y aquí taparía el paso se va a otro muro libre del cuarto; ese muro queda tomado
+      if (fijo) for (const s2 of sl) if (!s2.ya && !(s2[3].t === 'vent' && alto(nom)) && va(s2, 0)) { s2.ya = 1; return; }
+      if (fijo && !s.ya && !QUITA[nom]) poner(nom, s[0] + (s[2] % 2 ? 0 : jx), s[1] + (s[2] % 2 ? jx : 0), s[2], cu); else omite(nom); };
     yield; for (const n of cu.req || []) { usa(n, 1); yield; }
     const cu_n = Math.round(R.cel.length * (cu.d ?? 1.1) * r.ran(.6, 1.2)); if (cu.f.length) for (let k = 0; k < cu_n && sl.length; k++) { usa(r.peso(cu.f)); yield; }
     // Centro de celdas (dejando libres los vanos alineados)

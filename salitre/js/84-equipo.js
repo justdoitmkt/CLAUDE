@@ -56,7 +56,7 @@ const Eq = {
   itMis() { const o = {}; for (const k in P.inv) if (IT[k].t === 'mision') o[k] = P.inv[k]; return o; },
   manda_(i, forza) { this.sinc = true; const s = this.mundo(), n = Math.ceil(s.length / 14000), j = this.j.get(i); if (j) j.baja = 1; for (let k = 0; k < n; k++) Red.di({ k: 'w', n: k, de: n, pid: this.pid, wt: Math.round(this.wt), f: forza ? 1 : 0, t: s.slice(k * 14000, k * 14000 + 14000) }, i); },
   // Mi personaje: lo que solo es mío
-  per() { const o = J.estado(); return { P: o.P, coche: o.coche, auto: o.auto, cer: o.cer, rad: o.rad, vis: o.vis, vistos: o.vistos, diario: o.diario, mar: o.mar, sab: o.sab, caj: mod.caj || null, mu: P.muerto ? 1 : 0 }; },
+  per() { const o = J.estado(); return { P: o.P, rep: 1, coche: o.coche, auto: o.auto, cer: o.cer, rad: o.rad, vis: o.vis, vistos: o.vistos, diario: o.diario, mar: o.mar, sab: o.sab, caj: mod.caj || null, mu: P.muerto ? 1 : 0 }; },
   async carga(w, p) {
     this.cort = 1; const nuevo = !p, m = Object.assign({}, w.mod); if (p && p.caj) m.caj = p.caj; else delete m.caj; const E = w.mis, pro = E.act === 'prologo', d = E.d.prologo, co = pro && E.paso < 10 && d; let pp = p && p.P, coche = p && p.coche, lu = null;
     Mundo.trazar(w.sem); if (nuevo) {
@@ -64,7 +64,7 @@ const Eq = {
       else { const h = lu = this.hospital(w.px ?? w.ini.x, w.pz ?? w.ini.z), c = pEd(h); Object.assign(pp, { x: h.x + h.w * 2, y: h.y + .05, z: h.z + h.d * 2 }); coche = { x: c.x, y: suelo(c.x, c.z), z: c.z, a: 0, gas: 8, lista: true }; }
     }
     pp.sue = this.sue = w.sue ?? 95; const r = p && p.rad || {}; this.rx++; try {
-      await J.monta({ v: 1, vo: 2, rel: w.rel, sem: w.sem, dia: w.dia, hora: w.hora, P: pp, mod: m, mis: E, cer: p ? p.cer : undefined, coche, auto: p && p.auto && !p.mu, rad: { t: !!w.rt, d: r.d || {}, v: r.v }, ini: w.ini, vis: p && p.vis, vistos: p && p.vistos, diario: p && p.diario, mar: p && p.mar, sab: p && p.sab, tie: w.tie });
+      await J.monta({ v: 1, vo: 2, rep: p ? p.rep : 1, rel: w.rel, sem: w.sem, dia: w.dia, hora: w.hora, P: pp, mod: m, mis: E, cer: p ? p.cer : undefined, coche, auto: p && p.auto && !p.mu, rad: { t: !!w.rt, d: r.d || {}, v: r.v }, ini: w.ini, vis: p && p.vis, vistos: p && p.vistos, diario: p && p.diario, mar: p && p.mar, sab: p && p.sab, tie: w.tie });
     } finally { this.rx--; } J.tTol = w.tt || 0; this.arma(); if (nuevo) this.kit(); for (const k in P.inv) if (IT[k].t === 'mision' && !w.it[k]) delete P.inv[k]; Object.assign(P.inv, w.it);
     if (lu) this.acomoda(lu); else if (nuevo) this.juntoA(w.ini.x, w.ini.z, w.ini.y); if (nuevo) { Manos.cl = null; Manos.poner(P.arma); UI.municion(); } if (p && p.mu) { P.muerto = .01; UI.muerte(); } this.cort = 0;
   },

@@ -31,8 +31,8 @@ const Villa = {
     h.a0 = Math.atan2(dx, dz); h.v = v; mover(h, dx / d * v * dt, dz / d * v * dt, .26, 1.6, .5); h.y = piso(h.x, h.z, h.y + .4, .2, .5);
   },
   paso(dt) {
-    const B = Mundo.barda; if (!B) return; const s = Sec.en(B.x, B.z); if (s && !s.n && this.sec !== s) { this.sec = s; const a = this.p(29.6, 4.9), b = this.p(34.4, 5.9), y = this.y(); s.rej.mete(this.pu = caj(Math.min(a.x, b.x), y - 1, Math.min(a.z, b.z), Math.max(a.x, b.x), y + 4.4, Math.max(a.z, b.z), 'cosa', T.METAL)); this.ap = this.abierta() ? 1 : 0; } else if (!s || s.n) this.sec = null;
-    if (this.sec) { if (this.abierta()) { if (this.ap < 1 && !(Mision.e.act === 'm12' && Mision.e.paso === 3 && Mision.tP < 5.2)) this.ap = Math.min(1, this.ap + dt / 4.5); } this.pu.off = this.ap > .55; }
+    const B = Mundo.barda; if (!B) return; const s = Sec.en(B.x, B.z); if (s && !s.n && this.sec !== s) { this.sec = s; const a = this.p(29.6, 4.9), b = this.p(34.4, 5.9), y = this.y(); s.rej.mete(this.pu = caj(Math.min(a.x, b.x), y - 1, Math.min(a.z, b.z), Math.max(a.x, b.x), y + 4.4, Math.max(a.z, b.z), 'cosa', T.METAL)); this.ho = [29.6, 34.4].map(u => { const a = this.p(u - .1, 5.4), b = this.p(u + .1, 7.8), c = caj(Math.min(a.x, b.x), y, Math.min(a.z, b.z), Math.max(a.x, b.x), y + 4.3, Math.max(a.z, b.z), 'cosa', T.METAL); c.off = true; s.rej.mete(c); return c; }); this.ap = this.abierta() ? 1 : 0; } else if (!s || s.n) this.sec = null;
+    if (this.sec) { if (this.abierta()) { if (this.ap < 1 && !(Mision.e.act === 'm12' && Mision.e.paso === 3 && Mision.tP < 5.2)) this.ap = Math.min(1, this.ap + dt / 4.5); } this.pu.off = this.ap > .55; for (const c of this.ho) c.off = this.ap < .9; }
     if ((this.tG -= dt) > 0) return; this.tG = .7; const f = this.fase(); if (f && !Gente.t2 && Gente.t) Gente.carga2().catch(() => { }); if (f !== this.fa) { for (const h of this.V) { G.escena.remove(h.p.m); Vec.act.delete(h.q); } this.V.length = 0; this.fa = f; if (f === 'pueblo') { for (const q in this.S) { const h = Vec.act.get(q); if (h) { G.escena.remove(h.p.m); Vec.act.delete(q); } } Vec.props = Vec.props.filter(q => !/^catre_/.test(q.k)); } }
     const cb = Math.hypot(B.x - P.x, B.z - P.z); if (f && this.sec && cb < 100) this.enseres(f); if (!f || !Gente.t2) return; const c = Mundo.ciudades[1], cp = Math.hypot(c.x + 32 - P.x, c.z + 40 - P.z);
     for (let i = this.V.length - 1; i >= 0; i--) { const h = this.V[i]; if ((h.zona ? cp : cb) > 118) { G.escena.remove(h.p.m); Vec.act.delete(h.q); this.V.splice(i, 1); } }
@@ -51,11 +51,16 @@ const Villa = {
     for (const v of [15, 21, 27]) hilo(25, v, 39, v, 9, 1); if (f === 'pueblo') { hilo(25, 18, 39, 18, 16, 0); hilo(25, 24, 39, 24, 16, 0); hilo(25, 31.6, 39, 31.6, 9, 1); }
     if (noche) { const m = [[32, 21], [32, 34], [16, 35], [47, 35], [32, 47]]; for (const [u, v] of m) { const q = this.p(u, v); Vis.cerca(q.x, y + 2.8, q.z, 0xffb060, 1.15); } }
     // Cobijas y cajas: lo que sacaron primero
-    c(27, .2, 25.4, .9, .4, .6, T.TABLA, [.6, .44, .3]); c(37.2, .2, 24, .7, .4, .7, T.TABLA, [.6, .44, .3]); c(37.2, .5, 24, .5, .2, .5, T.LONA, [.55, .3, .28]); if (f !== 'pueblo') return;
+    this.fijos(c, f); if (f !== 'pueblo') return;
     // Siembra en cubetas y surcos junto a la barda
-    for (let i = 0; i < 9; i++) { const u = 41.5 + (i % 9) * 1.5, h = .34 + .14 * Math.sin(i * 2.7); c(u, .13, 33.1, .42, .26, .42, T.METAL, [.62, .6, .56]); c(u, .26 + h / 2, 33.1, .06, h, .06, T.LONA, [.25, .42, .16]); for (const s of [-1, 1]) c(u + s * .1, .3 + h * .7, 33.1, .22, .03, .14, T.LONA, [.28, .5, .18], 0, .3 * s, .5 * s); if (i % 2) c(u + .09, .3 + h * .5, 33.02, .075, .075, .075, T.BLANCO, [.86, .18, .1]); }
     // Tendedero
-    for (const u of [44.5, 52.5]) c(u, 1.05, 39, .08, 2.1, .08, T.TABLA, [.5, .4, .3]); c(48.5, 2, 39, 8, .014, .014, T.METAL, [.3, .28, .25]); for (let i = 0; i < 7; i++) c(45.3 + i * 1.05, 1.62, 39, .62, .72, .02, T.LONA, [[.8, .76, .66], [.5, .28, .24], [.3, .42, .5], [.72, .6, .3], [.62, .66, .58], [.44, .36, .5], [.82, .5, .36]][i], 0, Math.sin(t * 1.7 + i * .8) * .16);
+    c(48.5, 2, 39, 8, .014, .014, T.METAL, [.3, .28, .25]); for (let i = 0; i < 7; i++) c(45.3 + i * 1.05, 1.62, 39, .62, .72, .02, T.LONA, [[.8, .76, .66], [.5, .28, .24], [.3, .42, .5], [.72, .6, .3], [.62, .66, .58], [.44, .36, .5], [.82, .5, .36]][i], 0, Math.sin(t * 1.7 + i * .8) * .16);
+  },
+  // Lo que estorba: cajas, siembra, mesa y postes del tendedero
+  fijos(c, f) {
+    c(27, .2, 25.4, .9, .4, .6, T.TABLA, [.6, .44, .3]); c(37.2, .2, 24, .7, .4, .7, T.TABLA, [.6, .44, .3]); c(37.2, .5, 24, .5, .2, .5, T.LONA, [.55, .3, .28]); if (f !== 'pueblo') return;
+    for (let i = 0; i < 9; i++) { const u = 41.5 + (i % 9) * 1.5, h = .34 + .14 * Math.sin(i * 2.7); c(u, .13, 33.1, .42, .26, .42, T.METAL, [.62, .6, .56]); c(u, .26 + h / 2, 33.1, .06, h, .06, T.LONA, [.25, .42, .16]); for (const s of [-1, 1]) c(u + s * .1, .3 + h * .7, 33.1, .22, .03, .14, T.LONA, [.28, .5, .18], 0, .3 * s, .5 * s); if (i % 2) c(u + .09, .3 + h * .5, 33.02, .075, .075, .075, T.BLANCO, [.86, .18, .1]); }
+    for (const u of [44.5, 52.5]) c(u, 1.05, 39, .08, 2.1, .08, T.TABLA, [.5, .4, .3]);
     // Mesa larga con lo que hubo
     c(47, .74, 36, 2.6, .06, .8, T.TABLA, [.62, .46, .32]); for (const u of [45.9, 48.1]) for (const v of [35.7, 36.3]) c(u, .37, v, .07, .72, .07, T.TABLA, [.4, .3, .22]); for (const v of [35.2, 36.9]) c(47, .42, v, 2.4, .05, .3, T.TABLA, [.55, .4, .28]); for (let i = 0; i < 5; i++) c(46.1 + i * .45, .8, 35.85 + (i % 2) * .25, .2, .05, .2, T.BLANCO, [.78, .74, .66]);
   },

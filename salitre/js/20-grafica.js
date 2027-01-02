@@ -195,7 +195,8 @@ class Malla {
     this.max = max; this.P = new Float32Array(max * 3); this.N = new Int8Array(max * 4); this.C = new Uint8Array(max * 4); this.U = new Float32Array(max * 2); this.K = new Uint8Array(max * 4);
     this.I = new Uint32Array(max * 1.5 | 0); this.v = 0; this.i = 0;
   }
-  cero() { this.v = this.i = 0; return this; }
+  cero() { this.v = this.i = 0; this.bl = []; return this; }
+  blando(i0) { if (this.i > i0) this.bl.push(i0, this.i); } // plantas y cables: se ven, pero no estorban
   // Un vértice
   ver(x, y, z, nx, ny, nz, u, v, a, r, g, b, k2 = a, m = 0, e = 0) {
     const q = this.v++; if (q >= this.max) { this.v = this.max - 1; return q - 1; }
