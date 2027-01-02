@@ -1,12 +1,12 @@
 // Guarda todo el juego en el teléfono para jugar sin internet. Este archivo se genera con: node version.mjs
-const V = "6072163f634e", NV = 35, F = [
+const V = "b0a2ecee036e", NV = 36, F = [
   ["index.html",33561,"233ab7b5b5"],
   ["manifest.webmanifest",649,"50d54cfdf3"],
   ["lib/rye.woff2",41416,"00de26ff9e"],
   ["lib/share.woff2",13500,"41e6b9f297"],
   ["lib/three.min.js",669884,"170c6789f4"],
   ["js/00-base.js",5396,"8aa15ff2ea"],
-  ["js/01-version.js",144,"3f6127d633"],
+  ["js/01-version.js",144,"3499b8237e"],
   ["js/02-creditos.js",11505,"c2239a0403"],
   ["js/10-mundo.js",17465,"98123feda3"],
   ["js/20-grafica.js",52887,"572671751a"],
@@ -138,7 +138,7 @@ const V = "6072163f634e", NV = 35, F = [
   ["datos/relieve.jpg",1601507,"2ab19aa22d"],
   ["datos/sonidos.bin",8650799,"8e0f3c7b0f"],
   ["datos/texturas.jpg",1859809,"a700b19205"],
-  ["datos/voces.bin",11256900,"e0dd5f98d3"]
+  ["datos/voces.bin",12099288,"90f056a895"]
 ];
 const N = 'salitre-archivos', url = f => new URL(f[0], self.registration.scope).href, llave = f => url(f) + '?h=' + f[2], esHtml = f => /\.html$/.test(f[0]);
 const SINRED = '<!DOCTYPE html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SALITRE</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;background:#120b05;color:#ffe3b0;font:16px/1.45 Menlo,monospace;padding:0 24px;box-sizing:border-box}h1{margin:0;color:#ffc766;font-size:34px}button{font:inherit;color:#ffb642;background:none;border:1.5px solid #ffb642;border-radius:6px;padding:11px 20px}</style><h1>SALITRE</h1><div>El teléfono borró los archivos del juego y ahora no hay internet.<br>Conéctate y toca Reintentar.</div><button onclick="location.reload()">REINTENTAR</button><script>addEventListener("online",function(){location.reload()})</script></html>';
